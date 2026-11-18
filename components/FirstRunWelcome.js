@@ -1,0 +1,90 @@
+"use client";
+
+// components/FirstRunWelcome.js — 新手引导卡（手册 §7「完美的引导新手的系统」）
+// 可跳过、可访问、双语；localStorage 门控「首访展示一次」；服务端 + 首帧渲染 null 以避免 hydration 失配。
+// 文案单一事实源 = lib/firstRun.js；本组件只做展示 + 跳过。
+import { useState, useEffect } from "react";
+import Link from "next/link";
+import { useLanguage } from "../contexts/LanguageContext";
+import { getOrientation, isOrientationSeen, markOrientationSeen } from "../lib/firstRun";
+
+export default function FirstRunWelcome() {
+  const { lang } = useLanguage();
+  const [visible, setVisible] = useState(false); // 服务端 + 首帧 null，避免 hydration 失配
+
+  useEffect(() => {
+    // 仅首访展示：已看过则不显示；storage 异常按「未看过」处理（首次体验）。
+    setVisible(!isOrientationSeen(typeof window !== "undefined" ? window.localStorage : undefined));
+  }, []);
+
+  if (!visible) return null;
+
+  const v = getOrientation(lang);
+
+  const dismiss = () => {
+    if (typeof window !== "undefined") markOrientationSeen(window.localStorage);
+    setVisible(false);
+  };
+
+  return (
+    <section
+      aria-label={v.title}
+      className="mt-12 bg-white rounded-2xl border border-slate-100 shadow-sm p-6 md:p-8"
+    >
+      <div className="flex items-start justify-between gap-4">
+        <div>
+          <h2 className="text-lg font-bold text-slate-900">{v.title}</h2>
+          <p className="mt-1 text-sm text-slate-500">{v.subtitle}</p>
+        </div>
+        <button
+          type="button"
+          onClick={dismiss}
+          aria-label={v.dismiss}
+          className="shrink-0 rounded-lg px-2 py-1 text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors"
+        >
+          <span aria-hidden="true" className="text-lg leading-none">×</span>
+        </button>
+      </div>
+
+      <ol className="mt-5 grid grid-cols-1 md:grid-cols-3 gap-4">
+        {v.steps.map((s, i) => (
+          <li key={s.href} className="rounded-xl border border-slate-100 bg-slate-50 p-4">
+            <div className="flex items-center gap-2">
+              <span aria-hidden="true" className="text-xl">{s.icon}</span>
+              <span className="text-xs font-medium text-indigo-600">
+                {lang === "en" ? `Step ${i + 1}` : `第 ${i + 1} 步`}
+              </span>
+            </div>
+            <h3 className="mt-2 text-sm font-semibold text-slate-900">{s.title}</h3>
+            <p className="mt-1 text-xs text-slate-500 leading-relaxed">{s.body}</p>
+            <Link
+              href={s.href}
+              className="mt-3 inline-block text-xs font-medium text-indigo-600 hover:text-indigo-500"
+            >
+              {lang === "en" ? "Go →" : "前往 →"}
+            </Link>
+          </li>
+        ))}
+      </ol>
+
+      <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
+        <p className="text-xs text-slate-400">{v.reassurance}</p>
+        <div className="flex items-center gap-3">
+          <button
+            type="button"
+            onClick={dismiss}
+            className="text-xs text-slate-400 hover:text-slate-600 underline underline-offset-2"
+          >
+            {v.dismiss}
+          </button>
+          <Link
+            href={v.primaryCta.href}
+            className="inline-block rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-500 transition-colors"
+          >
+            {v.primaryCta.label}
+          </Link>
+        </div>
+      </div>
+    </section>
+  );
+}

@@ -4,6 +4,7 @@ import Link from "next/link";
 import StructuredData from "../components/StructuredData";
 import { organizationLd, webApplicationLd, faqLd } from "../lib/jsonLd";
 import { TOOLS } from "../lib/toolsIndex";
+import FirstRunWelcome from "../components/FirstRunWelcome";
 
 export const metadata = {
   title: "Weacond — 让投资变得轻松、便捷、稳健",
@@ -103,6 +104,9 @@ export default function Home() {
           </div>
         </div>
       </section>
+
+      {/* 新手引导：首访 3 步定向（手册 §7「完美的引导新手的系统」，可跳过、localStorage 门控首访一次） */}
+      <FirstRunWelcome />
 
       {/* 信任条：真实数字，不编造（反幻觉） */}
       <section className="bg-white border-y border-slate-100">
