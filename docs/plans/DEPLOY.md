@@ -28,6 +28,15 @@
 | `ALPHA_VANTAGE_API_KEY` | Alpha Vantage | 免费 key（`/signals` 信号、`/backtest` 曲线、`/watchlist` 行情、`/paper` 盯市；不配则降级演示数据） |
 | `FREDSERIESKEY` | FRED (St. Louis Fed) | 免费 key（`/macro` 宏观指标；不配则降级演示数据） |
 | `NEXT_PUBLIC_SITE_URL` | — | 例如 `https://weacond.com` |
+| `NEXT_PUBLIC_GOVERNING_LAW` | 法律主体 | 适用法律，如 `Singapore`；不配则 `/terms` 显示中性占位 |
+| `NEXT_PUBLIC_JURISDICTION` | 法律主体 | 争议管辖/仲裁地，如 `SIAC` |
+| `NEXT_PUBLIC_CONTACT_EMAIL` | — | 联系/用户权利入口，**建议域名邮箱**（如 `privacy@weacond.com`，非 gmail 等免费邮箱） |
+| `NEXT_PUBLIC_COOKIE_BANNER_ENABLED` | — | `true` 则全站展示 GDPR/CCPA 同意横幅（面向欧盟/加州强烈建议启用） |
+| `PRIVACY_REQUEST_SINK_URL` | 可选 | DSR 请求转发端点（队列/邮件/DB）；不配则仅记 Cloudflare Logs |
+| `CHECKOUT_RATE_LIMIT_PER_MIN` / `SUBSCRIBE_RATE_LIMIT_PER_MIN` | — | 支付创建端点按 IP 限流（默认 10/min，防刷单/欺诈） |
+| `DSR_RATE_LIMIT_PER_MIN` | — | `/api/privacy-request` 按 IP 限流（默认 5/min） |
+| `MCP_RATE_LIMIT_PER_MIN` | — | `/api/mcp` 限流（默认 120/min） |
+| `ERROR_SINK_URL` | 可选 | 客户端错误转发到外部监控（Sentry/Logfire 等）；不配则仅 Cloudflare Logs |
 
 > 完整模板见 `.env.example`。生产密钥请勿提交到 git（`.gitignore` 已忽略 `.env.local`）。
 
@@ -65,7 +74,20 @@ git push origin main            # 触发 .github/workflows/deploy.yml
 - [ ] `/macro` 显示 FRED 真实指标（配 `FREDSERIESKEY`）或演示数据
 - [ ] `/paper` 自动盯市 + 绩效分析 + 累计盈亏曲线
 
-## 7. 合规（生产前必做，非代码项）
+## 7. 合规 / 隐私 / 可观测性（生产前必做）
+
+**非代码项（你来做）：**
 - [ ] 注册法律主体（SaaS + 数据 + 教育，"Route A"，不碰代客理财/代下单/托管）
 - [ ] 数据源授权（行情/财报数据使用授权）
-- [ ] `weacond@gmail.com` 邮箱可用（隐私政策联系入口）
+- [ ] 设 `NEXT_PUBLIC_CONTACT_EMAIL` 为**域名邮箱**（如 `privacy@weacond.com`；`checkDeploy` 会告警 gmail 等非专业邮箱）
+- [ ] 设 `NEXT_PUBLIC_GOVERNING_LAW` + `NEXT_PUBLIC_JURISDICTION`（否则 `/terms` 显示中性占位）
+- [ ] 面向欧盟/加州用户：设 `NEXT_PUBLIC_COOKIE_BANNER_ENABLED=true`（不配则优雅降级为不展示横幅）
+- [ ] （可选）设 `PRIVACY_REQUEST_SINK_URL` 接收 DSR 台账；默认仅记 Cloudflare Logs，需人工审阅处理
+- [ ] （可选）设 `ERROR_SINK_URL` 接外部监控；默认客户端错误仅记 Cloudflare Logs
+
+**代码已就绪（无需改，冒烟验证即可）：**
+- [x] Cookie 同意横幅（`lib/cookieConsent.js` + `components/CookieConsent.js`）：隐私优先（默认 analytics 关；DNT 强制 opt-out）
+- [x] DSR 自助表单（`/privacy` → `/api/privacy-request`）：访问/更正/删除/导出/撤回；结构化日志台账、按 IP 限流、响应绝不回传 PII
+- [x] 法律主体可配（`lib/legalContent.js` 读 env，缺省回退中性占位）
+- [x] 支付端点按 IP 限流（`lib/rateLimit.js`）；统一错误信封 + PII-free 结构化日志（`lib/errorEnvelope.js`）
+- [x] `scripts/checkDeploy.mjs` 已把上述合规项以「非阻断」方式上报（见其「Compliance」段，不影响部署闸门）
