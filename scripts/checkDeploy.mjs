@@ -15,6 +15,7 @@
 import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
+import { isProfessionalEmail } from "../lib/launchReadiness.js";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const envFile = process.argv[2] || path.join(ROOT, ".env.local");
@@ -103,6 +104,25 @@ function main() {
     "OAuth".padEnd(16) + "  " +
     "NEXT_PUBLIC_OAUTH_PROVIDERS=[" + (oauthState === "ok" ? env["NEXT_PUBLIC_OAUTH_PROVIDERS"] : "未设") + "]" +
     "  " + (oauthState === "ok" ? "" : "（可选；设 google 等 + 配 Supabase 凭证启用，见 docs/plans/OAUTH_GOOGLE.md）")
+  );
+
+  // —— 合规（可选，非阻断；面向欧盟/加州用户强烈建议，但不影响卖书链路）——
+  const cookieOn = env["NEXT_PUBLIC_COOKIE_BANNER_ENABLED"] === "true";
+  const contactEmail = env["NEXT_PUBLIC_CONTACT_EMAIL"] || "";
+  const emailPro = contactEmail ? isProfessionalEmail(contactEmail) : false;
+  console.log("");
+  console.log("--- 合规（可选，非阻断）---");
+  console.log(
+    "  " + (cookieOn ? "✅ 已启用" : "⚪ 未启用") + "  " +
+    "Cookie 横幅".padEnd(16) + "  " +
+    "NEXT_PUBLIC_COOKIE_BANNER_ENABLED=[" + (cookieOn ? "true" : "未设") + "]" +
+    "  " + (cookieOn ? "" : "（面向欧盟/加州用户建议启用）")
+  );
+  console.log(
+    "  " + (emailPro ? "✅ 域名邮箱" : "⚠️ 建议域名邮箱") + "  " +
+    "联系邮箱".padEnd(16) + "  " +
+    "NEXT_PUBLIC_CONTACT_EMAIL=[" + (contactEmail || "未设") + "]" +
+    "  " + (emailPro ? "" : "（建议非 gmail/hotmail 等免费邮箱，提升法律主体可信度）")
   );
 
   console.log("");

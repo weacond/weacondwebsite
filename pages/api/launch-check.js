@@ -15,7 +15,10 @@ function handler(req, res) {
   res.setHeader("Cache-Control", "no-store");
   res.setHeader("X-Robots-Tag", "noindex, nofollow"); // 运营端点，勿被搜索引擎收录
   const env = (typeof process !== "undefined" && process.env) ? process.env : {};
-  const report = assessReadiness(env, { governingLaw: PLATFORM_JURISDICTION.governingLaw });
+  const report = assessReadiness(env, {
+    governingLaw: PLATFORM_JURISDICTION.governingLaw,
+    contactEmail: PLATFORM_JURISDICTION.contactEmail,
+  });
   res.status(200).json({
     status: "ok",
     endpoint: "launch-check",

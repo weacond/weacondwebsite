@@ -2,10 +2,12 @@ import "../styles/globals.css";
 import { LanguageProvider } from "../contexts/LanguageContext";
 import ErrorBoundary from "../components/ErrorBoundary";
 import AccessibilityShell from "../components/AccessibilityShell";
+import CookieConsent from "../components/CookieConsent";
 import { useRouter } from "next/router";
 import { useEffect } from "react";
 import Head from "next/head";
 import { track } from "../lib/analytics";
+import { readConsent, effectiveConsent } from "../lib/cookieConsent";
 
 export default function App({ Component, pageProps }) {
   const router = useRouter();
@@ -20,14 +22,17 @@ export default function App({ Component, pageProps }) {
     }
   }, []);
 
-  // 轻量事件埋点：路由变化时上报 page_view（尊重 DNT，无采集器时静默）
+  // 轻量事件埋点：路由变化时上报 page_view（尊重 DNT + Cookie 同意，无采集器/未同意时静默）
   useEffect(() => {
     if (typeof window === "undefined") return;
     const dnt =
       navigator.doNotTrack === "1" ||
       navigator.doNotTrack === "yes";
+    // 尊重 Cookie 同意：analytics 需用户同意（DNT 再压一层 opt-out）；默认关。
+    const consent = effectiveConsent(readConsent(), { dnt });
     const payload = track("page_view", { path: router.pathname }, {
       dnt,
+      disabled: !consent.analytics,
       url: router.asPath,
       now: () => Date.now(),
     });
@@ -41,6 +46,7 @@ export default function App({ Component, pageProps }) {
   return (
     <LanguageProvider>
       <AccessibilityShell />
+      <CookieConsent />
       <Head>
         <link rel="manifest" href="/manifest.json" />
         <meta name="theme-color" content="#4f46e5" />

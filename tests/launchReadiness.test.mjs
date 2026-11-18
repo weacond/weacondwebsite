@@ -68,4 +68,21 @@ console.assert(!BLOCKER_ENV.includes("NEXT_PUBLIC_OAUTH_PROVIDERS"), "OAuth must
 console.assert(!BLOCKER_ENV.includes("NEXT_PUBLIC_SITE_URL"), "SITE_URL must NOT be a blocker");
 console.log("OAuth + SITE_URL are recommended (non-blocking): ok");
 
+// 9) 新增 recommended：Cookie 横幅 + 专业联系邮箱（缺失优雅降级，绝不阻塞上线）
+const RECOMMENDED_ENV2 = READINESS_CHECKS.filter((c) => c.severity === "recommended").map((c) => c.var);
+console.assert(RECOMMENDED_ENV2.includes("NEXT_PUBLIC_COOKIE_BANNER_ENABLED"), "cookie banner should be recommended");
+console.assert(RECOMMENDED_ENV2.includes("NEXT_PUBLIC_CONTACT_EMAIL"), "contact email should be recommended");
+console.assert(!BLOCKER_ENV.includes("NEXT_PUBLIC_COOKIE_BANNER_ENABLED"), "cookie banner must NOT be a blocker");
+console.assert(!BLOCKER_ENV.includes("NEXT_PUBLIC_CONTACT_EMAIL"), "contact email must NOT be a blocker");
+// 联系邮箱：gmail 非专业（recommended-missing），域名邮箱专业（configured）——验证 check 谓词生效
+const rGmail = assessReadiness(blockerEnv(), { governingLaw: "Singapore", contactEmail: "weacond@gmail.com" });
+const gmailItem = rGmail.checks.find((c) => c.var === "NEXT_PUBLIC_CONTACT_EMAIL");
+console.assert(gmailItem && gmailItem.configured === false, "gmail counts as unconfigured (not professional)");
+const rDomain = assessReadiness(blockerEnv(), { governingLaw: "Singapore", contactEmail: "privacy@weacond.com" });
+const domainItem = rDomain.checks.find((c) => c.var === "NEXT_PUBLIC_CONTACT_EMAIL");
+console.assert(domainItem && domainItem.configured === true, "domain email counts as configured (professional)");
+// 加 check 谓词不破坏 ready 逻辑：recommended 缺失绝不阻塞上线
+console.assert(rGmail.ready === true, "gmail (recommended) missing does NOT block launch");
+console.log("cookie banner + professional email are recommended (non-blocking): ok");
+
 console.log("ALL PASS");
