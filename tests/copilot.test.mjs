@@ -13,6 +13,7 @@ import {
   buildCoPilotSystemPrompt,
   buildCoPilotPrompt,
   parsePortfolioText,
+  parsePortfolioCSV,
 } from "../lib/copilot.js";
 
 // ---------- THRESHOLDS ----------
@@ -361,3 +362,19 @@ test("parsePortfolioText: 非法 JSON 回退逐行解析", () => {
   assert.equal(items[0].ticker, "AAPL");
 });
 
+
+// ---------- parsePortfolioCSV (CSV 导入) ----------
+
+test("parsePortfolioCSV: 逗号/制表符 + 表头/注释 → 归一持仓", () => {
+  const items = parsePortfolioCSV("ticker,weight,beta\nAAPL,30,1.3\nmsft\t25\t1.1\n# comment\nGLD,20,0.1");
+  assert.equal(items.length, 3, "忽略表头 + 注释");
+  assert.equal(items[0].ticker, "AAPL");
+  assert.equal(items[0].weight, 30);
+  assert.equal(items[0].beta, 1.3);
+  assert.equal(items[1].ticker, "MSFT", "制表符分隔 + 大写归一");
+});
+
+test("parsePortfolioCSV: 空 / 纯注释 → []", () => {
+  assert.deepEqual(parsePortfolioCSV(""), []);
+  assert.deepEqual(parsePortfolioCSV("# only a comment\n; another"), []);
+});

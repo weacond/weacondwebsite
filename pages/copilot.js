@@ -13,7 +13,7 @@ import {
   getAvailableModels,
   MODEL_METADATA,
 } from "../lib/ai";
-import { parsePortfolioText, analyzePortfolio, buildCoPilotPrompt } from "../lib/copilot";
+import { parsePortfolioText, parsePortfolioCSV, analyzePortfolio, buildCoPilotPrompt } from "../lib/copilot";
 import StructuredData from "../components/StructuredData";
 import { webApplicationLd, faqLd, breadcrumbLd } from "../lib/jsonLd";
 
@@ -119,6 +119,60 @@ export default function CopilotPage() {
   const runDiagnosis = () => {
     const holdings = parsePortfolioText(portfolioText);
     setDiagnosis(analyzePortfolio(holdings));
+  };
+
+  // 从本地收藏（watchlist）导入 ticker（等权；键 weacond_watchlist，与 /watchlist 同源）
+  const loadFromWatchlist = () => {
+    if (typeof window === "undefined") return;
+    let tickers = [];
+    try {
+      const raw = window.localStorage.getItem("weacond_watchlist");
+      const arr = raw ? JSON.parse(raw) : [];
+      tickers = Array.isArray(arr) ? arr.map((x) => String(x).toUpperCase().trim()).filter(Boolean) : [];
+    } catch {
+      tickers = [];
+    }
+    if (!tickers.length) {
+      setErrorMsg(L.noWatchlist);
+      return;
+    }
+    setErrorMsg("");
+    setStatus("idle");
+    setPortfolioText(tickers.join("\n"));
+  };
+
+  // 从 CSV/JSON 文件导入：JSON 直入 textarea；CSV 转「TICKER 权重 [β]」行
+  const onImportFile = async (e) => {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    try {
+      const content = await file.text();
+      const trimmed = content.trim();
+      if (trimmed.startsWith("[") || trimmed.startsWith("{")) {
+        setPortfolioText(content); // JSON 数组/对象：parsePortfolioText 直接支持
+      } else {
+        const items = parsePortfolioCSV(content);
+        if (!items.length) {
+          setErrorMsg(L.importFailed);
+          e.target.value = "";
+          return;
+        }
+        const lines = items
+          .map((it) =>
+            [it.ticker, it.weight != null ? String(it.weight) : "", it.beta != null ? String(it.beta) : ""]
+              .filter((x) => x !== "")
+              .join(" "),
+          )
+          .join("\n");
+        setPortfolioText(lines);
+      }
+      setErrorMsg("");
+      setStatus("idle");
+    } catch {
+      setErrorMsg(L.importFailed);
+    } finally {
+      e.target.value = ""; // 允许重复导入同名文件
+    }
   };
 
   // 发送：以当前持仓的诊断事实接地；有 engine 走本地流式，否则降级云端
@@ -229,6 +283,13 @@ export default function CopilotPage() {
               >
                 {L.clear}
               </button>
+              <button onClick={loadFromWatchlist} className="px-3 py-2 text-sm text-emerald-600 hover:text-emerald-800">
+                {L.loadWatchlist}
+              </button>
+              <label className="px-3 py-2 text-sm text-slate-600 hover:text-slate-800 cursor-pointer">
+                {L.importFile}
+                <input type="file" accept=".csv,.json,.txt,text/csv,application/json" onChange={onImportFile} className="hidden" />
+              </label>
             </div>
             <p className="text-xs text-slate-400 mt-2">{L.formatHint}</p>
           </div>
@@ -472,6 +533,10 @@ const zh = {
   runDiagnosis: "本地诊断",
   loadExample: "加载示例",
   clear: "清空",
+  loadWatchlist: "从收藏导入",
+  importFile: "导入 CSV/JSON",
+  noWatchlist: "本地收藏为空，请先在 /watchlist 添加标的。",
+  importFailed: "无法解析该文件，请用「ticker,权重[,β]」CSV 或持仓 JSON。",
   formatHint: "格式：每行「TICKER 权重」，第三列可选 β；也可直接粘贴 JSON 数组。权重不必为 100，会自动归一。",
   diagnosis: "诊断结果",
   computedLocally: "本地计算，未上传",
@@ -516,6 +581,10 @@ const en = {
   runDiagnosis: "Diagnose locally",
   loadExample: "Load example",
   clear: "Clear",
+  loadWatchlist: "Load watchlist",
+  importFile: "Import CSV/JSON",
+  noWatchlist: "Your local watchlist is empty — add tickers at /watchlist first.",
+  importFailed: "Couldn't parse the file — use 'ticker,weight[,beta]' CSV or a holdings JSON.",
   formatHint:
     "Format: one 'TICKER weight' per line, optional β as the third column; or paste a JSON array. Weights need not sum to 100 — they are normalized.",
   diagnosis: "Diagnosis",

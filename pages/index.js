@@ -70,6 +70,10 @@ export default function Home() {
             {L.heroSubtitle}
           </p>
           <div className="flex flex-wrap justify-center gap-4">
+            <Link href="/copilot"
+              className="bg-emerald-500 hover:bg-emerald-400 text-white font-semibold py-4 px-8 rounded-xl transition-all shadow-lg hover:shadow-emerald-500/30">
+              {L.ctaCopilot}
+            </Link>
             <Link href="/signals"
               className="bg-indigo-600 hover:bg-indigo-500 text-white font-semibold py-4 px-8 rounded-xl transition-all shadow-lg hover:shadow-indigo-500/30">
               {L.ctaSignals}
@@ -79,6 +83,15 @@ export default function Home() {
               {L.ctaPricing}
             </Link>
           </div>
+          <Link href="/copilot"
+            className="mt-8 inline-flex items-center gap-3 bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-400/30 rounded-2xl px-6 py-4 transition-all max-w-2xl mx-auto">
+            <span className="text-2xl">🤖</span>
+            <span className="text-left">
+              <span className="block font-semibold text-emerald-300">{L.copilotHighlightTitle}</span>
+              <span className="block text-sm text-slate-300">{L.copilotHighlightDesc}</span>
+            </span>
+            <span className="ml-1 text-emerald-300">→</span>
+          </Link>
           <div className="mt-16 grid grid-cols-1 md:grid-cols-3 gap-6 max-w-3xl mx-auto">
             {[L.engine1, L.engine2, L.engine3].map((e, i) => (
               <div key={i} className="bg-white/5 rounded-xl p-5 border border-white/10 backdrop-blur text-left">
@@ -237,8 +250,9 @@ export default function Home() {
 const zh = {
   heroBadge: "AI 驱动的金融决策平台",
   heroTitle: "让投资变得轻松、便捷、稳健",
-  heroSubtitle: "三引擎信号（基本面+技术面+波动面）· 宏观情绪 · 本地AI · 多策略对比 · 模拟交易 · 任务引导",
+  heroSubtitle: "本地隐私 AI 副驾驶 · 三引擎信号（基本面+技术面+波动面）· 宏观情绪 · 本地AI · 多策略对比 · 模拟交易 · 任务引导",
   ctaPricing: "查看方案", ctaSignals: "今日信号", ctaBacktest: "策略回测", ctaAI: "AI助手",
+  ctaCopilot: "本地隐私 AI 副驾驶 →", copilotHighlightTitle: "本地隐私 AI 副驾驶 · 持仓诊断 · 反幻觉", copilotHighlightDesc: "你的持仓永不离开设备：确定性风险诊断 + 本地大模型解释，只讲算好的事实、绝不编造数字。",
   trustTools: "金融工具", trustEngines: "引擎信号", trustLocal: "本地 AI · 数据不出设备",
   trustFreeV: "免费", trustFreeL: "永久起步",
   ctaBandTitle: "准备好开始理性投资了吗？",
@@ -369,8 +383,9 @@ const zh = {
 const en = {
   heroBadge: "AI-Powered Financial Decision Platform",
   heroTitle: "Make Investing Simple, Smart, Stable",
-  heroSubtitle: "3-Engine Signals · Macro Sentiment · Local AI · Strategy Compare · Paper Trading · Task-Guided",
+  heroSubtitle: "Local Privacy AI Co-pilot · 3-Engine Signals · Macro Sentiment · Local AI · Strategy Compare · Paper Trading · Task-Guided",
   ctaPricing: "View Plans", ctaSignals: "Today's Signals", ctaBacktest: "Backtest", ctaAI: "AI Assistant",
+  ctaCopilot: "Local Privacy AI Co-pilot →", copilotHighlightTitle: "Local Privacy AI Co-pilot · Portfolio Diagnosis · Anti-hallucination", copilotHighlightDesc: "Your holdings never leave your device: deterministic risk diagnosis + a local LLM that only explains computed facts and never fabricates numbers.",
   trustTools: "Financial Tools", trustEngines: "Engine Signals", trustLocal: "Local AI · data on device",
   trustFreeV: "Free", trustFreeL: "to start",
   ctaBandTitle: "Ready to invest rationally?",
