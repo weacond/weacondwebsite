@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import {
   buildLoyaltyEmail,
+  buildNpsRecord,
   classifyNps,
   npsScore,
   LOYALTY_REWARD,
@@ -71,6 +72,39 @@ t("非法 plan/name 不崩（空 → 通用问候、无残留占位符）", () =
   assert.ok(!/\{n\}/.test(e), "无 {n} 残留");
   assert.ok(!/\{p\}/.test(e), "无 {p} 残留");
   assert.ok(!/\{reward\}/.test(e), "无 {reward} 残留");
+});
+
+t("buildNpsRecord：合法 score 0–10 → ok + classification + 脱敏字段", () => {
+  const r = buildNpsRecord({ score: 9, lang: "en", reason: "great" }, { now: () => "2026-01-01T00:00:00Z", source: "api" });
+  assert.equal(r.ok, true);
+  assert.equal(r.record.classification, "promoter");
+  assert.equal(r.record.score, 9);
+  assert.equal(r.record.lang, "en");
+  assert.equal(r.record.at, "2026-01-01T00:00:00Z");
+  assert.equal(r.record.type, "nps");
+  // 脱敏：record 不含 name 之外的敏感字段（这里没传 name）
+  assert.ok(!("token" in r.record) && !("secret" in r.record));
+});
+
+t("buildNpsRecord：reason 截断到 500 字", () => {
+  const long = "x".repeat(600);
+  const r = buildNpsRecord({ score: 7, reason: long });
+  assert.equal(r.record.reason.length, 500);
+});
+
+t("buildNpsRecord：非法 score（越界/非整数/缺失/非数）→ invalid_score，绝不抛错", () => {
+  for (const bad of [{}, { score: 11 }, { score: -1 }, { score: 3.5 }, { score: "x" }, { score: null }, null]) {
+    const r = buildNpsRecord(bad, {});
+    assert.equal(r.ok, false, JSON.stringify(bad));
+    assert.equal(r.error, "invalid_score", JSON.stringify(bad));
+  }
+});
+
+t("buildNpsRecord：默认 source=api / lang=zh；now 缺省用当前时间", () => {
+  const r = buildNpsRecord({ score: 5 });
+  assert.equal(r.record.source, "api");
+  assert.equal(r.record.lang, "zh");
+  assert.ok(typeof r.record.at === "string");
 });
 
 console.log(`\n  ${passed} tests passed`);
