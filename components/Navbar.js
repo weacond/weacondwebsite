@@ -94,6 +94,7 @@ const navItems = [
   { href: "/purchasing-power", key: "purchasingPower" },
   { href: "/real-estate", key: "realEstate" },
   { href: "/ai", key: "ai" },
+  { href: "/copilot", key: "copilot" },
   { href: "/strategies", key: "strategies" },
   { href: "/pricing", key: "pricing" },
   { href: "/about", key: "about" },
@@ -188,6 +189,7 @@ const labels = {
     interestParity: "利率平价",
     twrr: "时间加权",
     ai: "AI助手",
+    copilot: "副驾驶",
     strategies: "策略市场",
     pricing: "定价",
     about: "关于",
@@ -289,6 +291,7 @@ const labels = {
     interestParity: "Int. Parity",
     twrr: "TWRR",
     ai: "AI",
+    copilot: "Co-pilot",
     strategies: "Strategies",
     pricing: "Pricing",
     about: "About",
@@ -312,7 +315,7 @@ export default function Navbar() {
 
   // 桌面端：核心页内联展示，其余深度链接收进「更多 ▾」下拉，避免导航随工具增长溢出。
   // 桌面主导航只保留 7 项（Hick/Miller 定律：可见选项 ≤ 7±2，选项越少选择越快、认知负荷越低）
-  const MENU_PRIMARY = ["home", "signals", "watchlist", "calculators", "backtest", "search", "about"];
+  const MENU_PRIMARY = ["home", "signals", "watchlist", "calculators", "backtest", "copilot", "search", "about"];
   const primaryItems = navItems.filter((i) => MENU_PRIMARY.includes(i.key));
   // 其余 ~70 项不直接铺在导航上，收进「全部工具」并按 toolsIndex 类别分块（chunking / progressive disclosure）
   const moreItems = navItems.filter((i) => !MENU_PRIMARY.includes(i.key));
