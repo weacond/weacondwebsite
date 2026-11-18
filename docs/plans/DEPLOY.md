@@ -53,6 +53,7 @@
 
 ## 3. Supabase
 - [ ] 新建项目，在 SQL Editor 执行 `supabase/schema.sql`
+- [ ] （§8 创作者生态 / §7-§10 留存）再执行 `supabase/marketplace.sql`：建 `strategy_submissions`（投稿审核）/`strategy_revenue_ledger`（分润结算台账）/`nps_responses`（NPS 落库）+ 4 个 `SECURITY DEFINER` 读取函数；分润与 `lib/marketplace.js` 守恒
 - [ ] 确认 `purchases` 表有 `RLS`，且 service role key 可读写
 - [ ] 把 anon key / service role key 填进 Secrets
 
