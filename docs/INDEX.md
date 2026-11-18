@@ -17,7 +17,7 @@
 - [docs/plans/OAUTH_GOOGLE.md](plans/OAUTH_GOOGLE.md) — 第三方登录（Google/GitHub/Apple）配置指南（启用按钮 + 跳转 URI + 排错）。
 
 ## 接口 / Endpoints
-- [docs/mcp.md](mcp.md) — Weacond MCP 端点集成指南（端点 / 协议 / 鉴权 / 限流 / 59 个工具 / 双运行时）。公开双语文档：<https://weacond.com/mcp>。
+- [docs/mcp.md](mcp.md) — Weacond MCP 端点集成指南（端点 / 协议 / 鉴权 / 限流 / 60 个工具 / 双运行时）。公开双语文档：<https://weacond.com/mcp>。
 
 ## 其它
 - [docs/pricing-standalone.html](pricing-standalone.html) — 定价页独立 HTML。
