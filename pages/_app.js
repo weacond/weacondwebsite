@@ -1,6 +1,7 @@
 import "../styles/globals.css";
 import { LanguageProvider } from "../contexts/LanguageContext";
 import ErrorBoundary from "../components/ErrorBoundary";
+import AccessibilityShell from "../components/AccessibilityShell";
 import { useRouter } from "next/router";
 import { useEffect } from "react";
 import Head from "next/head";
@@ -39,6 +40,7 @@ export default function App({ Component, pageProps }) {
 
   return (
     <LanguageProvider>
+      <AccessibilityShell />
       <Head>
         <link rel="manifest" href="/manifest.json" />
         <meta name="theme-color" content="#4f46e5" />
