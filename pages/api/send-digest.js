@@ -1,13 +1,14 @@
 // pages/api/send-digest.js — 邮件发送 / 预览端点（Edge，恒 200，graceful 降级）
 //
 // 手册 §4「邮件自动化」：把每日简报 / 欢迎信渲染并（若已配 provider）发送。
-//   - POST { to, template: "digest"|"welcome", name, lang }
+//   - POST { to, template: "digest"|"welcome"|"onboarding"|"loyalty", name, lang, [day], [reward], [npsUrl] }
 //   - 未配 EMAIL_SEND_URL/EMAIL_SEND_TOKEN 时，返回渲染好的邮件「预览」(sent:false)，
 //     不报错、不泄露配置；配了则转发到通用 relay（provider 无关）。
 // 单一事实源：复用 lib/email.js + lib/digest.js。
 
 import { buildDigestEmail, buildWelcomeEmail } from "../../lib/email.js";
 import { buildOnboardingEmail } from "../../lib/onboarding.js";
+import { buildLoyaltyEmail } from "../../lib/loyalty.js";
 import { buildDailyDigest } from "../../lib/digest.js";
 
 export const config = { runtime: "edge" };
@@ -27,6 +28,8 @@ async function handler(req, res) {
         ? "welcome"
         : body.template === "onboarding"
         ? "onboarding"
+        : body.template === "loyalty"
+        ? "loyalty"
         : "digest";
     const isEmail = EMAIL_RE.test(to);
 
@@ -40,6 +43,14 @@ async function handler(req, res) {
         lang,
         name: body.name || "",
         plan: body.plan || "free",
+      });
+    } else if (template === "loyalty") {
+      email = buildLoyaltyEmail({
+        lang,
+        name: body.name || "",
+        plan: body.plan || "free",
+        reward: body.reward,
+        npsUrl: body.npsUrl,
       });
     } else {
       email = buildDigestEmail(

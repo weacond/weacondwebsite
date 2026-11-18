@@ -230,6 +230,28 @@
 
 ---
 
+## 0l. 2026-11-18 更新（已落地：首次运行引导 + 留存/创作者生态纯逻辑 + 清理 vercel）
+
+**承接 §0k，把「用户旅程首屏 → 留存漏斗 → 创作者护城河」补齐到代码就绪；剩余仍=你的操作。**
+
+- **⑥ 首次运行引导（手册 §7 用户旅程「冷启动：用户进来不知从哪开始」）**
+  - 新增 `lib/firstRun.js`（纯函数、SSR/Edge 安全、可单测）：`isFirstRun/recordFirstRun/getOnboardingTaskState` + 三步 `onboardingSteps`（看信号→学概率→模拟盘试跑），双语、localStorage 降级安全。
+  - 新增 `components/FirstRunWelcome.js`：SSR 安全（服务端渲染 null、客户端读 localStorage），三步引导卡 + 单一 CTA「进入模拟盘试跑 → /paper」；接入 `/index` 首屏。
+  - 测试 `tests/firstRun.test.mjs`（9 断言）。
+- **⑦ 留存漏斗 Day7（手册 §7「7 日邮件转化序列」Day7 回访 / §10 NPS·CSAT）**
+  - 新增 `lib/loyalty.js`：`buildLoyaltyEmail`（感谢 + NPS 邀请 + 忠诚奖励「续订 2 个月免费」，双语、纯函数、SSR 安全）+ `classifyNps`/`npsScore`（§10 KPI，0–6 贬损 / 7–8 被动 / 9–10 推荐）。**独立于 7 日漏斗**（`lib/onboarding.js` Day0–6 不动），不破坏既有断言。
+  - 测试 `tests/loyalty.test.mjs`。
+- **⑧ 创作者生态 / 策略市场（手册 §8，护城河）**
+  - 新增 `lib/marketplace.js`：`computeSplit`（阶梯分润 50/30/20，创作者随销售升档锁留存，**整数美分 + 余数归平台保证三者守恒不丢钱**）+ `transitionReview`（审核状态机 `submitted→pending→approved/rejected/offlined`，平台保留仲裁权）+ `settlementDueAt`（月结 T+30）+ `plagiarismFlag`（抄袭闸门）+ `isEligibleForListing`（上架须带风险等级 + 假设清单 + 回测样本）。
+  - 测试 `tests/marketplace.test.mjs`。
+- **⑨ 清理 vercel 残留依赖**：`package.json` 移除 `vercel`（平台已全迁 Cloudflare Pages/Workers，构建/部署用 `wrangler`/`next-on-pages`）。
+- 验证：全量 **1652/1652** 测试通过；`npm run build` EXIT=0。
+- 仍待你做的（**非代码**）：配 `EMAIL_SEND_URL/TOKEN`（发 7 日序列 + 留存邮件）、`VAPID` 密钥（Web Push 真发）、建 Supabase 项目 + R2 桶（创作者投稿/审核/分润落库）、注册法律主体。
+
+> 一句话：首屏会主动接住新用户、漏斗末有留存/忠诚闭环、策略市场有了可上线的分润与审核骨架——代码侧「留住人 + 长护城河」已就绪，剩下的等你接账号。
+
+---
+
 ## 1. 平台验证（你问的「用什么平台」）
 
 | 手册建议 | 当前实际（已落地） | 是否要改 |
