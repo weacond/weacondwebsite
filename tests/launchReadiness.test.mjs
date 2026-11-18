@@ -60,4 +60,12 @@ const r6 = assessReadiness(blockerEnv(), { governingLaw: "Singapore" });
 console.assert(r6.summary.recommendedMissing >= 1, "FRED (recommended) should be counted as missing");
 console.log("recommended(FRED) missing:", r6.summary.recommendedMissing, "but ready:", r6.ready);
 
+// 8) 新增 recommended：OAuth 登录 + 站点 URL（缺失优雅降级，绝不阻塞上线）
+const RECOMMENDED_ENV = READINESS_CHECKS.filter((c) => c.severity === "recommended").map((c) => c.var);
+console.assert(RECOMMENDED_ENV.includes("NEXT_PUBLIC_OAUTH_PROVIDERS"), "OAuth providers should be a recommended check");
+console.assert(RECOMMENDED_ENV.includes("NEXT_PUBLIC_SITE_URL"), "SITE_URL should be a recommended check");
+console.assert(!BLOCKER_ENV.includes("NEXT_PUBLIC_OAUTH_PROVIDERS"), "OAuth must NOT be a blocker (graceful degrade to email login)");
+console.assert(!BLOCKER_ENV.includes("NEXT_PUBLIC_SITE_URL"), "SITE_URL must NOT be a blocker");
+console.log("OAuth + SITE_URL are recommended (non-blocking): ok");
+
 console.log("ALL PASS");
