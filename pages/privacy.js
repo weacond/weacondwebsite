@@ -3,6 +3,8 @@ import Footer from "../components/Footer";
 import Head from "next/head";
 import { useLanguage } from "../contexts/LanguageContext";
 import { PRIVACY_SECTIONS, PRIVACY_META } from "../lib/legalContent";
+import { dsrText } from "../lib/privacyRequest";
+import DataSubjectRequestForm from "../components/DataSubjectRequestForm";
 
 export const metadata = {
   title: "隐私政策 — Weacond",
@@ -29,6 +31,13 @@ export default function PrivacyPage() {
                 <p>{s[lang].p}</p>
               </section>
             ))}
+
+            {/* 数据主体请求（DSR）自助入口：让 GDPR/CCPA「用户权利」承诺可执行 */}
+            <section>
+              <h2 className="text-lg font-bold mb-2">{dsrText(lang).title}</h2>
+              <p className="mb-4">{dsrText(lang).intro}</p>
+              <DataSubjectRequestForm lang={lang} />
+            </section>
           </div>
         </div>
       </section>
