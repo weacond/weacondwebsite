@@ -4,9 +4,10 @@ import { useLanguage } from "../contexts/LanguageContext";
 import Head from "next/head";
 import Link from "next/link";
 import { useRouter } from "next/router";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { usePaper, markPositions } from "../lib/paper";
 import { manageSubscription } from "../lib/subscribeClient.js";
+import { notifyOnboardingProgress } from "../lib/onboardingTrigger.js";
 import EmptyState from "../components/EmptyState";
 
 export const metadata = {
@@ -104,6 +105,36 @@ export default function Dashboard() {
     2: trades.length > 0,
   };
   const progress = Object.values(completedTasks).filter(Boolean).length / TASKS.length * 100;
+
+  // 任务完成 → 触发 onboarding 序列邮件（手册 §7 留存漏斗）：仅在「新完成一个任务」时发一次
+  // （useRef 去重，避免每次渲染重发）；须用户已同意接收邮件（consent 标志）且有邮箱，否则静默不发——尊重同意。
+  // 全程 try/catch + 端点恒 200（未配 provider 仅预览），绝不阻断 / 报错。
+  const lastFiredDay = useRef(-1);
+  useEffect(() => {
+    try {
+      const days = [
+        taskState.seenSignals ? 0 : -1,
+        taskState.seenTutorial ? 1 : -1,
+        trades.length > 0 ? 2 : -1,
+      ].filter((d) => d >= 0);
+      if (days.length === 0) return;
+      const highest = Math.max(...days);
+      if (highest === lastFiredDay.current) return;
+      lastFiredDay.current = highest;
+      const consent = localStorage.getItem("weacond_email_consent") === "1";
+      if (!consent) return;
+      const user = JSON.parse(localStorage.getItem("weacond_user") || "{}");
+      const to = (user && user.email ? user.email : "").trim();
+      if (!to) return;
+      notifyOnboardingProgress(
+        { seenSignals: taskState.seenSignals, seenTutorial: taskState.seenTutorial, trades: trades.length },
+        { to, lang, name: user.name || "" }
+      );
+    } catch {
+      /* 静默：触发失败绝不影响仪表盘其余内容 */
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [taskState.seenSignals, taskState.seenTutorial, trades.length]);
 
   const markTutorialDone = () => {
     localStorage.setItem("weacond_seen_tutorial", "1");
