@@ -14,6 +14,7 @@
 - [docs/plans/EXECUTION_PLAN.md](plans/EXECUTION_PLAN.md) — 执行手册：手册模块 → 真实平台 → 现有代码 → 下一步动作映射。
 - [docs/plans/EBOOK_PLAN.md](plans/EBOOK_PLAN.md) — 电子书商城上线子手册。
 - [docs/plans/DEPLOY.md](plans/DEPLOY.md) — 部署清单（`npm run check:deploy` 会引用此路径）。
+- [docs/plans/OAUTH_GOOGLE.md](plans/OAUTH_GOOGLE.md) — 第三方登录（Google/GitHub/Apple）配置指南（启用按钮 + 跳转 URI + 排错）。
 
 ## 接口 / Endpoints
 - [docs/mcp.md](mcp.md) — Weacond MCP 端点集成指南（端点 / 协议 / 鉴权 / 限流 / 59 个工具 / 双运行时）。公开双语文档：<https://weacond.com/mcp>。

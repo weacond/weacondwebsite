@@ -11,6 +11,7 @@ import { useLanguage } from "../contexts/LanguageContext";
 import { useState } from "react";
 import Head from "next/head";
 import { useRouter } from "next/router";
+import { resolveOAuthProviders, OAUTH_PROVIDER_NAMES, oauthRedirectUri } from "../lib/oauth.js";
 
 export const metadata = {
   title: "登录 — Weacond",
@@ -25,6 +26,8 @@ export default function LoginPage() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  // 第三方登录未启用时的 dev 引导是否渲染：仅 next dev 下为 true（生产构建为 false，终端用户看不到）。
+  const isDev = process.env.NODE_ENV === "development";
 
   const handleLogin = async (e) => {
     e.preventDefault();
@@ -96,12 +99,10 @@ export default function LoginPage() {
     }
   };
 
-  // OAuth 登录（Google / GitHub / Apple 等）：provider 由 NEXT_PUBLIC_OAUTH_PROVIDERS 控制；
-  // 未配置时不渲染按钮（优雅降级）。沿用动态 import 保持 supabase-js 分包按需加载。
-  const oauthProviders = (process.env.NEXT_PUBLIC_OAUTH_PROVIDERS || "")
-    .split(",")
-    .map((s) => s.trim().toLowerCase())
-    .filter(Boolean);
+  // OAuth 登录（Google / GitHub / Apple 等）：provider 列表/显示名/跳转 URI 全部来自
+  // lib/oauth.js（单一事实来源，与 /api/auth 的 oauth action 一致）。未配置时不渲染按钮
+  // （优雅降级）。沿用动态 import 保持 supabase-js 分包按需加载。
+  const oauthProviders = resolveOAuthProviders();
 
   const handleOAuth = async (provider) => {
     setLoading(true);
@@ -121,11 +122,7 @@ export default function LoginPage() {
     try {
       const { error: supaErr } = await client.auth.signInWithOAuth({
         provider,
-        options: {
-          redirectTo: process.env.NEXT_PUBLIC_SITE_URL
-            ? `${process.env.NEXT_PUBLIC_SITE_URL}/auth/callback`
-            : "/auth/callback",
-        },
+        options: { redirectTo: oauthRedirectUri() },
       });
       if (supaErr) throw supaErr;
       // signInWithOAuth 会跳转到 provider 授权页；未抛错即视为已发起跳转。
@@ -220,13 +217,24 @@ export default function LoginPage() {
                     type="button"
                     onClick={() => handleOAuth(p)}
                     disabled={loading}
-                    className="w-full bg-white hover:bg-slate-50 text-slate-700 font-medium py-2.5 rounded-lg border border-slate-200 transition-colors disabled:opacity-50"
+                    aria-label={`${L.oauthPrefix} ${OAUTH_PROVIDER_NAMES[p]?.[lang] || p}`}
+                    className="flex items-center justify-center gap-2 w-full bg-white hover:bg-slate-50 text-slate-700 font-medium py-2.5 rounded-lg border border-slate-200 transition-colors disabled:opacity-50"
                   >
-                    {L.oauthPrefix} {PROVIDER_NAMES[p]?.[lang] || p}
+                    {PROVIDER_ICONS[p] || null}
+                    {L.oauthPrefix} {OAUTH_PROVIDER_NAMES[p]?.[lang] || p}
                   </button>
                 ))}
               </div>
             </>
+          )}
+
+          {/* 第三方登录未启用时的 dev 引导：仅 next dev 下渲染（生产构建 NODE_ENV=production
+              不渲染，面向终端用户保持干净）；指向 Supabase 配置步骤，便于开发者一键接通。 */}
+          {oauthProviders.length === 0 && isDev && (
+            <div className="mt-4 rounded-lg border border-dashed border-slate-300 bg-slate-50 p-3 text-xs text-slate-500">
+              <p className="font-medium text-slate-600 mb-1">{L.oauthDisabledTitle}</p>
+              <p>{L.oauthDisabledNote}</p>
+            </div>
           )}
 
           <p className="mt-6 text-center text-xs text-slate-400">
@@ -252,6 +260,8 @@ const zh = {
   oauthPrefix: "使用",
   oauthOr: "第三方登录",
   oauthFailed: "第三方登录失败，请重试",
+  oauthDisabledTitle: "第三方登录未启用",
+  oauthDisabledNote: "在 .env.local 设 NEXT_PUBLIC_OAUTH_PROVIDERS=google 并在 Supabase Dashboard → Authentication → Providers 配好 Google（Client ID/Secret + Redirect URI，详见 docs/plans/OAUTH_GOOGLE.md），重启后按钮即出现。",
   loading: "处理中...",
 };
 
@@ -269,13 +279,35 @@ const en = {
   oauthPrefix: "Continue with",
   oauthOr: "Sign in with",
   oauthFailed: "OAuth sign-in failed. Please try again.",
+  oauthDisabledTitle: "Third-party sign-in is disabled",
+  oauthDisabledNote: "Set NEXT_PUBLIC_OAUTH_PROVIDERS=google in .env.local and configure the Google provider under Supabase Dashboard → Authentication → Providers (Client ID/Secret + Redirect URI; see docs/plans/OAUTH_GOOGLE.md); the button then appears on restart.",
   loading: "Processing...",
 };
 
-// OAuth provider 显示名（按语言）。仅展示 NEXT_PUBLIC_OAUTH_PROVIDERS 中列出的 provider。
-const PROVIDER_NAMES = {
-  google: { zh: "Google", en: "Google" },
-  github: { zh: "GitHub", en: "GitHub" },
-  apple: { zh: "Apple", en: "Apple" },
-  twitter: { zh: "X / Twitter", en: "X / Twitter" },
+// 第三方登录品牌图标（内联 SVG，18×18，无外部依赖）。key 与 OAUTH_PROVIDER_NAMES.icon 对齐；
+// 仅展示 lib/oauth.js 的 SUPPORTED_OAUTH_PROVIDERS 中、且被 NEXT_PUBLIC_OAUTH_PROVIDERS 启用的。
+const PROVIDER_ICONS = {
+  google: (
+    <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+      <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.77h3.57c2.08-1.92 3.27-4.74 3.27-8.1z"/>
+      <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84A11 11 0 0 0 12 23z"/>
+      <path fill="#FBBC05" d="M5.84 14.1a6.6 6.6 0 0 1 0-4.2V7.06H2.18a11 11 0 0 0 0 9.88l3.66-2.84z"/>
+      <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84C6.71 7.31 9.14 5.38 12 5.38z"/>
+    </svg>
+  ),
+  github: (
+    <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+      <path fill="currentColor" d="M12 .5A11.5 11.5 0 0 0 .5 12a11.5 11.5 0 0 0 7.86 10.92c.58.1.79-.25.79-.55v-2c-3.2.7-3.87-1.54-3.87-1.54-.53-1.35-1.28-1.71-1.28-1.71-1.05-.73.08-.71.08-.71 1.16.08 1.77 1.2 1.77 1.2 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.7 0-1.26.45-2.29 1.19-3.1-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.18 1.18a11 11 0 0 1 5.8 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.84 1.19 3.1 0 4.43-2.69 5.4-5.25 5.69.41.36.78 1.06.78 2.14v3.17c0 .3.21.66.8.55A11.5 11.5 0 0 0 23.5 12 11.5 11.5 0 0 0 12 .5z"/>
+    </svg>
+  ),
+  apple: (
+    <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+      <path fill="currentColor" d="M16.36 12.94c-.02-2.02 1.65-2.99 1.72-3.04-.94-1.37-2.4-1.56-2.92-1.58-1.24-.13-2.42.73-3.05.73-.63 0-1.6-.71-2.63-.69-1.35.02-2.6.79-3.29 2-1.41 2.43-.36 6.03 1.01 7.99.67.96 1.46 2.03 2.5 1.99 1.01-.04 1.4-.65 2.62-.65 1.22 0 1.57.65 2.64.63 1.09-.02 1.78-1 2.45-1.95.78-1.1 1.1-2.16 1.12-2.21-.02-.01-2.15-.83-2.17-3.29zM14.4 6.9c.55-.67.93-1.6.83-2.53-.8.03-1.77.53-2.35 1.2-.52.59-.97 1.53-.85 2.44.9.07 1.81-.46 2.37-1.11z"/>
+    </svg>
+  ),
+  twitter: (
+    <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+      <path fill="currentColor" d="M18.9 1.15h3.68l-8.04 9.19L24 22.85h-7.41l-5.8-7.58-6.64 7.58H.46l8.6-9.83L0 1.15h7.59l5.24 6.93 6.07-6.93zm-1.29 19.5h2.04L6.49 3.24H4.3L17.61 20.65z"/>
+    </svg>
+  ),
 };

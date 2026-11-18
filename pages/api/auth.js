@@ -7,6 +7,7 @@ export default toEdge(handler);
 // 支持邮箱+密码、OAuth 占位
 
 import { getSupabaseClient } from "../../lib/supabase.js";
+import { resolveOAuthProviders, isProviderAllowed, oauthRedirectUri } from "../../lib/oauth.js";
 
 async function handler(req, res) {
   if (req.method !== "POST") {
@@ -50,19 +51,21 @@ async function handler(req, res) {
       }
 
       case "oauth": {
-        // OAuth（Google / GitHub / Apple 等）：provider 白名单化，默认 google,github,apple，
-        // 可用 NEXT_PUBLIC_OAUTH_PROVIDERS（逗号分隔）覆盖。返回授权 URL 供前端跳转。
+        // OAuth（Google / GitHub / Apple 等）：provider 列表来自 lib/oauth.js（与登录页一致，
+        // 单一事实来源）。默认【不启用】——必须 NEXT_PUBLIC_OAUTH_PROVIDERS 显式配置且已在
+        // Supabase 配好凭证。未启用时返回明确 400，绝不静默放行一个无凭证的 provider
+        // （那只会 400 且对用户无意义）。
+        const providers = resolveOAuthProviders();
         const provider = String(rest.provider || "").trim().toLowerCase();
-        const allowed = (process.env.NEXT_PUBLIC_OAUTH_PROVIDERS || "google,github,apple")
-          .split(",")
-          .map((s) => s.trim().toLowerCase())
-          .filter(Boolean);
-        if (!provider || !allowed.includes(provider)) {
-          return res.status(400).json({ error: `OAuth provider not allowed. Allowed: ${allowed.join(", ") || "none"}` });
+        if (!providers.length) {
+          return res.status(400).json({
+            error: "No OAuth providers configured. Set NEXT_PUBLIC_OAUTH_PROVIDERS (e.g. google) and configure it in Supabase.",
+          });
         }
-        const redirectTo = process.env.NEXT_PUBLIC_SITE_URL
-          ? `${process.env.NEXT_PUBLIC_SITE_URL}/auth/callback`
-          : "/auth/callback";
+        if (!isProviderAllowed(provider, process.env)) {
+          return res.status(400).json({ error: `OAuth provider not allowed. Allowed: ${providers.join(", ")}` });
+        }
+        const redirectTo = oauthRedirectUri();
         const { data, error } = await client.auth.signInWithOAuth({
           provider,
           options: { redirectTo },

@@ -94,6 +94,17 @@ function main() {
     );
   }
 
+  // —— 第三方登录 OAuth（可选，非阻断；未启用不影响卖书，仅登录页少几个按钮）——
+  const oauthState = varState(env["NEXT_PUBLIC_OAUTH_PROVIDERS"]); // "missing"|"placeholder"|"ok"
+  console.log("");
+  console.log("--- 第三方登录（可选，非阻断）---");
+  console.log(
+    "  " + (oauthState === "ok" ? "✅ 已启用" : "⚪ 未启用") + "  " +
+    "OAuth".padEnd(16) + "  " +
+    "NEXT_PUBLIC_OAUTH_PROVIDERS=[" + (oauthState === "ok" ? env["NEXT_PUBLIC_OAUTH_PROVIDERS"] : "未设") + "]" +
+    "  " + (oauthState === "ok" ? "" : "（可选；设 google 等 + 配 Supabase 凭证启用，见 docs/plans/OAUTH_GOOGLE.md）")
+  );
+
   console.log("");
   console.log("--- 结论 ---");
   if (criticalBlockers === 0) {
