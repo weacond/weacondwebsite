@@ -252,6 +252,27 @@
 
 ---
 
+## 0m. 2026-11-18 更新（已落地：护城河可见化 + NPS 落点 + 任务→邮件触发接线）
+
+**承接 §0l，把 §7 留存漏斗 / §8 创作者生态 / §10 KPI 从「纯逻辑」推进到「可见 + 可触发 + 可落点」。**
+
+- **① 创作者分润透明面板（§8 护城河可见化）**
+  - `components/CreatorRevenue.js`：阶梯分润（50/30/20 + 随累计销量升档）+ 收益测算（月销量×单价→创作者实得，用 `lib/marketplace.js` 的 `computeSplit`）+ 上架要求 + 审核状态。接入 `/strategies`。透明=信任，降潜在创作者的「不确定焦虑」。
+- **② NPS 反馈落点（§7 留存 / §10 KPI）**
+  - `pages/nps.js`：0–10 打分 + 可选原因 + 按 promoter/passive/detractor 定制感谢语（SSR 安全、提交失败也友好降级）。
+  - `pages/api/nps.js`：沿用 privacy-request 模式（限流 10/min + 422 校验 + 202 脱敏响应 + 可选 `NPS_SINK_URL` 转发，恒不 500）。
+  - `lib/loyalty.js` 新增 `buildNpsRecord`（纯函数，只收 0–10 整数、null 不强转 0、reason 截 500、脱敏字段）。这是留存邮件 CTA 的落点。
+- **③ 任务完成 → onboarding 序列邮件触发（§7 留存漏斗闭环）**
+  - `lib/onboardingTrigger.js`：`nextOnboardingDay`（任务→7 日序列日）+ `buildOnboardingNotifyPayload`（纯载荷）+ `notifyOnboardingProgress`（fire-and-forget、SSR 安全、可注入 fetch）。
+  - `pages/dashboard.js`：任务完成即推进序列日（`useRef` 去重，每任务仅发一次）；**尊重同意**——须 `weacond_email_consent` 标志 + 有邮箱才发，否则静默；全程 try/catch，端点恒 200 不阻断。
+- **④ 文档**：`DEPLOY.md` 补 `EMAIL_SEND_URL`/`EMAIL_SEND_TOKEN`（驱动 7 日序列+欢迎+留存邮件的通用 relay）+ `NPS_SINK_URL`/`NPS_RATE_LIMIT_PER_MIN`，并说明 `weacond_email_consent` 客户端标志。
+- 验证：全量 **1653/1653** 测试通过；`npm run build` EXIT=0（`/dashboard` 175kB、`/nps`、`/strategies` 均编译）。
+- 仍待你做的（**非代码**）：配 `EMAIL_SEND_URL`/`EMAIL_SEND_TOKEN` 让 7 日序列真发；配 `NPS_SINK_URL` 让 NPS 落库；建 Supabase + R2 让创作者投稿/分润落库；注册法律主体。
+
+> 一句话：护城河在 `/strategies` 可见、NPS 有落点、任务完成会自动推进 7 日留存序列（尊重同意）——§7/§8/§10 的代码侧闭环完成，剩下的等你接账号 + 配 relay。
+
+---
+
 ## 1. 平台验证（你问的「用什么平台」）
 
 | 手册建议 | 当前实际（已落地） | 是否要改 |
