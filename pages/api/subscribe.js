@@ -10,10 +10,20 @@ export default toEdge(handler);
 // 守护顺序（与 /api/checkout 一致，network-free）：
 //   非 POST        → 405
 //   未配 Stripe    → 503 "Stripe not configured"
+//   超限流(IP)     → 429 "Too many requests"（默认 10/min，防刷单 / 欺诈）
 //   缺 plan/email  → 400 "Missing plan or email"
 //   方案不可订阅   → 400 "Invalid plan"（free / enterprise / 未知 —— 绝不发起支付）
 
 import { createSubscriptionSession, isSubscribable } from "../../lib/stripe.js";
+import { makeLimiter, getClientIp, rateLimitResponse } from "../../lib/rateLimit.js";
+
+// 惰性限流器：首次请求时读 env，避免 Edge 冷启动期顶层 env 缺失。
+// 订阅创建同样是滥用重灾区，默认 10/min，可经 env 调整。
+let _limiter;
+function getLimiter() {
+  if (!_limiter) _limiter = makeLimiter(Number(process.env.SUBSCRIBE_RATE_LIMIT_PER_MIN) || 10);
+  return _limiter;
+}
 
 async function handler(req, res) {
   if (req.method !== "POST") {
@@ -23,6 +33,10 @@ async function handler(req, res) {
   if (!process.env.STRIPE_SECRET_KEY) {
     return res.status(503).json({ error: "Stripe not configured" });
   }
+
+  // 限流（按客户端 IP，per-isolate）：防刷单 / 欺诈探测
+  const rl = getLimiter()(getClientIp(req));
+  if (!rl.ok) return rateLimitResponse(res, rl);
 
   const body = await readJsonBody(req);
   const { plan, interval, email } = body;

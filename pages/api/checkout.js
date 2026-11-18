@@ -11,6 +11,15 @@ export default toEdge(handler);
 // 不需要在 Stripe 后台预先创建 22 个产品。
 
 import { createCheckoutSession } from "../../lib/stripe.js";
+import { makeLimiter, getClientIp, rateLimitResponse } from "../../lib/rateLimit.js";
+
+// 惰性限流器：首次请求时读 env，避免 Edge 冷启动期顶层 env 缺失。
+// 支付创建是滥用 / 欺诈探测重灾区，默认 10/min（远低于 MCP 的 120），可经 env 调整。
+let _limiter;
+function getLimiter() {
+  if (!_limiter) _limiter = makeLimiter(Number(process.env.CHECKOUT_RATE_LIMIT_PER_MIN) || 10);
+  return _limiter;
+}
 
 async function handler(req, res) {
   if (req.method !== "POST") {
@@ -20,6 +29,10 @@ async function handler(req, res) {
   if (!process.env.STRIPE_SECRET_KEY) {
     return res.status(503).json({ error: "Stripe not configured" });
   }
+
+  // 限流（按客户端 IP，per-isolate）：防刷单 / 欺诈探测
+  const rl = getLimiter()(getClientIp(req));
+  if (!rl.ok) return rateLimitResponse(res, rl);
 
   const body = await readJsonBody(req);
   const { bookSlug, email } = body;
