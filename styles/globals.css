@@ -14,3 +14,28 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 a { color: inherit; }
+
+/* ── 无障碍 · 焦点可见（WCAG 2.4.7 Focus Visible）──
+   键盘焦点始终显示可见环。!important 用于压过 Tailwind 的 `focus:outline-none`
+   （其仅作用于 :focus、把 outline 设为透明）：使 :focus-visible（键盘）仍显示环，
+   而鼠标 :focus 不显示——这正是现代「仅键盘可见焦点」的最佳实践。
+   颜色取主题靛蓝 #4f46e5（与 _app.js 的 theme-color 一致）。 */
+:focus-visible {
+  outline: 2px solid #4f46e5 !important;
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+/* ── 无障碍 · 尊重「减少动态效果」（WCAG 2.3.1 三闪 / 2.3.3 动画可控）──
+   用户操作系统层面偏好「减少动态效果」时，全站动画 / 过渡 / 平滑滚动降级为静态。
+   !important 压过 Tailwind 的 animate-* / transition-* 工具类，确保偏好真正生效。 */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
