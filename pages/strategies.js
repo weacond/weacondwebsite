@@ -5,6 +5,7 @@ import { useLanguage } from "../contexts/LanguageContext";
 import Head from "next/head";
 import Link from "next/link";
 import { STRATEGY_REGISTRY } from "../lib/backtest";
+import CreatorRevenue from "../components/CreatorRevenue";
 
 export const metadata = {
   title: "策略市场 — Weacond",
@@ -85,6 +86,11 @@ export default function StrategiesPage() {
             <Link href="/login" className="inline-block bg-indigo-600 text-white px-6 py-2.5 rounded-lg font-semibold hover:bg-indigo-500 transition-colors">
               {L.becomeCreator}
             </Link>
+          </div>
+
+          {/* 创作者分润透明（手册 §8：护城河可见化，让潜在创作者看清收入结构） */}
+          <div className="mt-10">
+            <CreatorRevenue lang={lang} />
           </div>
 
           <p className="mt-6 text-center text-xs text-slate-400">{L.disclaimer}</p>
