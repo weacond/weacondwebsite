@@ -17,6 +17,7 @@ export const config = { runtime: "edge" };
 import { toEdge, readJsonBody } from "../../lib/edge-res.js";
 import { buildPrivacyRequest } from "../../lib/privacyRequest.js";
 import { makeLimiter, getClientIp, rateLimitResponse } from "../../lib/rateLimit.js";
+import { errorBody, logStructured } from "../../lib/errorEnvelope.js";
 export default toEdge(handler);
 // 修复 Cloudflare edge 下 res.status().json() 的 500：包一层 toEdge，业务逻辑不变。见 lib/edge-res.js。
 
@@ -40,11 +41,12 @@ async function handler(req, res) {
   const record = buildPrivacyRequest(body, { source: "api" });
   if (!record.ok) {
     // 422：输入非法（type 不在枚举 / email 格式错 / 空体）——不回传任何请求内容
-    return res.status(422).json({ error: record.error });
+    return res.status(422).json(errorBody(record.error));
   }
 
-  // 记录到 Cloudflare Logs（DSR 台账；含请求者 email，为履行所必需，非泄漏）
-  console.log("[privacy-request]", record);
+  // 记录到 Cloudflare Logs（DSR 台账；含请求者 email，为履行所必需，非泄漏）。
+  // 用结构化日志：带 correlationId + 脱敏高敏键（保留 email）。
+  logStructured("privacy_request", record);
 
   // 可选转发到 sink（队列 / 邮件 / DB）；失败不影响 202（诚实降级）
   let forwarded = false;

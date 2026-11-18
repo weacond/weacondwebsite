@@ -1,11 +1,12 @@
 export const config = { runtime: "edge" };
 import { toEdge } from "../../lib/edge-res.js";
+import { logStructured } from "../../lib/errorEnvelope.js";
 export default toEdge(handler);
 // 修复 Cloudflare edge 下 res.status().json() 的 500：包一层 toEdge，业务逻辑不变。见 lib/edge-res.js。
 
 // /api/errors — 客户端错误上报（轻量、零外部依赖）
 // 由 ErrorBoundary 在捕获渲染异常时 fire-and-forget 调用。
-// 存储：Cloudflare Logs（console.error）。可选通过 env ERROR_SINK_URL 转发到外部监控。
+// 存储：Cloudflare Logs（结构化、脱敏、带 correlationId，见 lib/errorEnvelope.js）。可选通过 env ERROR_SINK_URL 转发到外部监控。
 // 设计目标：
 //   1. 校验 + 按 IP 限流 + 字段截断，防滥用 / 日志膨胀。
 //   2. 绝不下发或记录敏感信息（客户端只发 message/stack/url/ua，无 cookie/token）。
@@ -85,8 +86,8 @@ async function handler(req, res) {
     ip,
   };
 
-  // 主存储：Cloudflare Logs
-  console.error("[client-error]", payload);
+  // 主存储：Cloudflare Logs（结构化、脱敏、带 correlationId）
+  logStructured("client_error", payload, { logger: console.error, prefix: "client-error" });
 
   // 可选外部转发（Sentry / Logfire 等），失败不影响主流程
   const sink = process.env.ERROR_SINK_URL;
@@ -98,7 +99,10 @@ async function handler(req, res) {
         body: JSON.stringify(payload),
       });
     } catch (e) {
-      console.error("[client-error] sink forward failed:", e.message);
+      logStructured("client_error_sink_failed", { message: e.message }, {
+        logger: console.error,
+        prefix: "client-error",
+      });
     }
   }
 
