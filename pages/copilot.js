@@ -272,6 +272,26 @@ export default function CopilotPage() {
                       </span>
                     </div>
                   )}
+                  {diagnosis.risk && diagnosis.risk.available && (
+                    <div className="mb-4 p-3 rounded-lg bg-slate-50 border border-slate-200">
+                      <div className="text-xs font-semibold text-slate-500 mb-2">{L.forwardRisk}</div>
+                      <div className="grid grid-cols-3 gap-2 text-center">
+                        <div>
+                          <div className="text-slate-400 text-xs">1D 95% VaR</div>
+                          <div className="font-semibold text-rose-600">{(diagnosis.risk.var95 * 100).toFixed(2)}%</div>
+                        </div>
+                        <div>
+                          <div className="text-slate-400 text-xs">1D 95% CVaR</div>
+                          <div className="font-semibold text-rose-600">{(diagnosis.risk.cvar95 * 100).toFixed(2)}%</div>
+                        </div>
+                        <div>
+                          <div className="text-slate-400 text-xs">{L.fwdMdd}</div>
+                          <div className="font-semibold text-rose-600">{(diagnosis.risk.mdd95 * 100).toFixed(1)}%</div>
+                        </div>
+                      </div>
+                      <p className="text-[10px] text-slate-400 mt-2 leading-relaxed">{L.forwardRiskNote}</p>
+                    </div>
+                  )}
                   {diagnosis.flags.length > 0 && (
                     <div className="mb-4 space-y-2">
                       <div className="text-xs font-semibold text-slate-500">{L.flags}</div>
@@ -463,6 +483,9 @@ const zh = {
   betaExposure: "市场敞口",
   flags: "风险标记",
   suggestions: "可执行建议（教育性）",
+  forwardRisk: "前向风险（σ 基模拟）",
+  fwdMdd: "前向 95% MDD",
+  forwardRiskNote: "基于组合 β 敞口 + 集中度估 σ 的前向模拟（教育性、非建议；非历史值）。",
   disclaimer: "以上为确定性计算的教育性解读，非个性化投资建议；结果因参数而异。",
   selectModel: "选择本地模型",
   moreModels: "更多模型（来自 web-llm 目录）",
@@ -505,6 +528,9 @@ const en = {
   betaExposure: "Market exposure",
   flags: "Risk flags",
   suggestions: "Actionable notes (educational)",
+  forwardRisk: "Forward risk (σ-based simulation)",
+  fwdMdd: "Fwd 95% MDD",
+  forwardRiskNote: "Forward simulation from portfolio β + concentration; educational, not historical, not advice.",
   disclaimer:
     "The above is a deterministic, educational interpretation — not personalized investment advice. Results vary with inputs.",
   selectModel: "Select a local model",

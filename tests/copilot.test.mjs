@@ -5,6 +5,7 @@ import {
   normalizePortfolio,
   diagnoseConcentration,
   diagnoseExposure,
+  diagnosePortfolioRisk,
   runFlagRules,
   buildSuggestions,
   analyzePortfolio,
@@ -260,6 +261,51 @@ test("buildCoPilotPrompt: 一步产出 { diagnosis, context, system } 且 system
   assert.ok(out.system.includes(out.context), "system 嵌入 context");
 });
 
+
+// ---------- diagnosePortfolioRisk (前向风险 via lib/risk.js) ----------
+
+const RISK_HOLDINGS = [
+  { ticker: "AAPL", weight: 30, beta: 1.3 },
+  { ticker: "MSFT", weight: 25, beta: 1.1 },
+  { ticker: "GLD", weight: 20, beta: 0.1 },
+  { ticker: "BND", weight: 15, beta: 0.3 },
+  { ticker: "TLT", weight: 10, beta: -0.2 },
+];
+
+test("diagnosePortfolioRisk: 有 β 的持仓 → VaR/CVaR/MDD 正数且 ES ≥ VaR", () => {
+  const d = analyzePortfolio(RISK_HOLDINGS, { marketVol: 0.15, seed: 7, nPaths: 500 });
+  assert.ok(d.risk && d.risk.available, "risk.available");
+  assert.ok(d.risk.var95 > 0, "var95 > 0");
+  assert.ok(d.risk.cvar95 > 0, "cvar95 > 0");
+  assert.ok(d.risk.mdd95 > 0, "mdd95 > 0");
+  assert.ok(d.risk.cvar95 >= d.risk.var95 - 1e-6, "CVaR ≥ VaR");
+  assert.equal(d.risk.horizon, 252, "default horizon");
+});
+
+test("diagnosePortfolioRisk: null / 空持仓 → null", () => {
+  assert.equal(diagnosePortfolioRisk(null), null);
+  assert.equal(diagnosePortfolioRisk({ concentration: { n: 0 } }), null);
+});
+
+test("diagnosePortfolioRisk: 确定性 同 seed → 同 var95；不同 seed 一般不同", () => {
+  const a = diagnosePortfolioRisk(analyzePortfolio(RISK_HOLDINGS), { seed: 11, nPaths: 300 });
+  const b = diagnosePortfolioRisk(analyzePortfolio(RISK_HOLDINGS), { seed: 11, nPaths: 300 });
+  assert.equal(a.var95, b.var95, "same seed → same var95");
+  const c = diagnosePortfolioRisk(analyzePortfolio(RISK_HOLDINGS), { seed: 99, nPaths: 300 });
+  assert.notEqual(a.var95, c.var95, "diff seed → diff var95");
+});
+
+test("diagnosePortfolioRisk: 市场波动越大 → VaR 越大（单调）", () => {
+  const low = diagnosePortfolioRisk(analyzePortfolio(RISK_HOLDINGS), { marketVol: 0.1, seed: 5, nPaths: 500 });
+  const high = diagnosePortfolioRisk(analyzePortfolio(RISK_HOLDINGS), { marketVol: 0.3, seed: 5, nPaths: 500 });
+  assert.ok(high.var95 > low.var95, "higher vol → higher VaR");
+});
+
+test("buildCoPilotContext 含前向风险行（含 β）", () => {
+  const ctx = buildCoPilotContext(analyzePortfolio(RISK_HOLDINGS));
+  assert.match(ctx, /Forward risk/);
+  assert.match(ctx, /95% VaR/);
+});
 
 // ---------- parsePortfolioText ----------
 

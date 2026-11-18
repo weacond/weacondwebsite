@@ -9,8 +9,8 @@ import {
 } from "../lib/mcp/tools.js";
 import { stdNormalQuantile } from "../lib/var.js";
 
-test("注册 59 个高风险意图工具，公开定义含 inputSchema 且无 run", () => {
-  assert.equal(TOOLS.length, 59);
+test("注册 60 个高风险意图工具，公开定义含 inputSchema 且无 run", () => {
+  assert.equal(TOOLS.length, 60);
   const names = TOOLS.map((t) => t.name);
   for (const n of [
     "kelly", "atr_stop", "risk_of_ruin", "risk_budget", "drawdown_sizing", "leverage",
@@ -25,16 +25,35 @@ test("注册 59 个高风险意图工具，公开定义含 inputSchema 且无 ru
     "dcf", "dca", "purchasingPower",
     "calmar", "sortino", "alpha", "infoRatio", "sharpe", "treynor", "omega", "payoff",
     "sterling", "martin", "tailRatio",
+    "copilotDiagnose",
   ]) {
     assert.ok(names.includes(n), `缺少工具 ${n}`);
   }
   const defs = listToolDefs();
-  assert.equal(defs.length, 59);
+  assert.equal(defs.length, 60);
   for (const d of defs) {
     assert.ok(d.name && d.title && d.description);
     assert.ok(d.inputSchema && d.inputSchema.type === "object");
     assert.equal("run" in d, false); // 公开定义不含 run
   }
+});
+
+test("callTool copilotDiagnose：粘贴持仓 → 确定性诊断 + 前向风险", () => {
+  const r = callTool("copilotDiagnose", {
+    holdingsText: "AAPL 30 1.3\nMSFT 25 1.1\nGLD 20 0.1",
+    marketVol: 0.15,
+    seed: 7,
+  });
+  assert.equal(r.isError, false, "no error");
+  assert.ok(r.structuredContent && r.structuredContent.ok, "diagnosis ok");
+  assert.equal(r.structuredContent.holdings.length, 3, "3 holdings parsed");
+  assert.ok(r.structuredContent.topHolding > 0, "topHolding scalar present");
+  assert.ok(r.structuredContent.var95 >= 0, "var95 scalar present");
+  assert.match(r.content[0].text, /copilotDiagnose/);
+  const r2 = callTool("copilotDiagnose", { holdingsText: "AAPL 30 1.3\nMSFT 25 1.1\nGLD 20 0.1", seed: 7 });
+  assert.equal(r.structuredContent.var95, r2.structuredContent.var95, "deterministic (same seed)");
+  const bad = callTool("copilotDiagnose", {});
+  assert.equal(bad.isError, true, "missing holdingsText → invalid args");
 });
 
 test("getTool 取到工具且带 run", () => {
