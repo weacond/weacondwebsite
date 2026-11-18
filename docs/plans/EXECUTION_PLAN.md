@@ -200,6 +200,36 @@
 
 ---
 
+## 0k. 2026-11-18 更新（已落地：隐私/风控/可观测性/UX 四件套 + 空态友好化）
+
+**承接 §0b 法律加固 + §0j，补完手册 §3 支付风控 / §4 隐私权利 / §7 UX / §10 监控四项。**
+
+- **① 支付端点按 IP 限流（手册 §4 操作风险·防滥用 / §3 支付风控·反欺诈）**
+  - 新增 `lib/rateLimit.js`（纯函数、可注入存储、SSR/Edge 安全、可单测）：固定窗口 `rateLimit` → `{allowed, remaining, retryAfter}`；超阈返回 `retryAfter` 秒。
+  - 接入 `/api/checkout` 与 `/api/subscribe`（默认 10/min，`CHECKOUT_RATE_LIMIT_PER_MIN` / `SUBSCRIBE_RATE_LIMIT_PER_MIN` 可配；超限 → 429 + `Retry-After` + 统一错误信封）。`/api/mcp` 120/min（§0g）。
+  - 测试 `tests/rateLimit.test.mjs`（12 断言）。
+- **② 数据主体请求 DSR（手册 §4 隐私政策「用户撤销权限与数据删除流程」/ GDPR+CCPA）**
+  - 新增 `pages/api/privacy-request.js`：`GET` 返回支持的权利（访问/更正/删除/导出/撤回同意，双语）；`POST` 校验 `{name,email,action,reason?}` → 结构化台账日志（provider 无关，可经 `PRIVACY_REQUEST_SINK_URL` 转发队列/邮件/DB）→ 202 `{requestId, receivedAt, rights, status}`；`DSR_RATE_LIMIT_PER_MIN` 默认 5/min 防滥用。
+  - `pages/privacy.js` 新增可提交 DSR 表单（`lib/legalContent.js` 提供双语 `DATA_RIGHTS` 文案）；`DEPLOY.md` 加 §7 新 env 段。
+  - 测试 `tests/privacyRequest.test.mjs`（13 断言）。
+- **③ 无障碍 UX（手册 §7「让用户用起来更舒服」/ WCAG）**
+  - `_app.js` 注入全局焦点可见环（键盘 `:focus-visible`，鼠标点击不出现）+ 尊重 `prefers-reduced-motion`（降级动画）。对齐 WCAG 2.4.7 / 2.3.x。
+  - 测试 `tests/a11yGlobal.test.mjs`（7 断言）。
+- **④ 可观测性（手册 §10 系统与数据监控 / §4 审计日志 7 年留存）**
+  - 新增 `lib/errorEnvelope.js`（`structuredError` 错误信封）+ `lib/log.js`（`logEvent` 结构化日志）：**默认 PII-free**（拒绝 `email/name/token/secret` 等键，绝不记敏感信息）；`logPrivacyRequest` 刻意记邮箱（DSR 需联系人）。接入 `pages/api/errors.js` + `/api/privacy-request.js`。
+  - 测试 `tests/errorEnvelope.test.mjs`（10 断言）。
+- **⑤ 空态友好化（手册 §7 用户旅程「不知从哪开始」）**
+  - 新增 `lib/emptyState.js`（双语、单一事实源，7 类空态）+ `components/EmptyState.js`：冷「暂无数据」→ 温暖话 + 单一 CTA；降焦虑（无风险/不碰真金白银/可退）、降过载、正向框架、降摩擦。采用 `/paper` 3 处 + `/dashboard` 2 处（`watchlist` 空态本已较好，不动）。
+  - 测试 `tests/emptyState.test.mjs`（13 断言）。
+- **`DEPLOY.md` 扩展**：新增「§7 合规/隐私/可观测性」env 段（`CHECKOUT_RATE_LIMIT_PER_MIN` / `DSR_RATE_LIMIT_PER_MIN` / `PRIVACY_REQUEST_SINK_URL` / 可选 `NEXT_PUBLIC_COOKIE_BANNER_ENABLED` / `NEXT_PUBLIC_VAPID_PUBLIC_KEY`）。
+
+- 验证：全量 **1641/1641** 测试通过；`npm run build` EXIT=0。
+- 仍待你做的（**非代码**，见 §0b 表）：在 GitHub Secrets 配上述 env；DSR sink 接邮箱/队列；面向欧盟/加州用户建议开 `NEXT_PUBLIC_COOKIE_BANNER_ENABLED=true`。
+
+> 一句话：补完手册 §3 支付风控 / §4 隐私权利 / §7 UX / §10 监控四项——支付入口有反滥用限流、用户有 GDPR/CCPA 自助权利、无障碍与可观测性就位、空屏不再劝退。
+
+---
+
 ## 1. 平台验证（你问的「用什么平台」）
 
 | 手册建议 | 当前实际（已落地） | 是否要改 |
@@ -304,7 +334,7 @@
 ### P1 — 本周（低风险、高价值）
 - [x] **电子书双语 PDF + 安全 bug + 25 本 index.json**（✅ 完成，catalog 已对齐，见 §8「已解决」）。
 - [x] **全站免责声明 Footer**（✅ 本次完成，构建已验证 EXIT=0）。
-- [ ] **本地 AI 真跑**：`npm i @mlc-ai/web-llm` → 改 `lib/ai.js` `loadLocalModel` 用 `Chat.create`（见 §3）。
+- [x] **本地 AI 真跑**（✅ 已落地，见 §0b/§3）：`npm i @mlc-ai/web-llm` → 改 `lib/ai.js` `loadLocalModel` 用 `Chat.create`（见 §3）。
 - [ ] **接 Alpha Vantage 免费 key**：填 GitHub Secret，`/api/marketdata.js` 调 `fetchRealCandles` 并加缓存。
 
 ### P2 — 1–2 周
