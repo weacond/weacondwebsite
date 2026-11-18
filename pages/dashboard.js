@@ -7,6 +7,7 @@ import { useRouter } from "next/router";
 import { useState, useEffect } from "react";
 import { usePaper, markPositions } from "../lib/paper";
 import { manageSubscription } from "../lib/subscribeClient.js";
+import EmptyState from "../components/EmptyState";
 
 export const metadata = {
   title: "仪表盘 — Weacond",
@@ -287,9 +288,7 @@ export default function Dashboard() {
               )}
             </div>
             {subs.length === 0 ? (
-              <p className="text-sm text-slate-400">
-                {lang === "zh" ? "你还没有有效订阅。" : "You have no active subscriptions."}
-              </p>
+              <EmptyState kind="subscriptions" lang={lang} />
             ) : (
               <div className="grid md:grid-cols-2 gap-3">
                 {subs.map((s, i) => (
@@ -337,9 +336,7 @@ export default function Dashboard() {
             )}
             <h2 className="font-bold mb-3">{lang === "zh" ? "我的电子书" : "My Ebooks"}</h2>
             {owned.length === 0 ? (
-              <p className="text-sm text-slate-400">
-                {lang === "zh" ? "你还没有购买任何电子书。" : "You haven't bought any ebooks yet."}
-              </p>
+              <EmptyState kind="ebooks" lang={lang} />
             ) : (
               <div className="grid md:grid-cols-2 gap-3">
                 {owned.map((s) => (

@@ -229,7 +229,7 @@ export default function PaperPage() {
                   </p>
                 )}
                 {positions.length === 0 ? (
-                  <div className="text-center text-slate-400 py-8">{L.noPositions}</div>
+                  <EmptyState kind="positions" lang={lang} cta={false} />
                 ) : (
                   <div className="overflow-x-auto">
                     <table className="w-full text-sm">
@@ -274,7 +274,7 @@ export default function PaperPage() {
             <div className="bg-white rounded-xl p-6 shadow-sm border border-slate-100">
               <h3 className="font-semibold mb-4">{L.closedTrades}</h3>
               {trades.length === 0 ? (
-                <div className="text-center text-slate-400 py-8">{L.noHistory}</div>
+                <EmptyState kind="history" lang={lang} cta={false} />
               ) : (
                 <div className="overflow-x-auto">
                   <table className="w-full text-sm">
@@ -400,7 +400,7 @@ export default function PaperPage() {
                   <p className="text-xs text-slate-400 mt-4">{L.tradesCount} {analytics.n}</p>
                 </>
               ) : (
-                <div className="text-center text-slate-400 py-8">{L.noPerformance}</div>
+                <EmptyState kind="performance" lang={lang} />
               )}
             </div>
           )}
