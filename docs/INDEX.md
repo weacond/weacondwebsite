@@ -15,6 +15,7 @@
 - [docs/plans/EBOOK_PLAN.md](plans/EBOOK_PLAN.md) — 电子书商城上线子手册。
 - [docs/plans/DEPLOY.md](plans/DEPLOY.md) — 部署清单（`npm run check:deploy` 会引用此路径）。
 - [docs/plans/OAUTH_GOOGLE.md](plans/OAUTH_GOOGLE.md) — 第三方登录（Google/GitHub/Apple）配置指南（启用按钮 + 跳转 URI + 排错）。
+- [docs/plans/SETUP_GUIDE.md](plans/SETUP_GUIDE.md) — **新手配置指南（照点拿密钥）**：把 `.env.local` 占位符换成真值（Supabase/Google/Stripe/R2/站点地址），全程免费。
 
 ## 接口 / Endpoints
 - [docs/mcp.md](mcp.md) — Weacond MCP 端点集成指南（端点 / 协议 / 鉴权 / 限流 / 60 个工具 / 双运行时）。公开双语文档：<https://weacond.com/mcp>。
