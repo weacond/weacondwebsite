@@ -195,6 +195,7 @@ const labels = {
     about: "关于",
     resources: "资源中心",
     login: "登录",
+    myStrategies: "我的策略",
     dashboard: "仪表盘",
     switchLang: "切换语言",
     openMenu: "打开菜单",
@@ -297,6 +298,7 @@ const labels = {
     about: "About",
     resources: "Resources",
     login: "Sign In",
+    myStrategies: "My Strategies",
     dashboard: "Dashboard",
     switchLang: "Switch language",
     openMenu: "Open menu",
@@ -406,6 +408,10 @@ export default function Navbar() {
           </div>
         </nav>
         <div className="flex items-center gap-3">
+          <Link href="/strategies/owned"
+            className="hidden lg:inline-flex items-center text-sm font-medium text-slate-600 hover:text-indigo-700 hover:bg-indigo-50 px-3 py-1.5 rounded-lg transition-colors">
+            {t.myStrategies}
+          </Link>
           <Link href="/login"
             className="hidden lg:inline-flex items-center text-sm font-medium text-indigo-600 hover:text-indigo-700 hover:bg-indigo-50 px-3 py-1.5 rounded-lg transition-colors">
             {t.login}
@@ -473,6 +479,10 @@ export default function Navbar() {
               </div>
             )}
             <div className="border-t border-slate-100 mt-1 pt-2">
+              <Link href="/strategies/owned" onClick={() => setMenuOpen(false)}
+                className="block py-2 px-3 rounded-lg hover:bg-slate-50 text-slate-700 font-medium">
+                {t.myStrategies}
+              </Link>
               <Link href="/login" onClick={() => setMenuOpen(false)}
                 className="block py-2 px-3 rounded-lg hover:bg-indigo-50 text-indigo-600 font-medium">
                 {t.login}
