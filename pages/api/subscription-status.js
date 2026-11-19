@@ -42,7 +42,10 @@ async function handler(req, res) {
     // getUserSubscriptions 已按 isSubscriptionActive 过滤，仅返回有效订阅
     const subs = await getUserSubscriptions(email);
     const plans = [...new Set(subs.map((r) => r.plan).filter(Boolean))];
-    res.status(200).json({ email, plans, subscriptions: subs });
+    // §8/§0g ProQuant 门控：proquant 字段即 isProQuantEntitled(email) 的输出（此处复用已取回的
+    // 有效订阅计算，避免二次查询）；前端据此门控 ProQuant 付费功能/页面。无/无效 → false。
+    const proquant = plans.includes("proquant");
+    res.status(200).json({ email, plans, proquant, subscriptions: subs });
   } catch (e) {
     console.error("subscription-status handler error:", e);
     res.status(500).json({ error: "Internal error", plans: [] });

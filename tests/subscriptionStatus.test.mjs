@@ -10,6 +10,7 @@ const { __setTestServiceClient } = await import("../lib/supabase.js");
 const {
   getUserSubscriptions,
   hasActiveSubscription,
+  isProQuantEntitled,
 } = await import("../lib/ebookStore.js");
 
 // 假 service client：from().select().eq() → { data: subs, error: null }（镜像 accessControl 的 mock）
@@ -83,4 +84,29 @@ test("hasActiveSubscription: 空邮箱 → false（不触网）", async () => {
 test("hasActiveSubscription: 无 Supabase → false（无订阅即无权）", async () => {
   __setTestServiceClient(null);
   assert.equal(await hasActiveSubscription("a@b.com", "putseller"), false);
+});
+
+// ── §8/§0g ProQuant 门控原语：isProQuantEntitled(email) = hasActiveSubscription(email,"proquant") ──
+test("isProQuantEntitled: 有效 proquant 订阅 → true", async () => {
+  __setTestServiceClient(makeFakeClient({ subs: [{ plan: "proquant", status: "active" }] }));
+  assert.equal(await isProQuantEntitled("a@b.com"), true);
+  __setTestServiceClient(null);
+});
+
+test("isProQuantEntitled: 只有别的 plan（putseller）→ false（无 proquant 即无权）", async () => {
+  __setTestServiceClient(makeFakeClient({ subs: [{ plan: "putseller", status: "active" }] }));
+  assert.equal(await isProQuantEntitled("a@b.com"), false);
+  __setTestServiceClient(null);
+});
+
+test("isProQuantEntitled: proquant 已取消 → false（canceled 无权）", async () => {
+  __setTestServiceClient(makeFakeClient({ subs: [{ plan: "proquant", status: "canceled" }] }));
+  assert.equal(await isProQuantEntitled("a@b.com"), false);
+  __setTestServiceClient(null);
+});
+
+test("isProQuantEntitled: 空邮箱 / 无 Supabase → false（fail-closed，绝不越权）", async () => {
+  __setTestServiceClient(null);
+  assert.equal(await isProQuantEntitled(""), false);
+  assert.equal(await isProQuantEntitled(null), false);
 });

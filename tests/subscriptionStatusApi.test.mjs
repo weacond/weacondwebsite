@@ -143,3 +143,29 @@ test("subscription-status: 本地模式（无 service role）+ query.email 兜�
   assert.equal(res.statusCode, 200);
   assert.deepEqual(res.body.plans, ["basic"]);
 });
+
+// ── §8/§0g ProQuant 门控：/api/subscription-status 响应含 proquant 布尔字段（前端据此门控付费功能）──
+test("subscription-status: 有效 proquant 订阅 → 响应含 proquant:true", async () => {
+  __setTestServiceClient(
+    makeFakeClient({
+      userEmail: "pro@example.com",
+      subs: [{ plan: "proquant", status: "active" }, { plan: "putseller", status: "active" }],
+    })
+  );
+  const res = makeRes();
+  await handler({ method: "GET", headers: { cookie: "sb-access-token=tok" }, query: {} }, res);
+  __setTestServiceClient(null);
+  assert.equal(res.statusCode, 200);
+  assert.equal(res.body.proquant, true, "有效 proquant 订阅 → proquant:true");
+});
+
+test("subscription-status: 无 proquant（仅 putseller）→ 响应含 proquant:false（fail-closed）", async () => {
+  __setTestServiceClient(
+    makeFakeClient({ userEmail: "nonpro@example.com", subs: [{ plan: "putseller", status: "active" }] })
+  );
+  const res = makeRes();
+  await handler({ method: "GET", headers: { cookie: "sb-access-token=tok" }, query: {} }, res);
+  __setTestServiceClient(null);
+  assert.equal(res.statusCode, 200);
+  assert.equal(res.body.proquant, false, "无 proquant 订阅 → proquant:false");
+});
