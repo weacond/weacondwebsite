@@ -13,6 +13,7 @@ import {
   listApprovedStrategies,
   isStrategyOwned,
   countStrategiesOwned,
+  listOwnedStrategyIds,
   recordStrategySale,
   formatCents,
   OWNED_SALE_TYPES,
@@ -382,6 +383,16 @@ t("countStrategiesOwned：去重计数，排除退款 + 他人", () => {
   assert.equal(countStrategiesOwned("b@x.com", SALES), 1, "b: 仅 s1");
   assert.equal(countStrategiesOwned("", SALES), 0, "空 email → 0");
   assert.equal(countStrategiesOwned("a@x.com", null), 0, "无 rows → 0");
+});
+
+t("listOwnedStrategyIds：退款撤销 + 去重，且 count === 列表长度（单一事实源一致）", () => {
+  const a = listOwnedStrategyIds("a@x.com", SALES).sort();
+  assert.deepEqual(a, ["s2", "s3"], "a: s1 退款撤销、s9 无 → 仅 s2,s3");
+  assert.deepEqual(listOwnedStrategyIds("b@x.com", SALES), ["s1"], "b: 仅 s1");
+  assert.deepEqual(listOwnedStrategyIds("nobody@x.com", SALES), [], "无购买 → 空");
+  // 一致性：count 恒等于列表长度
+  assert.equal(countStrategiesOwned("a@x.com", SALES), listOwnedStrategyIds("a@x.com", SALES).length, "count===len(a)");
+  assert.equal(countStrategiesOwned("b@x.com", SALES), listOwnedStrategyIds("b@x.com", SALES).length, "count===len(b)");
 });
 
 t("recordStrategySale：合法行 + 幂等键", () => {

@@ -11,6 +11,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import catalogHandler from "../pages/api/strategies.js";
 import detailHandler from "../pages/api/strategies/[id].js";
+import ownedHandler from "../pages/api/strategies/owned.js";
 
 function makeRes() {
   const res = {
@@ -252,6 +253,71 @@ test("strategies detail: client 行 null → 404", async () => {
     );
     assert.equal(res.statusCode, 404);
     assert.equal(res.body.error, "not_found");
+  } finally {
+    __setTestServiceClient(null);
+  }
+});
+
+// ── owned: pages/api/strategies/owned.js（手册 §8 用户「我的策略」；鉴权 + PII-free + 退款撤销）──
+test("strategies owned: 非 GET → 405", async () => {
+  clearEnv();
+  const res = makeRes();
+  await ownedHandler({ method: "POST", headers: {}, query: {} }, res);
+  assert.equal(res.statusCode, 405);
+  assert.equal(res.body.error, "Method Not Allowed");
+});
+
+test("strategies owned: 无 supabase → 200 空列表 + dev:true（dev 无需登录）", async () => {
+  clearEnv();
+  const res = makeRes();
+  await ownedHandler({ method: "GET", headers: { "cf-connecting-ip": uniqIp() }, query: {} }, res);
+  assert.equal(res.statusCode, 200);
+  assert.deepEqual(res.body.owned, []);
+  assert.equal(res.body.count, 0);
+  assert.equal(res.body.dev, true, "无 client → dev:true（诚实降级）");
+  assert.equal(res.headers["Cache-Control"], "no-store", "per-user 动态 → no-store");
+});
+
+test("strategies owned: 已配库但未认证 → 401（绝不信任伪造 email）", async () => {
+  const { __setTestServiceClient } = await import("../lib/supabase.js");
+  clearEnv();
+  __setTestServiceClient(makeFakeClient({ rows: [] }));
+  try {
+    const res = makeRes();
+    // 无 cookie token + 无 query.email → resolveEmail 回 null → 401
+    await ownedHandler({ method: "GET", headers: { "cf-connecting-ip": uniqIp() }, query: {} }, res);
+    assert.equal(res.statusCode, 401);
+    assert.equal(res.body.error, "Unauthorized");
+  } finally {
+    __setTestServiceClient(null);
+  }
+});
+
+test("strategies owned: 有 client + 退款撤销 + PII-free + dev:false", async () => {
+  const { __setTestServiceClient } = await import("../lib/supabase.js");
+  clearEnv();
+  const rows = [
+    { strategy_id: "s1", amount_cents: 1999, sale_type: "one_time" },
+    { strategy_id: "s2", amount_cents: 499, sale_type: "subscription" },
+    { strategy_id: "s1", amount_cents: -1999, sale_type: "refund" }, // s1 退款冲销
+    { strategy_id: "s3", amount_cents: 0, sale_type: "one_time" }, // 免费认领
+  ];
+  __setTestServiceClient(makeFakeClient({ rows }));
+  try {
+    const res = makeRes();
+    await ownedHandler(
+      { method: "GET", headers: { "cf-connecting-ip": uniqIp() }, query: { email: "buyer@x.com" } },
+      res
+    );
+    assert.equal(res.statusCode, 200);
+    assert.equal(res.body.dev, false);
+    assert.deepEqual(res.body.owned.slice().sort(), ["s2", "s3"], "s1 退款撤销、s3 免费认领保留");
+    assert.equal(res.body.count, 2, "count === owned.length（单一事实源一致）");
+    // 隐私不变量：绝不回传 email / 金额
+    const json = JSON.stringify(res.body);
+    assert.ok(!json.includes("buyer@x.com"), "响应体不含 email");
+    assert.equal(res.body.email, undefined, "不回传 email 字段");
+    assert.equal(res.headers["Cache-Control"], "no-store");
   } finally {
     __setTestServiceClient(null);
   }
