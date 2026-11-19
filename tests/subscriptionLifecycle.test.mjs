@@ -191,3 +191,55 @@ test("recordEvent：订阅 payment_failed → 不写 subscriptions（仅日志�
   assert.equal(mock.calls.length, 0);
 });
 
+// ── §8 分润闭环：checkout.session.completed 带 metadata.strategy_id → 幂等落 strategy_sales ──
+test("recordEvent：checkout 带 strategy_id → 额外 upsert strategy_sales（onConflict stripe_payment_id）", async () => {
+  const mock = makeMockSupabase();
+  await recordEvent(
+    {
+      type: "checkout.session.completed",
+      data: {
+        object: {
+          customer_email: "buyer@weacond.com",
+          payment_intent: "pi_strategy_1",
+          metadata: { slug: "some-strategy", is_bundle: "false", amount_cents: "3000", strategy_id: "strat_uuid_1", sale_type: "one_time" },
+        },
+      },
+    },
+    mock
+  );
+  const strategyCall = mock.calls.find((c) => c.table === "strategy_sales");
+  assert.ok(strategyCall, "应写入 strategy_sales");
+  assert.equal(strategyCall.row.strategy_id, "strat_uuid_1");
+  assert.equal(strategyCall.row.email, "buyer@weacond.com");
+  assert.equal(strategyCall.row.amount_cents, 3000);
+  assert.equal(strategyCall.row.sale_type, "one_time");
+  assert.equal(strategyCall.row.stripe_payment_id, "pi_strategy_1", "幂等键 = stripe_payment_id");
+  assert.equal(strategyCall.opts.onConflict, "stripe_payment_id");
+});
+
+// provider-agnostic 关键不变量：普通 book 销售（无 strategy_id）→ 绝不写 strategy_sales（no-op，book 逻辑不变）
+test("recordEvent：普通 book 销售（无 strategy_id）→ 不写 strategy_sales", async () => {
+  const mock = makeMockSupabase();
+  await recordEvent(
+    {
+      type: "checkout.session.completed",
+      data: { object: { customer_email: "x@y.com", payment_intent: "pi_2", metadata: { slug: "the-nature-of-money", amount_cents: "2900" } } },
+    },
+    mock
+  );
+  assert.ok(!mock.calls.some((c) => c.table === "strategy_sales"), "无 strategy_id 绝不写 strategy_sales");
+  assert.ok(mock.calls.some((c) => c.table === "purchases"), "book 逻辑仍写 purchases");
+});
+
+// sale_type 非法值（check 约束 one_time/subscription/refund）→ 归一为 one_time，绝不让非法值落库
+test("recordEvent：strategy sale_type 非法 → 归一 one_time", async () => {
+  const mock = makeMockSupabase();
+  await recordEvent(
+    { type: "checkout.session.completed", data: { object: { customer_email: "z@z.com", payment_intent: "pi_3", metadata: { strategy_id: "s9", sale_type: "bogus" } } } },
+    mock
+  );
+  const c = mock.calls.find((x) => x.table === "strategy_sales");
+  assert.ok(c, "应写入 strategy_sales");
+  assert.equal(c.row.sale_type, "one_time");
+});
+

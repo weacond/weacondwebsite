@@ -107,6 +107,33 @@ export async function recordEvent(event, supabase) {
         }
         console.log(`✓ Wrote ${slugsToWrite.length} purchase rows for ${email}`);
       }
+
+      // §8 分润闭环最后一条（§0r 注明的独立后续）：若该 checkout 是一次【策略】销售
+      // （metadata.strategy_id 存在），幂等落 strategy_sales（同 stripe_payment_id 不重复计，
+      // feed → buildSettlementRows → strategy_revenue_ledger 分润）。
+      // provider-agnostic：仅读 metadata.strategy_id，无 catalog 依赖；非策略销售则 no-op，book 逻辑不变。
+      const strategyId = meta.strategy_id;
+      if (strategyId && supabase) {
+        const rawSaleType = String(meta.sale_type || "one_time");
+        const saleType = ["one_time", "subscription", "refund"].includes(rawSaleType)
+          ? rawSaleType
+          : "one_time";
+        const { error } = await supabase
+          .from("strategy_sales")
+          .upsert(
+            {
+              strategy_id: strategyId,
+              email,
+              amount_cents: amountCents,
+              sale_type: saleType,
+              stripe_payment_id: session.payment_intent || session.id || null,
+              created_at: new Date().toISOString(),
+            },
+            { onConflict: "stripe_payment_id" }
+          );
+        if (error) console.error(`Supabase strategy_sales write failed:`, error.message);
+        else console.log(`✓ Strategy sale: ${strategyId} for ${email} — $${(amountCents / 100).toFixed(2)} (${saleType})`);
+      }
       break;
     }
 
