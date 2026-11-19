@@ -66,6 +66,25 @@ export default function BacktestPage() {
   const L = lang === "en" ? en : zh;
   const router = useRouter();
   const symbolFromQuery = router?.query?.symbol ? String(router.query.symbol).toUpperCase() : "";
+  // §8 闭环：从「我的策略/详情」跳转 ?strategy=<uuid> → 拉该投稿策略的【公开绩效】展示（非本引擎重跑）。
+  // 纯加法、强守卫：不碰内置 runner；拉取失败/不存在/未登录均静默降级，绝不阻塞回测页。
+  const strategyIdFromQuery = router?.query?.strategy ? String(router.query.strategy) : "";
+  const [submittedStrategy, setSubmittedStrategy] = useState(null);
+  useEffect(() => {
+    if (!strategyIdFromQuery) return;
+    let alive = true;
+    fetch(`/api/strategies/${encodeURIComponent(strategyIdFromQuery)}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j) => {
+        if (!alive) return;
+        const s = j && j.strategy;
+        if (s && s.id != null) setSubmittedStrategy(s);
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [strategyIdFromQuery]);
   const [strategyKey, setStrategyKey] = useState("ma_cross");
   const [preset, setPreset] = useState("SPY_2023");
   const [realSymbol, setRealSymbol] = useState(symbolFromQuery || "SPY");
@@ -232,6 +251,32 @@ export default function BacktestPage() {
               {lang === "en" ? "Backtesting for " : "为 "}
               <b>{symbolFromQuery}</b>
               {lang === "en" ? " · demo data (from signal)" : " · 来自信号页的示例回测"}
+            </div>
+          )}
+          {submittedStrategy && (
+            <div className="mb-6 bg-amber-50 border border-amber-200 rounded-lg px-4 py-3 text-sm text-amber-900">
+              <div className="flex items-center justify-between gap-2">
+                <b>
+                  {lang === "en" ? "Loaded submitted strategy " : "已加载投稿策略 "}「{submittedStrategy.name}」
+                </b>
+                <button onClick={() => setSubmittedStrategy(null)} className="text-xs text-amber-700 hover:underline">
+                  {lang === "en" ? "dismiss" : "关闭"}
+                </button>
+              </div>
+              <p className="mt-1 text-xs text-amber-700">
+                {lang === "en"
+                  ? "Public backtest metrics as published by the creator (not re-run in this engine). Use the strategy lab on the left to run your own."
+                  : "以下为创作者发布的公开回测绩效（非本引擎实时重跑）。如需自行回测，用左侧策略实验室选择内置策略。"}
+              </p>
+              <dl className="mt-2 grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+                <div><dt className="text-amber-600">{L.sharpe}</dt><dd className="font-semibold">{submittedStrategy.sharpe != null ? submittedStrategy.sharpe : "—"}</dd></div>
+                <div><dt className="text-amber-600">{L.maxDrawdown}</dt><dd className="font-semibold">{submittedStrategy.maxDrawdown != null ? `-${submittedStrategy.maxDrawdown}%` : "—"}</dd></div>
+                <div><dt className="text-amber-600">{L.winRate}</dt><dd className="font-semibold">{submittedStrategy.winRate != null ? `${submittedStrategy.winRate}%` : "—"}</dd></div>
+                <div><dt className="text-amber-600">{lang === "en" ? "Trades" : "交易数"}</dt><dd className="font-semibold">{submittedStrategy.numTrades != null ? submittedStrategy.numTrades : "—"}</dd></div>
+              </dl>
+              <a href={`/strategies/${encodeURIComponent(String(submittedStrategy.id))}`} className="mt-2 inline-block text-xs text-amber-800 hover:underline">
+                {lang === "en" ? "View details & assumptions →" : "查看详情与假设 →"}
+              </a>
             </div>
           )}
           <div className="grid md:grid-cols-3 gap-6 mb-8">
