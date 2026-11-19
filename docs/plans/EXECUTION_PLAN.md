@@ -368,6 +368,33 @@
 
 ---
 
+## 0s. 安全加固（已做 · 限流覆盖补全 + ESM 修复 + errors.js 统一 · 2026-11-19 续）
+
+**承接 §0k（`lib/rateLimit.js` 诞生）+ §0i（共享 `resolveEmail`）——把按 IP 限流覆盖补全到 4 个仍裸露的高风险端点，并消除一处手搓限流器 + 修一个 ESM latent bug。**
+
+- 问题：§0k 只给 `/api/checkout`·`/api/subscribe`·`/api/mcp` 接了限流；此后新增的高价值端点（AI 推理、重 CPU 回测、第三方行情、认证、邮件中继）仍无限流——分别是**成本放大 / CPU DoS / 撞库 / 中继滥用**的口子。
+- 做法（全沿用 §0k 的 `makeLimiter + getClientIp + rateLimitResponse` 成熟模式，惰性 init，零新依赖）：
+  - `pages/api/ai.js`（§0d 起）→ 30/min：防云端 AI 推理成本放大。
+  - `pages/api/backtest.js` → 30/min：`runFullBacktest` 重 CPU，防单体/无状态下被刷成 CPU DoS。
+  - `pages/api/marketdata.js` → 30/min：代理 Alpha Vantage/FRED，防第三方配额/账单放大。
+  - `pages/api/auth.js` → 10/min：登录/注册是撞库/暴力破解重灾区；**限流置于 503 守卫之前**，确保 Supabase 未配时端点仍被限流（不留 503 空转口子）。
+  - `pages/api/send-digest.js` → 10/min：邮件中继，防被当开放中继刷邮件 / 烧配额。
+  - 5 个 env（`AI`/`BACKTEST`/`MARKETDATA`/`AUTH`/`DIGEST`_`RATE_LIMIT_PER_MIN`）补进 `.env.example`。
+- **修 ESM latent bug**：`pages/api/marketdata.js` 的 `import ... from "../../lib/marketdata_real"` **缺 `.js` 扩展名**——打包器（webpack/next-on-pages）能解析、但 raw Node ESM 解析不了，导致 handler 无法被测试 import。全代码库**唯一**一处真实无扩展名 import，改为显式 `.js`。
+- **统一 `pages/api/errors.js` 限流器**：原为内联手搓固定窗口限流器（`rateWindow`/`isRateLimited`/`clientIp`/`MAP_CAP`，~30 行），与共享 `lib/rateLimit.js` 重复。其 `getClientIp` 本就被注释标注「与 errors.js 一致」——正是「本该统一却没做」的遗留。改为用共享 `makeLimiter + getClientIp + rateLimitResponse`（单一事实源）；限流上移到 405 后（limit-early，与 auth.js 一致）；默认 50/min，新增 `ERROR_RATE_LIMIT_PER_MIN`。语义不变（429 测试只断言 statusCode），共享器内存有界（`MAX_BUCKETS=20000`，优于原 `MAP_CAP=2000`）。
+- 测试 `tests/rateLimitEndpoints.test.mjs`（4 例：每端点用唯一 IP + `limit+1` 耗尽循环 → 429 + `Retry-After`，ok 路径全 network-free——缺参/无密钥/无 relay 降级，不触网）。
+- 验证：全量 **1708/1708 通过（0 失败）**；`npm run build` EXIT=0（`/api/*` 动态路由均编译）。
+- **审计结论（限流覆盖已完整）**：逐端点复核后，剩余**未**限流的端点均**无需**限流——
+  - **authz 已保护**（需有效 token 才放行，滥用面小）：`purchases` / `subscription-status` / `ebook-content` / `download` / `manage-subscription`；
+  - **只读 / 缓存 / 健康检查**：`health` / `launch-check` / `sitemap` / `signals`（`signals` 是确定性 `buildSignalApi`，`dataMode:"estimated"`、`Cache-Control: max-age=300`，无逐请求模型调用，无成本放大）；
+  - 已限流的 11 个：`ai`/`auth`/`backtest`/`checkout`/`marketdata`/`marketplace`/`mcp`/`nps`/`privacy-request`/`send-digest`/`subscribe`（`errors` 亦经共享器）。
+  - **安全/重构线程至此饱和**：无手搓限流器残留、无重复 IP 提取、无 TODO/FIXME 标记、安全原语（`resolveEmail`/`oauth`/`rateLimit`/`errorEnvelope`/`isFreeBook`/`ebookStore`）测试覆盖完整。
+- 仍待你做的（**非代码**）：把 `.env.local` 的真值填上（Supabase 三 key / Stripe / R2 / 上述 `*_RATE_LIMIT_PER_MIN` 可选），见 §0b 表；§8 分润闭环最后一条「Stripe 支付成功写 `strategy_sales`」的 webhook（§0r 已注明）+ ProQuant「解锁什么功能」仍是产品决策（§0g 缺口）。
+
+> 一句话：限流覆盖从「支付入口」补全到「AI/CPU/行情/认证/中继/错误」全高风险面——5 个端点接入共享限流器（与 checkout/ai 同模式），`errors.js` 去重复统一到单一事实源，顺手修掉全库唯一一处 ESM 无扩展名 import；复核确认其余未限流端点要么 authz 已护、要么只读/缓存，安全/重构线程饱和。
+
+---
+
 ## 1. 平台验证（你问的「用什么平台」）
 
 | 手册建议 | 当前实际（已落地） | 是否要改 |
