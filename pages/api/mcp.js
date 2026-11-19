@@ -32,6 +32,19 @@ function apiKeyFrom(req) {
   return h["x-api-key"] || "";
 }
 
+// 恒定时间比较 API key（纯 JS，Vercel + Cloudflare Edge 双运行时安全，不依赖 node:crypto/Buffer）。
+// 高熵随机 key 下时序风险本已极低，此为纵深防御：长度匹配时逐字异或，避免首字符不匹配即提前返回。
+function safeKeyMatch(provided, expected) {
+  if (typeof expected !== "string" || !expected) return false;
+  const p = String(provided);
+  if (p.length !== expected.length) return false;
+  let diff = 0;
+  for (let i = 0; i < p.length; i++) {
+    diff |= p.charCodeAt(i) ^ expected.charCodeAt(i);
+  }
+  return diff === 0;
+}
+
 async function handler(req, res) {
   res.setHeader("Access-Control-Allow-Origin", "*");
   res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization, x-api-key");
@@ -66,7 +79,7 @@ async function handler(req, res) {
   // 鉴权
   if (process.env.MCP_API_KEY) {
     const key = apiKeyFrom(req);
-    if (!key || key !== process.env.MCP_API_KEY) {
+    if (!key || !safeKeyMatch(key, process.env.MCP_API_KEY)) {
       return res.status(401).json(
         fail(null, RPC.AUTH_REQUIRED, "需要有效 API 密钥（Authorization: Bearer 或 x-api-key）"),
       );

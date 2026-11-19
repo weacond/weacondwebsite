@@ -8,7 +8,7 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { buildR2DownloadKey } from "../lib/ebookStore.js";
+import { buildR2DownloadKey, isFreeBook } from "../lib/ebookStore.js";
 import { isValidEmail } from "../lib/stripe.js";
 import checkoutHandler from "../pages/api/checkout.js";
 import subscribeHandler from "../pages/api/subscribe.js";
@@ -177,4 +177,36 @@ test("subscribe: 500 不回传内部 detail（信息泄漏防护）", async () =
     else process.env.STRIPE_SECRET_KEY = prev;
     globalThis.fetch = origFetch;
   }
+
+// ---------- isFreeBook：生产 fail-closed（R2 故障绝不把付费内容当免费放行）----------
+test("isFreeBook: 生产(R2 已配)索引不可达 → false（fail-closed）", async () => {
+  const prevAcct = process.env.R2_ACCOUNT_ID;
+  const prevFetch = globalThis.fetch;
+  process.env.R2_ACCOUNT_ID = "acct_test_for_failclosed";
+  globalThis.fetch = async () => ({ ok: false, status: 503, json: async () => ({}) });
+  try {
+    // fetchEbookIndex 内部 catch 后返回 []，isFreeBook 走 `!book → return demo`，
+    // 生产 demo=false → 任何未命中索引的书都【不当免费】。
+    assert.equal(await isFreeBook("some-book"), false);
+    assert.equal(await isFreeBook("the-nature-of-money"), false);
+  } finally {
+    if (prevAcct === undefined) delete process.env.R2_ACCOUNT_ID;
+    else process.env.R2_ACCOUNT_ID = prevAcct;
+    globalThis.fetch = prevFetch;
+  }
+});
+
+test("isFreeBook: 演示(R2 未配)索引不可达 → true（保留本地/预览体验）", async () => {
+  const prevAcct = process.env.R2_ACCOUNT_ID;
+  const prevFetch = globalThis.fetch;
+  delete process.env.R2_ACCOUNT_ID;
+  globalThis.fetch = async () => ({ ok: false, status: 503, json: async () => ({}) });
+  try {
+    assert.equal(await isFreeBook("some-book"), true);
+  } finally {
+    if (prevAcct === undefined) delete process.env.R2_ACCOUNT_ID;
+    else process.env.R2_ACCOUNT_ID = prevAcct;
+    globalThis.fetch = prevFetch;
+  }
+});
 });

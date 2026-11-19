@@ -9,6 +9,22 @@ export default toEdge(handler);
 import { getSupabaseClient } from "../../lib/supabase.js";
 import { resolveOAuthProviders, isProviderAllowed, oauthRedirectUri } from "../../lib/oauth.js";
 
+// 安全：写入 Supabase user_metadata 的字段白名单——丢弃客户端任意注入字段。
+// 仅放行无害展示字段；【排除 role/isAdmin 等】，防未来若有人改读 metadata 判角色导致越权。
+//（/api/auth 当前为休眠代理，此处为纵深防御。）
+const METADATA_WHITELIST = new Set(["name", "locale", "plan", "company", "title"]);
+function pickMetadata(rest) {
+  if (!rest || typeof rest !== "object") return undefined;
+  // 兼容前端 data: { ... } 嵌套结构（login.js 发 options.data）
+  const source = rest.data && typeof rest.data === "object" ? rest.data : rest;
+  const picked = {};
+  for (const k of METADATA_WHITELIST) {
+    const v = source[k];
+    if (typeof v === "string" && v.length > 0 && v.length <= 200) picked[k] = v;
+  }
+  return Object.keys(picked).length ? picked : undefined;
+}
+
 async function handler(req, res) {
   if (req.method !== "POST") {
     return res.status(405).json({ error: "Method Not Allowed" });
@@ -27,7 +43,7 @@ async function handler(req, res) {
         const { data, error } = await client.auth.signUp({
           email,
           password,
-          options: { data: rest },
+          options: { data: pickMetadata(rest) }, // 仅白名单字段进 user_metadata
         });
         if (error) return res.status(400).json({ error: error.message });
         res.status(200).json({ user: data.user, session: data.session });
