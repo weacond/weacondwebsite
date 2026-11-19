@@ -414,7 +414,7 @@ export default function Navbar() {
           <select id="lang-select" aria-label={t.switchLang} value={lang}
             onChange={(e) => setLang(e.target.value)}
             className="border border-slate-200 rounded-lg px-2 py-1 text-sm text-slate-600 focus:outline-none focus:ring-2 focus:ring-indigo-500">
-            <option value="zh">华语</option>
+            <option value="zh">中文</option>
             <option value="en">English</option>
           </select>
           <button type="button"
