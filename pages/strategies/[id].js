@@ -136,9 +136,12 @@ export default function StrategyDetail() {
                 <p className="text-xs text-slate-400 max-w-md mb-4">{L.disclaimer}</p>
                 <div className="flex flex-wrap items-center gap-3">
                   {owned ? (
-                    <span className="inline-block bg-green-50 text-green-700 px-6 py-2.5 rounded-lg font-semibold">
+                    <Link
+                      href="/strategies/owned"
+                      className="inline-block bg-green-50 text-green-700 px-6 py-2.5 rounded-lg font-semibold hover:bg-green-100 transition-colors"
+                    >
                       ✓ {L.owned}
-                    </span>
+                    </Link>
                   ) : s.price_cents && s.price_cents > 0 ? (
                     <button
                       onClick={handleClaim}
