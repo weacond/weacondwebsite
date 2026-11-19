@@ -2,7 +2,8 @@
 
 // pages/strategies/[id].js — 单条已上架策略详情（手册 §8 用户侧）
 // 拉 /api/strategies/[id]（PII-free），展示完整回测 + 风险 + 作者 + 价格。
-// 「获取」= 在 /backtest 试用（复用 metadata.strategy_id 挂载，沿用现有产品路径，无需新增收款基建）。
+// 「获取」：免费 → POST /api/strategies/[id]/purchase 落认领；付费已配 Stripe → 200 pending + checkout_url（跳收款，所有权由 /api/checkout/webhook 落库）；
+// 未配 Stripe → 202 requires_checkout 前向兼容降级。「在回测中试用」→ /backtest?strategy=<id>（展示本策略公开绩效，非引擎重跑）。
 import { useState, useEffect } from "react";
 import Navbar from "../../components/Navbar";
 import Footer from "../../components/Footer";
@@ -48,7 +49,8 @@ export default function StrategyDetail() {
       .catch(() => setOwned(false));
   }, [state.status, id]);
 
-  // 「获取」：免费 → 落一条认领（201/200）；付费 → 202 requires_checkout（钱流未接，前向兼容，不预判模型）
+  // 「获取」：免费 → 落一条认领（201 / 200 claimed）；付费已配 Stripe → 200 {status:"pending",checkout_url}（跳收款，所有权由 webhook 落库）；
+  // 付费未配 Stripe → 202 requires_checkout（前向兼容降级）；401 → 提示登录。
   async function handleClaim() {
     if (!id || owned || claiming) return;
     setClaiming(true);
@@ -59,7 +61,13 @@ export default function StrategyDetail() {
         credentials: "include",
       });
       const d = await r.json().catch(() => ({}));
-      if (r.status === 201 || r.status === 200) {
+      // 付费已配 Stripe：200 pending → 跳 Stripe 收款页（不直接置 owned；所有权由 webhook 落库后下次进入刷新）
+      if (r.status === 200 && d.status === "pending" && d.checkout_url) {
+        setClaimMsg(L.checkoutRedirect);
+        window.location.assign(d.checkout_url);
+        return;
+      }
+      if (r.status === 201 || (r.status === 200 && d.status !== "pending")) {
         setOwned(true);
         setClaimMsg(d.alreadyOwned ? L.alreadyOwned : L.claimed);
       } else if (r.status === 202) {
@@ -160,7 +168,7 @@ export default function StrategyDetail() {
                     </button>
                   )}
                   <Link
-                    href="/backtest"
+                    href={`/backtest?strategy=${encodeURIComponent(id)}`}
                     className="inline-block bg-slate-100 text-slate-700 px-6 py-2.5 rounded-lg font-semibold hover:bg-slate-200 transition-colors"
                   >
                     {L.tryInBacktest}
@@ -210,6 +218,7 @@ const zh = {
   claimed: "已获取该策略 ✓",
   alreadyOwned: "你已拥有该策略",
   checkoutComing: "支付功能即将上线，可先在回测中试用",
+  checkoutRedirect: "正在跳转收款…",
   loginToClaim: "请先登录后获取",
   claimFailed: "获取失败，请重试",
 };
@@ -236,6 +245,7 @@ const en = {
   claimed: "You now own this strategy ✓",
   alreadyOwned: "You already own this strategy",
   checkoutComing: "Payment coming soon — try it in backtest first",
+  checkoutRedirect: "Redirecting to payment…",
   loginToClaim: "Please sign in to get this strategy",
   claimFailed: "Could not get — please retry",
 };

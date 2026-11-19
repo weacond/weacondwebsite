@@ -47,6 +47,8 @@ const uniqIp = () => "rl-strat-" + Math.random().toString(36).slice(2);
 function clearEnv() {
   delete process.env.SUPABASE_SERVICE_ROLE_KEY;
   delete process.env.NEXT_PUBLIC_SUPABASE_URL;
+  delete process.env.STRIPE_SECRET_KEY;
+  delete process.env.NEXT_PUBLIC_SITE_URL;
 }
 
 // 通用假 client：链式 .from().select().eq()... 任意点可 await，返回 { data, error }
@@ -455,21 +457,87 @@ test("purchase: 已拥有 → 200 alreadyOwned（幂等，不重复落库）", a
   }
 });
 
-test("purchase: 付费策略 → 202 requires_checkout（前向兼容，不预判模型）", async () => {
+test("purchase: 付费 + 未配 Stripe → 202 requires_checkout（前向兼容降级，不触网）", async () => {
   const { __setTestServiceClient } = await import("../lib/supabase.js");
-  clearEnv();
-  __setTestServiceClient(makePurchaseFakeClient({ strategy: { id: 6, status: "approved", price_cents: 1900 }, ownedRows: [] }));
+  clearEnv(); // 含 STRIPE_SECRET_KEY → 走 202 桩，不触网
+  __setTestServiceClient(makePurchaseFakeClient({ strategy: { id: "6", name: "Momentum 2024", status: "approved", price_cents: 1900 }, ownedRows: [] }));
   try {
     const res = makeRes();
     await purchaseHandler(
       { method: "POST", headers: { "cf-connecting-ip": uniqIp() }, query: { id: "6", email: "buyer@x.com" } },
       res
     );
-    assert.equal(res.statusCode, 202, "付费应 202 requires_checkout");
+    assert.equal(res.statusCode, 202, "未配 Stripe 应 202 requires_checkout");
     assert.equal(res.body.status, "requires_checkout");
     assert.equal(res.body.price_cents, 1900);
     assert.equal(res.body.claimed, false, "未接入钱流 → 不直接落库");
   } finally {
+    __setTestServiceClient(null);
+  }
+});
+
+// 已配 Stripe → 真建 checkout session（一次性买断）：mock globalThis.fetch 拦截 Stripe REST，
+// 断言 200 pending + checkout_url + 归因 metadata（strategy_id/金额/sale_type 供 webhook 落库）+ 此处不直接认领。
+test("purchase: 付费 + 已配 Stripe + mock fetch → 200 pending + checkout_url（建单，所有权交 webhook）", async () => {
+  const { __setTestServiceClient } = await import("../lib/supabase.js");
+  clearEnv();
+  process.env.STRIPE_SECRET_KEY = "sk_test_dummy";
+  process.env.NEXT_PUBLIC_SITE_URL = "https://weacond.com";
+  const prevFetch = globalThis.fetch;
+  let capturedBody = "";
+  globalThis.fetch = async (url, opts) => {
+    assert.ok(String(url).includes("checkout/sessions"), "应调 Stripe checkout API");
+    capturedBody = String((opts && opts.body) || "");
+    return {
+      ok: true,
+      status: 200,
+      json: async () => ({ id: "cs_test_1", url: "https://checkout.stripe.com/c/pay/cs_test_1" }),
+      text: async () => "",
+    };
+  };
+  __setTestServiceClient(makePurchaseFakeClient({ strategy: { id: "6", name: "Momentum 2024", status: "approved", price_cents: 1900 }, ownedRows: [] }));
+  try {
+    const res = makeRes();
+    await purchaseHandler(
+      { method: "POST", headers: { "cf-connecting-ip": uniqIp() }, query: { id: "6", email: "buyer@x.com" } },
+      res
+    );
+    assert.equal(res.statusCode, 200, "已配 Stripe 应 200 建单");
+    assert.equal(res.body.status, "pending");
+    assert.ok(res.body.checkout_url.includes("checkout.stripe.com"), "应回 Stripe checkout_url");
+    assert.equal(res.body.price_cents, 1900);
+    assert.equal(res.body.claimed, false, "所有权由 webhook 落库，此处不直接认领");
+    // 关键不变量：建单 body 必须带归因 metadata（webhook 据此落 strategy_sales + 结算分润）+ 收全额
+    assert.ok(capturedBody.includes("strategy_id"), "建单 body 应带 strategy_id 供 webhook 归因");
+    assert.ok(capturedBody.includes("1900"), "建单应收全额 1900（分润在结算环节扣，非扣后金额）");
+    assert.ok(capturedBody.includes("one_time"), "sale_type 应为 one_time（一次性买断）");
+  } finally {
+    globalThis.fetch = prevFetch;
+    delete process.env.STRIPE_SECRET_KEY;
+    delete process.env.NEXT_PUBLIC_SITE_URL;
+    __setTestServiceClient(null);
+  }
+});
+
+// 已配 Stripe 但 Stripe 返回非 2xx → 500（不回传内部细节，与 /api/checkout 一致）
+test("purchase: 付费 + Stripe 失败 → 500（安全：不回传内部细节）", async () => {
+  const { __setTestServiceClient } = await import("../lib/supabase.js");
+  clearEnv();
+  process.env.STRIPE_SECRET_KEY = "sk_test_dummy";
+  const prevFetch = globalThis.fetch;
+  globalThis.fetch = async () => ({ ok: false, status: 400, text: async () => "bad request", json: async () => ({}) });
+  __setTestServiceClient(makePurchaseFakeClient({ strategy: { id: "6", name: "Momentum 2024", status: "approved", price_cents: 1900 }, ownedRows: [] }));
+  try {
+    const res = makeRes();
+    await purchaseHandler(
+      { method: "POST", headers: { "cf-connecting-ip": uniqIp() }, query: { id: "6", email: "buyer@x.com" } },
+      res
+    );
+    assert.equal(res.statusCode, 500, "Stripe 失败应 500");
+    assert.equal(res.body.error, "Checkout failed");
+  } finally {
+    globalThis.fetch = prevFetch;
+    delete process.env.STRIPE_SECRET_KEY;
     __setTestServiceClient(null);
   }
 });

@@ -4,7 +4,7 @@
 //   · 模型与 schema 一致：sale_type 默认 one_time（一次性）；price_cents null/0 = 免费。
 //   · 免费策略（price_cents null/0）+ 未拥有 → 记录 amount=0 的 one_time 认领 → 201。
 //   · 已拥有（ownedStrategyIds 命中）→ 200 alreadyOwned（幂等，不重复落库）。
-//   · 付费策略（price_cents>0）+ 未拥有 → 202 { status: "requires_checkout" }（钱流未接，前向兼容；不预判模型）。
+//   · 付费策略（price_cents>0）+ 未拥有 → 已配 Stripe 则建 checkout session → 200 { status:"pending", checkout_url }（所有权由 webhook 落库）；未配 Stripe → 前向兼容 202 { status:"requires_checkout" }（不阻塞无密钥环境）。
 //   · 策略不存在 / 非 approved → 404 / 403。
 //   · 非 POST → 405；未认证 → 401（经 resolveEmail，绝不信任 ?email=）；未配库 → 200 dev:true（诚实降级）。
 //
@@ -17,6 +17,7 @@ import { toEdge } from "../../../../lib/edge-res.js";
 import { recordStrategySale, ownedStrategyIds } from "../../../../lib/marketplace.js";
 import { getSupabaseServiceClient } from "../../../../lib/supabase.js";
 import { resolveEmail } from "../../../../lib/resolveEmail.js";
+import { createStrategyCheckoutSession } from "../../../../lib/stripe.js";
 import { makeLimiter, getClientIp, rateLimitResponse } from "../../../../lib/rateLimit.js";
 import { logStructured } from "../../../../lib/errorEnvelope.js";
 export default toEdge(handler);
@@ -63,7 +64,7 @@ async function handler(req, res) {
   try {
     const { data, error } = await supabase
       .from("strategy_submissions")
-      .select("id, status, price_cents")
+      .select("id, name, status, price_cents")
       .eq("id", id)
       .maybeSingle();
     if (error) console.error("strategy purchase lookup error:", error.message);
@@ -95,8 +96,31 @@ async function handler(req, res) {
   const priceCents =
     strategy.price_cents == null ? 0 : Math.max(0, Math.trunc(Number(strategy.price_cents)));
   if (priceCents > 0) {
-    // 付费策略：钱流未接，前向兼容（不预判一次性 vs 订阅；由 checkout/Stripe 决定）
-    return res.status(202).json({ ok: true, status: "requires_checkout", price_cents: priceCents, claimed: false });
+    // 付费策略 → 一次性买断。已配 STRIPE_SECRET_KEY → 真建 checkout session（webhook 验签后落 strategy_sales + 结算分润）；
+    // 未配 → 前向兼容 202 requires_checkout（不阻塞无密钥环境；模型与 schema 一致：one_time，分润在结算环节应用）。
+    if (!process.env.STRIPE_SECRET_KEY) {
+      return res.status(202).json({ ok: true, status: "requires_checkout", price_cents: priceCents, claimed: false });
+    }
+    try {
+      const session = await createStrategyCheckoutSession(id, {
+        priceCents,
+        strategyName: strategy.name,
+        email,
+      });
+      logStructured("strategy_checkout_created", { strategy_id: String(id) });
+      // 收款后所有权由 webhook（checkout.session.completed + metadata.strategy_id）落库，故此处 claimed:false。
+      return res.status(200).json({
+        ok: true,
+        status: "pending",
+        checkout_url: session.url,
+        price_cents: priceCents,
+        claimed: false,
+      });
+    } catch (err) {
+      logStructured("strategy_checkout_failed", { strategy_id: String(id) });
+      // 安全：不回传 Stripe 内部细节，仅通用消息（与 /api/checkout 一致）
+      return res.status(500).json({ error: "Checkout failed" });
+    }
   }
 
   // 4) 免费策略 → 记录 amount=0 的 one_time 认领
