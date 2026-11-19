@@ -4,7 +4,8 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "prebuild": "node scripts/checkLeak.mjs",
+    "prebuild": "node scripts/checkLeak.mjs && node scripts/generateSitemap.mjs",
+    "generate:sitemap": "node scripts/generateSitemap.mjs",
     "build": "next build",
     "start": "next start",
     "lint": "next lint",
