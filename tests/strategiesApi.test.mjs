@@ -12,6 +12,7 @@ import assert from "node:assert/strict";
 import catalogHandler from "../pages/api/strategies.js";
 import detailHandler from "../pages/api/strategies/[id].js";
 import ownedHandler from "../pages/api/strategies/owned.js";
+import purchaseHandler from "../pages/api/strategies/[id]/purchase.js";
 
 function makeRes() {
   const res = {
@@ -321,4 +322,146 @@ test("strategies owned: 有 client + 退款撤销 + PII-free + dev:false", async
   } finally {
     __setTestServiceClient(null);
   }
+});
+
+// ── purchase: pages/api/strategies/[id]/purchase.js（§8 用户「获取」；鉴权 + 幂等 + PII-free + 前向兼容付费）──
+// 假 client：按表名分派（strategy_submissions 查审批 / strategy_sales 查已拥有 + insert）
+function makePurchaseFakeClient({ strategy = null, ownedRows = [], insertError = null } = {}) {
+  return {
+    from(table) {
+      if (table === "strategy_submissions") {
+        return {
+          select: () => ({
+            eq: () => ({
+              maybeSingle: () => Promise.resolve({ data: strategy, error: null }),
+            }),
+          }),
+        };
+      }
+      // strategy_sales
+      return {
+        select: () => ({
+          eq: () => Promise.resolve({ data: ownedRows, error: null }),
+        }),
+        insert: () => Promise.resolve({ data: null, error: insertError }),
+      };
+    },
+  };
+}
+
+test("purchase: 非 POST → 405", async () => {
+  clearEnv();
+  const res = makeRes();
+  await purchaseHandler({ method: "GET", headers: {}, query: { id: "1" } }, res);
+  assert.equal(res.statusCode, 405);
+  assert.equal(res.body.error, "Method Not Allowed");
+});
+
+test("purchase: 已配库但未认证 → 401", async () => {
+  const { __setTestServiceClient } = await import("../lib/supabase.js");
+  clearEnv();
+  __setTestServiceClient(makePurchaseFakeClient({ strategy: { id: 1, status: "approved", price_cents: null } }));
+  try {
+    const res = makeRes();
+    // 无 cookie + 无 query.email → resolveEmail 回 null → 401
+    await purchaseHandler({ method: "POST", headers: { "cf-connecting-ip": uniqIp() }, query: { id: "1" } }, res);
+    assert.equal(res.statusCode, 401);
+    assert.equal(res.body.error, "Unauthorized");
+  } finally {
+    __setTestServiceClient(null);
+  }
+});
+
+test("purchase: 未配库 → 200 dev:true（诚实降级，不崩）", async () => {
+  clearEnv();
+  const res = makeRes();
+  await purchaseHandler(
+    { method: "POST", headers: { "cf-connecting-ip": uniqIp() }, query: { id: "1", email: "buyer@x.com" } },
+    res
+  );
+  assert.equal(res.statusCode, 200);
+  assert.equal(res.body.dev, true);
+  assert.equal(res.body.claimed, false);
+});
+
+test("purchase: 免费策略 + 未拥有 → 201 认领（PII-free）", async () => {
+  const { __setTestServiceClient } = await import("../lib/supabase.js");
+  clearEnv();
+  __setTestServiceClient(makePurchaseFakeClient({ strategy: { id: 5, status: "approved", price_cents: null }, ownedRows: [] }));
+  try {
+    const res = makeRes();
+    await purchaseHandler(
+      { method: "POST", headers: { "cf-connecting-ip": uniqIp() }, query: { id: "5", email: "buyer@x.com" } },
+      res
+    );
+    assert.equal(res.statusCode, 201, "免费认领应 201");
+    assert.equal(res.body.claimed, true);
+    assert.equal(res.body.alreadyOwned, false);
+    assert.equal(res.body.price_cents, 0);
+    // PII-free：响应绝不回 email
+    const json = JSON.stringify(res.body);
+    assert.ok(!json.includes("buyer@x.com"), "响应体不含 email");
+    assert.equal(res.body.email, undefined);
+  } finally {
+    __setTestServiceClient(null);
+  }
+});
+
+test("purchase: 已拥有 → 200 alreadyOwned（幂等，不重复落库）", async () => {
+  const { __setTestServiceClient } = await import("../lib/supabase.js");
+  clearEnv();
+  const ownedRows = [{ strategy_id: "5", amount_cents: 0, sale_type: "one_time" }];
+  __setTestServiceClient(makePurchaseFakeClient({ strategy: { id: 5, status: "approved", price_cents: null }, ownedRows }));
+  try {
+    const res = makeRes();
+    await purchaseHandler(
+      { method: "POST", headers: { "cf-connecting-ip": uniqIp() }, query: { id: "5", email: "buyer@x.com" } },
+      res
+    );
+    assert.equal(res.statusCode, 200, "已拥有应 200（幂等）");
+    assert.equal(res.body.alreadyOwned, true);
+    assert.equal(res.body.claimed, false, "不重复落库");
+  } finally {
+    __setTestServiceClient(null);
+  }
+});
+
+test("purchase: 付费策略 → 202 requires_checkout（前向兼容，不预判模型）", async () => {
+  const { __setTestServiceClient } = await import("../lib/supabase.js");
+  clearEnv();
+  __setTestServiceClient(makePurchaseFakeClient({ strategy: { id: 6, status: "approved", price_cents: 1900 }, ownedRows: [] }));
+  try {
+    const res = makeRes();
+    await purchaseHandler(
+      { method: "POST", headers: { "cf-connecting-ip": uniqIp() }, query: { id: "6", email: "buyer@x.com" } },
+      res
+    );
+    assert.equal(res.statusCode, 202, "付费应 202 requires_checkout");
+    assert.equal(res.body.status, "requires_checkout");
+    assert.equal(res.body.price_cents, 1900);
+    assert.equal(res.body.claimed, false, "未接入钱流 → 不直接落库");
+  } finally {
+    __setTestServiceClient(null);
+  }
+});
+
+test("purchase: 策略不存在 → 404；非 approved → 403", async () => {
+  const { __setTestServiceClient } = await import("../lib/supabase.js");
+  clearEnv();
+  // 不存在
+  __setTestServiceClient(makePurchaseFakeClient({ strategy: null }));
+  {
+    const res = makeRes();
+    await purchaseHandler({ method: "POST", headers: { "cf-connecting-ip": uniqIp() }, query: { id: "999", email: "x@x.com" } }, res);
+    assert.equal(res.statusCode, 404, "不存在 → 404");
+  }
+  // 非 approved
+  __setTestServiceClient(makePurchaseFakeClient({ strategy: { id: 7, status: "pending", price_cents: null } }));
+  {
+    const res = makeRes();
+    await purchaseHandler({ method: "POST", headers: { "cf-connecting-ip": uniqIp() }, query: { id: "7", email: "x@x.com" } }, res);
+    assert.equal(res.statusCode, 403, "非 approved → 403");
+    assert.equal(res.body.error, "not_approved");
+  }
+  __setTestServiceClient(null);
 });
