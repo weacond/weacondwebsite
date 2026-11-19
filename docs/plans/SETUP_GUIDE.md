@@ -36,8 +36,10 @@
      → 填 `NEXT_PUBLIC_SUPABASE_ANON_KEY`
    - **service_role** 那把 key（先点 **Reveal** 才显示，形如 `eyJ...`）
      → 填 `SUPABASE_SERVICE_ROLE_KEY`
-3. （建表，可选）左侧 **SQL Editor**：若没有 `purchases`、`subscriptions` 两张表需建——
-   代码用 `from("purchases")` / `from("subscriptions")` 校验购买与订阅。回头可让 AI 生成建表 SQL。
+3. 建表（**SQL 已现成，直接执行，无需 AI 生成**）：左侧 **SQL Editor** → 依次粘贴运行两个文件：
+   - `supabase/schema.sql`：`purchases` + `subscriptions` 表 + RLS + `check_purchase()`/`check_subscription()` 函数 + 触发器（与代码字段、唯一索引、冲突键完全对齐）。
+   - `supabase/marketplace.sql`（需要创作者市场 / NPS 时）：`strategy_submissions` / `strategy_revenue_ledger` / `strategy_sales` / `nps_responses` + 读取函数。
+   两文件均用 `create ... if not exists` / `add column if not exists`，**可重复执行、幂等**。
 
 > ⚠️ `service_role` 是最高权限，**别贴到任何公开处 / 别 commit 进 git**。
 > 本地 `.env.local` 默认已被 `.gitignore` 忽略，可放心填；CI/线上则在 **GitHub Secrets** / 平台环境变量里填同名变量。
