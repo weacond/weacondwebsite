@@ -10,6 +10,15 @@ import { buildDigestEmail, buildWelcomeEmail } from "../../lib/email.js";
 import { buildOnboardingEmail } from "../../lib/onboarding.js";
 import { buildLoyaltyEmail } from "../../lib/loyalty.js";
 import { buildDailyDigest } from "../../lib/digest.js";
+import { makeLimiter, getClientIp, rateLimitResponse } from "../../lib/rateLimit.js";
+
+// 惰性限流器：邮件中继被滥用 / 配额放大防护，默认 10/min（简报/营销信发送频次低），
+// 可经 DIGEST_RATE_LIMIT_PER_MIN 调整。模式与 /api/checkout 一致。
+let _limiter;
+function getDigestLimiter() {
+  if (!_limiter) _limiter = makeLimiter(Number(process.env.DIGEST_RATE_LIMIT_PER_MIN) || 10);
+  return _limiter;
+}
 
 export const config = { runtime: "edge" };
 import { toEdge, readJsonBody } from "../../lib/edge-res.js";
@@ -19,6 +28,10 @@ export default toEdge(handler);
 const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 
 async function handler(req, res) {
+  // 限流（按客户端 IP，per-isolate）：防邮件中继被滥用 / 配额放大
+  const rl = getDigestLimiter()(getClientIp(req));
+  if (!rl.ok) return rateLimitResponse(res, rl);
+
   try {
     const body = await readJsonBody(req);
     const to = String(body.to || "").trim();

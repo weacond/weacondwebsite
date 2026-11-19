@@ -8,6 +8,15 @@ export default toEdge(handler);
 
 import { getSupabaseClient } from "../../lib/supabase.js";
 import { resolveOAuthProviders, isProviderAllowed, oauthRedirectUri } from "../../lib/oauth.js";
+import { makeLimiter, getClientIp, rateLimitResponse } from "../../lib/rateLimit.js";
+
+// 惰性限流器：登录/注册是撞库 / 暴力破解重灾区，默认 10/min（登录频次低，远低于可被恶意爆破的量），
+// 可经 AUTH_RATE_LIMIT_PER_MIN 调整。模式与 /api/checkout 一致。
+let _limiter;
+function getAuthLimiter() {
+  if (!_limiter) _limiter = makeLimiter(Number(process.env.AUTH_RATE_LIMIT_PER_MIN) || 10);
+  return _limiter;
+}
 
 // 安全：写入 Supabase user_metadata 的字段白名单——丢弃客户端任意注入字段。
 // 仅放行无害展示字段；【排除 role/isAdmin 等】，防未来若有人改读 metadata 判角色导致越权。
@@ -29,6 +38,10 @@ async function handler(req, res) {
   if (req.method !== "POST") {
     return res.status(405).json({ error: "Method Not Allowed" });
   }
+
+  // 限流（按客户端 IP，per-isolate）：防撞库 / 暴力破解（置于 503 前，确保端点始终被限流）
+  const rl = getAuthLimiter()(getClientIp(req));
+  if (!rl.ok) return rateLimitResponse(res, rl);
 
   const client = getSupabaseClient();
   if (!client) {

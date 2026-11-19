@@ -11,7 +11,16 @@ import { toEdge } from "../../lib/edge-res.js";
 export default toEdge(handler);
 // 修复 Cloudflare edge 下 res.status().json() 的 500：包一层 toEdge，业务逻辑不变。见 lib/edge-res.js。
 
-import { fetchRealCandles, fetchFundamentals, fetchFredSeries } from "../../lib/marketdata_real";
+import { fetchRealCandles, fetchFundamentals, fetchFredSeries } from "../../lib/marketdata_real.js";
+import { makeLimiter, getClientIp, rateLimitResponse } from "../../lib/rateLimit.js";
+
+// 惰性限流器：行情打第三方（Alpha Vantage / FRED）有配额成本，默认 30/min（已带内存缓存，
+// 合法用户取数极少，远低于可被恶意放大配额/成本的量），可经 MARKETDATA_RATE_LIMIT_PER_MIN 调整。
+let _limiter;
+function getMarketdataLimiter() {
+  if (!_limiter) _limiter = makeLimiter(Number(process.env.MARKETDATA_RATE_LIMIT_PER_MIN) || 30);
+  return _limiter;
+}
 
 // 简单内存缓存（TTL）：减少 Alpha Vantage / FRED 配额消耗。
 // Node runtime 下随进程存活；edge 下随 isolate 存活。日线数据 15 分钟足够，FRED 日频 1 小时足够。
@@ -33,6 +42,10 @@ async function handler(req, res) {
   if (req.method !== "GET") {
     return res.status(405).json({ error: "Method Not Allowed" });
   }
+
+  // 限流（按客户端 IP，per-isolate）：防第三方 API 成本/配额放大
+  const rl = getMarketdataLimiter()(getClientIp(req));
+  if (!rl.ok) return rateLimitResponse(res, rl);
 
   // 用 Web 标准 URL 解析 query（edge + node 双兼容；不依赖 req.query 是否被填充）。
   const params = new URL(req.url, "http://localhost").searchParams;

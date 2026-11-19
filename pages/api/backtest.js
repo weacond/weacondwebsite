@@ -8,11 +8,24 @@ export default toEdge(handler);
 // 使用 lib/backtest.js + lib/marketdata.js 运行回测
 
 import { runFullBacktest } from "../../lib/marketdata.js";
+import { makeLimiter, getClientIp, rateLimitResponse } from "../../lib/rateLimit.js";
+
+// 惰性限流器：回测是 CPU 重操作，默认 30/min（合法用户调参多次仍够，远低于可被恶意打爆的量），
+// 可经 BACKTEST_RATE_LIMIT_PER_MIN 调整。模式与 /api/checkout 一致。
+let _limiter;
+function getBacktestLimiter() {
+  if (!_limiter) _limiter = makeLimiter(Number(process.env.BACKTEST_RATE_LIMIT_PER_MIN) || 30);
+  return _limiter;
+}
 
 async function handler(req, res) {
   if (req.method !== "POST") {
     return res.status(405).json({ error: "Method Not Allowed" });
   }
+
+  // 限流（按客户端 IP，per-isolate）：防 CPU DoS（回测重计算）
+  const rl = getBacktestLimiter()(getClientIp(req));
+  if (!rl.ok) return rateLimitResponse(res, rl);
 
   try {
     const { strategy, params, config, preset } = await readJsonBody(req);
