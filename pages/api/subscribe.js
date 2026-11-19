@@ -14,7 +14,7 @@ export default toEdge(handler);
 //   缺 plan/email  → 400 "Missing plan or email"
 //   方案不可订阅   → 400 "Invalid plan"（free / enterprise / 未知 —— 绝不发起支付）
 
-import { createSubscriptionSession, isSubscribable } from "../../lib/stripe.js";
+import { createSubscriptionSession, isSubscribable, isValidEmail } from "../../lib/stripe.js";
 import { makeLimiter, getClientIp, rateLimitResponse } from "../../lib/rateLimit.js";
 
 // 惰性限流器：首次请求时读 env，避免 Edge 冷启动期顶层 env 缺失。
@@ -46,14 +46,18 @@ async function handler(req, res) {
   if (!isSubscribable(plan)) {
     return res.status(400).json({ error: "Invalid plan" });
   }
+  // 拒绝非法 email（防垃圾 email / 注入；细节只进日志，绝不回传客户端）
+  if (!isValidEmail(email)) {
+    return res.status(400).json({ error: "Invalid email" });
+  }
 
   const iv = interval === "year" ? "year" : "month";
   try {
     const session = await createSubscriptionSession(plan, email, iv);
     res.status(200).json({ url: session.url });
   } catch (err) {
-    const detail = err && err.message ? err.message : String(err);
-    console.error("Stripe subscription error:", detail);
-    res.status(500).json({ error: "Subscription failed", detail });
+    console.error("Stripe subscription error:", err && err.message ? err.message : String(err));
+    // 安全：不回传内部错误细节（避免泄漏 Stripe/服务信息），仅给通用消息
+    res.status(500).json({ error: "Subscription failed" });
   }
 }

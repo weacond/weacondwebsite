@@ -10,7 +10,7 @@ export default toEdge(handler);
 // 动态定价：价格直接来自 lib/stripe.js 的 BOOK_CATALOG / BUNDLE，
 // 不需要在 Stripe 后台预先创建 22 个产品。
 
-import { createCheckoutSession } from "../../lib/stripe.js";
+import { createCheckoutSession, isValidEmail } from "../../lib/stripe.js";
 import { makeLimiter, getClientIp, rateLimitResponse } from "../../lib/rateLimit.js";
 
 // 惰性限流器：首次请求时读 env，避免 Edge 冷启动期顶层 env 缺失。
@@ -39,13 +39,17 @@ async function handler(req, res) {
   if (!bookSlug || !email) {
     return res.status(400).json({ error: "Missing bookSlug or email" });
   }
+  // 拒绝非法 email（防垃圾 email / 注入；细节只进日志，绝不回传客户端）
+  if (!isValidEmail(email)) {
+    return res.status(400).json({ error: "Invalid email" });
+  }
 
   try {
     const session = await createCheckoutSession(bookSlug, email);
     res.status(200).json({ url: session.url });
   } catch (err) {
-    const detail = err && err.message ? err.message : String(err);
-    console.error("Stripe checkout error:", detail);
-    res.status(500).json({ error: "Checkout failed", detail });
+    console.error("Stripe checkout error:", err && err.message ? err.message : String(err));
+    // 安全：不回传内部错误细节（避免泄漏 Stripe/服务信息），仅给通用消息
+    res.status(500).json({ error: "Checkout failed" });
   }
 }
