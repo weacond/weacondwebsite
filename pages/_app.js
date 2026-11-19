@@ -7,6 +7,7 @@ import { useRouter } from "next/router";
 import { useEffect } from "react";
 import Head from "next/head";
 import { track } from "../lib/analytics";
+import { startWebVitals } from "../lib/webVitals.client";
 import { readConsent, effectiveConsent } from "../lib/cookieConsent";
 
 export default function App({ Component, pageProps }) {
@@ -41,6 +42,19 @@ export default function App({ Component, pageProps }) {
       if (process.env.NODE_ENV === "development") console.debug("[analytics]", payload.event);
     }
   }, [router.pathname, router.asPath]);
+
+  // 核心网页指标(CWV)可观测：挂载一次采集 LCP/CLS/INP 经 /api/web-vitals 上报。
+  // 与 page_view 同一套 consent 口径（尊重 DNT + Cookie 同意，默认关，符合隐私优先定位）。
+  // 观测失败/不支持一律静默（见 lib/webVitals.client.js），绝不影响用户体验。
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const dnt =
+      navigator.doNotTrack === "1" ||
+      navigator.doNotTrack === "yes";
+    const consent = effectiveConsent(readConsent(), { dnt });
+    if (!consent.analytics || dnt) return; // 未同意 / DNT → 不上报
+    startWebVitals();
+  }, []);
 
 
   return (
