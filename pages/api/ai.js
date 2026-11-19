@@ -1,5 +1,6 @@
 export const config = { runtime: "edge" };
 import { toEdge } from "../../lib/edge-res.js";
+import { makeLimiter, getClientIp, rateLimitResponse } from "../../lib/rateLimit.js";
 export default toEdge(handler);
 // 修复 Cloudflare edge 下 res.status().json() 的 500：包一层 toEdge，业务逻辑不变。见 lib/edge-res.js。
 
@@ -31,10 +32,23 @@ async function simulatedFallback(prompt, fallback = false) {
   };
 }
 
+// 惰性限流器：按客户端 IP（per-isolate），防成本放大 / 滥用——设了 OPENAI_API_KEY 时每次调用都花钱，
+// 故无条件限流（连无密钥的模拟兜底也限，防 DoS / 空转）。默认 30/min（合法用户用 AI 兜底较频繁，
+// 给足余量，远低于可被恶意打爆的量），可经 AI_RATE_LIMIT_PER_MIN 调整。模式与 /api/checkout 一致。
+let _aiLimiter;
+function getAiLimiter() {
+  if (!_aiLimiter) _aiLimiter = makeLimiter(Number(process.env.AI_RATE_LIMIT_PER_MIN) || 30);
+  return _aiLimiter;
+}
+
 async function handler(req, res) {
   if (req.method !== "POST") {
     return res.status(405).json({ error: "Method Not Allowed" });
   }
+
+  // 限流（按客户端 IP，per-isolate）：防成本放大 / 滥用
+  const rl = getAiLimiter()(getClientIp(req));
+  if (!rl.ok) return rateLimitResponse(res, rl);
 
   // Edge runtime 不自动解析 req.body，必须手动 req.json()（修正原实现潜在 400）
   let body;
