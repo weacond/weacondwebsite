@@ -30,10 +30,10 @@ async function handler(req, res) {
   const rl = getLimiter()(getClientIp(req));
   if (!rl.ok) return rateLimitResponse(res, rl);
 
-  // 取动态段 id（query.id）；非有限数字 → 400
-  const rawId = req.query && (req.query.id ?? req.query.strategyId);
-  const id = Number(rawId);
-  if (!Number.isFinite(id) || id <= 0) {
+  // 取动态段 id（query.id）；策略 id 是 DB 生成的 UUID（gen_random_uuid），按【不透明字符串】处理——
+  // 绝不 Number()（否则真实 UUID → NaN → 误判 400）。空/纯空白 → 400。
+  const id = ((req.query && (req.query.id ?? req.query.strategyId)) || "").toString().trim();
+  if (!id) {
     return res.status(400).json({ error: "invalid_id" });
   }
 

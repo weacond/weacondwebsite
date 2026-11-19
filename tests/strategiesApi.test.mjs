@@ -3,7 +3,10 @@
 // 仅覆盖【无网络确定性】分支（不依赖 Supabase 真实落库）：
 //   catalog: 非 GET → 405；无 supabase → 200 空目录 + dev:true；有 client → 200 + approved-only + PII-free + dev:false；
 //            限流 → 429；sort=sales|recency 排序正确。
-//   detail:  非 GET → 405；无 supabase → 404 + dev:true；非法 id → 400；有 client + approved → 200 + PII-free；行 null → 404。
+//   detail:  非 GET → 405；无 supabase → 404 + dev:true；空 id → 400 / UUID 命中 → 200（id 按不透明字符串，绝不 Number）；
+//            有 client + approved → 200 + PII-free；行 null → 404。
+//   purchase: 非 POST → 405；未认证 → 401；未配库 → 200 dev:true；免费未拥有 → 201；已拥有 → 200 幂等；
+//            付费 → 202 requires_checkout；不存在/非 approved → 404/403；UUID id 安全。
 //
 // 隐私不变量（公共路径核心契约）：creator_email / description / assumptions 绝不回传。
 // 环境隔离：清除 SUPABASE_SERVICE_ROLE_KEY 走无凭证降级路径。带行用例用 __setTestServiceClient 注入假 client。
@@ -198,12 +201,38 @@ test("strategies detail: 无 supabase → 404 + dev:true", async () => {
   assert.equal(res.body.dev, true);
 });
 
-test("strategies detail: 非法 id → 400", async () => {
+test("strategies detail: 空 id → 400（不透明字符串，绝不 Number 误判 UUID）", async () => {
   clearEnv();
   const res = makeRes();
-  await detailHandler({ method: "GET", headers: { "cf-connecting-ip": uniqIp() }, query: { id: "abc" } }, res);
+  await detailHandler({ method: "GET", headers: { "cf-connecting-ip": uniqIp() }, query: { id: "" } }, res);
   assert.equal(res.statusCode, 400);
   assert.equal(res.body.error, "invalid_id");
+});
+
+test("strategies detail: UUID id + client 命中 → 200（uuid 安全，catalog→详情闭环）", async () => {
+  const { __setTestServiceClient } = await import("../lib/supabase.js");
+  clearEnv();
+  const uuid = "550e8400-e29b-41d4-a716-446655440000";
+  const row = {
+    id: uuid,
+    strategy_name: "UUID 策略",
+    category: "趋势",
+    risk_level: "low",
+    status: "approved",
+    author_handle: "x",
+    backtest: { sharpe: 1, maxDD: 5, winRate: 50, trades: 10 },
+    sales_count: 1,
+    price_cents: null,
+  };
+  __setTestServiceClient(makeFakeClient({ detailRow: row }));
+  try {
+    const res = makeRes();
+    await detailHandler({ method: "GET", headers: { "cf-connecting-ip": uniqIp() }, query: { id: uuid } }, res);
+    assert.equal(res.statusCode, 200, "UUID id 应命中 → 200（绝不 Number() 误判 400）");
+    assert.equal(res.body.strategy.id, uuid, "回传的 id 应为原始 UUID 字符串");
+  } finally {
+    __setTestServiceClient(null);
+  }
 });
 
 test("strategies detail: 有 client + approved → 200 + PII-free", async () => {
@@ -464,4 +493,22 @@ test("purchase: 策略不存在 → 404；非 approved → 403", async () => {
     assert.equal(res.body.error, "not_approved");
   }
   __setTestServiceClient(null);
+});
+
+test("purchase: UUID id 免费策略 → 201（uuid 安全，绝不 Number 误判 400）", async () => {
+  const { __setTestServiceClient } = await import("../lib/supabase.js");
+  clearEnv();
+  const uuid = "6f1c1b00-2a9b-4d3e-9f10-000000000001";
+  __setTestServiceClient(makePurchaseFakeClient({ strategy: { id: uuid, status: "approved", price_cents: null }, ownedRows: [] }));
+  try {
+    const res = makeRes();
+    await purchaseHandler(
+      { method: "POST", headers: { "cf-connecting-ip": uniqIp() }, query: { id: uuid, email: "buyer@x.com" } },
+      res
+    );
+    assert.equal(res.statusCode, 201, "UUID 免费策略应 201（绝不 Number() 误判 400）");
+    assert.equal(res.body.claimed, true);
+  } finally {
+    __setTestServiceClient(null);
+  }
 });

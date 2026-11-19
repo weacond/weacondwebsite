@@ -54,8 +54,9 @@ async function handler(req, res) {
     });
   }
 
-  const id = Number(req.query.id);
-  if (!Number.isFinite(id) || id <= 0) return res.status(400).json({ error: "invalid_id" });
+  // 策略 id 是 DB 生成的 UUID，按不透明字符串处理（绝不 Number()，否则真实 UUID→NaN→误判 400）。空/纯空白 → 400。
+  const id = ((req.query && (req.query.id ?? req.query.strategyId)) || "").toString().trim();
+  if (!id) return res.status(400).json({ error: "invalid_id" });
 
   // 1) 策略必须存在 + 已批准（仅 approved 可购买，下架策略不可购买）
   let strategy = null;

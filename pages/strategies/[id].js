@@ -34,6 +34,48 @@ export default function StrategyDetail() {
       .catch(() => setState({ status: "notfound" }));
   }, [router.isReady, router.query.id]);
 
+  // 「我的策略」：登录后拉已拥有列表（PII-free，仅 id 列表），判断当前策略是否已获取
+  const [owned, setOwned] = useState(false);
+  const [claiming, setClaiming] = useState(false);
+  const [claimMsg, setClaimMsg] = useState("");
+  const id = router.query.id ? String(router.query.id) : "";
+
+  useEffect(() => {
+    if (state.status !== "ok" || !id) return;
+    fetch("/api/strategies/owned", { credentials: "include" })
+      .then((r) => (r.ok ? r.json() : { owned: [] }))
+      .then((d) => setOwned(Array.isArray(d.owned) && d.owned.map(String).includes(id)))
+      .catch(() => setOwned(false));
+  }, [state.status, id]);
+
+  // 「获取」：免费 → 落一条认领（201/200）；付费 → 202 requires_checkout（钱流未接，前向兼容，不预判模型）
+  async function handleClaim() {
+    if (!id || owned || claiming) return;
+    setClaiming(true);
+    setClaimMsg("");
+    try {
+      const r = await fetch(`/api/strategies/${encodeURIComponent(id)}/purchase`, {
+        method: "POST",
+        credentials: "include",
+      });
+      const d = await r.json().catch(() => ({}));
+      if (r.status === 201 || r.status === 200) {
+        setOwned(true);
+        setClaimMsg(d.alreadyOwned ? L.alreadyOwned : L.claimed);
+      } else if (r.status === 202) {
+        setClaimMsg(L.checkoutComing);
+      } else if (r.status === 401) {
+        setClaimMsg(L.loginToClaim);
+      } else {
+        setClaimMsg(L.claimFailed);
+      }
+    } catch (_e) {
+      setClaimMsg(L.claimFailed);
+    } finally {
+      setClaiming(false);
+    }
+  }
+
   const s = state.strategy;
 
   return (
@@ -90,14 +132,38 @@ export default function StrategyDetail() {
                 <p className="text-sm text-slate-400 mb-6">{L.noBacktest}</p>
               )}
 
-              <div className="flex items-center justify-between mt-6 pt-6 border-t border-slate-100">
-                <p className="text-xs text-slate-400 max-w-md">{L.disclaimer}</p>
-                <Link
-                  href="/backtest"
-                  className="ml-4 inline-block bg-indigo-600 text-white px-6 py-2.5 rounded-lg font-semibold hover:bg-indigo-500 transition-colors"
-                >
-                  {L.tryInBacktest}
-                </Link>
+              <div className="mt-6 pt-6 border-t border-slate-100">
+                <p className="text-xs text-slate-400 max-w-md mb-4">{L.disclaimer}</p>
+                <div className="flex flex-wrap items-center gap-3">
+                  {owned ? (
+                    <span className="inline-block bg-green-50 text-green-700 px-6 py-2.5 rounded-lg font-semibold">
+                      ✓ {L.owned}
+                    </span>
+                  ) : s.price_cents && s.price_cents > 0 ? (
+                    <button
+                      onClick={handleClaim}
+                      disabled={claiming}
+                      className="inline-block bg-indigo-600 text-white px-6 py-2.5 rounded-lg font-semibold hover:bg-indigo-500 transition-colors disabled:opacity-50"
+                    >
+                      {claiming ? L.claiming : `${L.get} · $${(s.price_cents / 100).toFixed(2)}`}
+                    </button>
+                  ) : (
+                    <button
+                      onClick={handleClaim}
+                      disabled={claiming}
+                      className="inline-block bg-indigo-600 text-white px-6 py-2.5 rounded-lg font-semibold hover:bg-indigo-500 transition-colors disabled:opacity-50"
+                    >
+                      {claiming ? L.claiming : L.getFree}
+                    </button>
+                  )}
+                  <Link
+                    href="/backtest"
+                    className="inline-block bg-slate-100 text-slate-700 px-6 py-2.5 rounded-lg font-semibold hover:bg-slate-200 transition-colors"
+                  >
+                    {L.tryInBacktest}
+                  </Link>
+                </div>
+                {claimMsg && <p className="text-xs text-slate-500 mt-2">{claimMsg}</p>}
               </div>
             </div>
           )}
@@ -134,6 +200,15 @@ const zh = {
   noBacktest: "暂无回测数据",
   disclaimer: "策略表现基于历史回测，不代表未来收益。使用前请充分理解风险。",
   tryInBacktest: "在回测中试用 →",
+  owned: "已获取",
+  get: "获取",
+  getFree: "免费获取",
+  claiming: "获取中…",
+  claimed: "已获取该策略 ✓",
+  alreadyOwned: "你已拥有该策略",
+  checkoutComing: "支付功能即将上线，可先在回测中试用",
+  loginToClaim: "请先登录后获取",
+  claimFailed: "获取失败，请重试",
 };
 const en = {
   title: "Strategy Detail",
@@ -151,4 +226,13 @@ const en = {
   noBacktest: "No backtest data",
   disclaimer: "Strategy performance is based on historical backtests and does not guarantee future results. Understand risks before use.",
   tryInBacktest: "Try in Backtest →",
+  owned: "Owned",
+  get: "Get",
+  getFree: "Get for Free",
+  claiming: "Getting…",
+  claimed: "You now own this strategy ✓",
+  alreadyOwned: "You already own this strategy",
+  checkoutComing: "Payment coming soon — try it in backtest first",
+  loginToClaim: "Please sign in to get this strategy",
+  claimFailed: "Could not get — please retry",
 };
