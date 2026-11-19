@@ -1,6 +1,7 @@
 export const config = { runtime: "edge" };
 import { toEdge } from "../../lib/edge-res.js";
 import { logStructured } from "../../lib/errorEnvelope.js";
+import { makeLimiter, getClientIp, rateLimitResponse } from "../../lib/rateLimit.js";
 export default toEdge(handler);
 // 修复 Cloudflare edge 下 res.status().json() 的 500：包一层 toEdge，业务逻辑不变。见 lib/edge-res.js。
 
@@ -14,31 +15,13 @@ export default toEdge(handler);
 
 const MAX_MESSAGE = 1000;
 const MAX_STACK = 4000;
-const LIMIT = 50; // 每个 IP 每 WINDOW_MS 最多上报条数
-const WINDOW_MS = 60 * 1000; // 1 分钟
-const MAP_CAP = 2000; // 限流表上限，超出即清空（Edge isolate 短命，够用）
 
-// 按 IP 的内存限流（Edge 下随 isolate 存活，足以防客户端刷屏 / 滥用）
-const rateWindow = new Map(); // ip -> { count, t }
-
-function isRateLimited(ip) {
-  const now = Date.now();
-  const rec = rateWindow.get(ip);
-  if (!rec || now - rec.t > WINDOW_MS) {
-    if (rateWindow.size > MAP_CAP) rateWindow.clear();
-    rateWindow.set(ip, { count: 1, t: now });
-    return false;
-  }
-  rec.count += 1;
-  if (rec.count > LIMIT) return true;
-  rateWindow.set(ip, rec); // 刷新引用（同上界保护）
-  return false;
-}
-
-// Cloudflare 提供 CF-Connecting-IP；本地/其他环境回退 x-forwarded-for；都无则匿名
-function clientIp(req) {
-  const h = req.headers || {};
-  return h["cf-connecting-ip"] || h["x-forwarded-for"] || "anonymous";
+// 惰性限流器：错误上报是 spam / 刷屏 / 日志膨胀重灾区，默认 50/min（可经 ERROR_RATE_LIMIT_PER_MIN 调整）。
+// 统一用共享 lib/rateLimit.js（与 auth/checkout/nps 同一实现，单一事实源；其 getClientIp 本就「与 errors.js 一致」）。
+let _limiter;
+function getLimiter() {
+  if (!_limiter) _limiter = makeLimiter(Number(process.env.ERROR_RATE_LIMIT_PER_MIN) || 50);
+  return _limiter;
 }
 
 function truncate(s, n) {
@@ -50,6 +33,10 @@ async function handler(req, res) {
   if (req.method !== "POST") {
     return res.status(405).json({ error: "Method Not Allowed" });
   }
+
+  // 按 IP 限流（per-isolate，共享实现）：防客户端刷屏 / 滥用 / 日志膨胀
+  const rl = getLimiter()(getClientIp(req));
+  if (!rl.ok) return rateLimitResponse(res, rl);
 
   // Edge runtime 不自动解析 req.body，必须手动 req.json()（与 ai.js 一致）
   let body;
@@ -66,12 +53,6 @@ async function handler(req, res) {
     return res.status(400).json({ error: "message is required" });
   }
 
-  // 按 IP 限流，防客户端刷屏 / 滥用
-  const ip = clientIp(req);
-  if (isRateLimited(ip)) {
-    return res.status(429).json({ error: "Too many reports, slow down" });
-  }
-
   // 规范化 + 截断，构造日志负载
   const payload = {
     message: truncate(message, MAX_MESSAGE),
@@ -83,7 +64,7 @@ async function handler(req, res) {
     url: truncate(typeof body.url === "string" ? body.url : "", 2000),
     ua: truncate(typeof body.ua === "string" ? body.ua : "", 500),
     ts: new Date().toISOString(),
-    ip,
+    ip: getClientIp(req),
   };
 
   // 主存储：Cloudflare Logs（结构化、脱敏、带 correlationId）
