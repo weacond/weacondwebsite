@@ -22,7 +22,13 @@
 
 export const config = { runtime: "edge" };
 import { toEdge, readJsonBody } from "../../../lib/edge-res.js";
-import { buildSettlementRows, normalizeCycle } from "../../../lib/marketplace.js";
+import {
+  buildSettlementRows,
+  buildSalesFeed,
+  normalizeCycle,
+  cycleStartDate,
+  cycleEndDate,
+} from "../../../lib/marketplace.js";
 import { isReviewer } from "../../../lib/adminAuth.js";
 import { getSupabaseServiceClient } from "../../../lib/supabase.js";
 import { resolveEmail } from "../../../lib/resolveEmail.js";
@@ -37,6 +43,27 @@ function getLimiter() {
   if (!_limiter)
     _limiter = makeLimiter(Number(process.env.ADMIN_SETTLE_RATE_LIMIT_PER_MIN) || 20);
   return _limiter;
+}
+
+// 从 strategy_sales 按周期聚合出 items（feed 收入源）。graceful：查询失败 → { ok:false, items:[] }，绝不 500。
+// 周期边界用 SQL gte/lte（created_at ∈ [cycleStart, cycleEnd]）；buildSalesFeed 再做精确归期 + 退款冲销。
+async function loadCycleSales(supabase, cycle, opts = {}) {
+  const start = cycleStartDate(cycle);
+  const end = cycleEndDate(cycle);
+  try {
+    let q = supabase
+      .from("strategy_sales")
+      .select("strategy_id, amount_cents, sale_type, created_at");
+    if (start) q = q.gte("created_at", start);
+    if (end) q = q.lte("created_at", end);
+    q = q.limit(Number(opts.limit) || 10000);
+    const { data, error } = await q;
+    if (error) return { ok: false, items: [], error: error.message || "query_failed" };
+    const feed = buildSalesFeed(data || [], { cycle });
+    return feed.ok ? feed : { ok: false, items: [], error: feed.error || "bad_feed" };
+  } catch (_e) {
+    return { ok: false, items: [] }; // 诚实降级：feed 不可用 → 空 items，绝不 500
+  }
 }
 
 async function handler(req, res) {
@@ -103,7 +130,15 @@ async function handler(req, res) {
     // 缺 / 非法周期 → 422（绝不猜测周期）
     return res.status(422).json(errorBody("bad_cycle", "需合法 cycle（YYYY-MM）"));
   }
-  const items = Array.isArray(body.items) ? body.items : [];
+  // items 来源：显式传入（manual）> feed 自动派生（查 strategy_sales 聚合）> 空
+  let items = Array.isArray(body.items) ? body.items : null;
+  let source = "manual";
+  if (items === null && supabase) {
+    source = "feed";
+    const feed = await loadCycleSales(supabase, cycle, body);
+    items = feed.ok ? feed.items : [];
+  }
+  items = items || [];
   const commit = body.commit === true || body.commit === "true";
   const cycleDays =
     Number.isFinite(Number(body.cycleDays)) && Number(body.cycleDays) > 0
@@ -125,6 +160,7 @@ async function handler(req, res) {
       dryRun: !commit,
       cycle,
       dueAt: result.dueAt,
+      source,
       count: result.rows.length,
       totals: result.totals,
       conserved: result.conserved,
@@ -158,10 +194,12 @@ async function handler(req, res) {
       dryRun: false,
       cycle,
       dueAt: result.dueAt,
+      source,
       count: result.rows.length,
       totals: result.totals,
       conserved: result.conserved,
       reviewer: email,
+      rows: result.rows,
     });
     return;
   } catch (_e) {

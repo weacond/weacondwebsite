@@ -57,10 +57,10 @@
 
 ## 3. Supabase
 - [ ] 新建项目，在 SQL Editor 执行 `supabase/schema.sql`
-- [ ] （§8 创作者生态 / §7-§10 留存）再执行 `supabase/marketplace.sql`：建 `strategy_submissions`（投稿审核）/`strategy_revenue_ledger`（分润结算台账）/`nps_responses`（NPS 落库）+ 4 个 `SECURITY DEFINER` 读取函数；分润与 `lib/marketplace.js` 守恒
+- [ ] （§8 创作者生态 / §7-§10 留存）再执行 `supabase/marketplace.sql`：建 `strategy_submissions`（投稿审核）/`strategy_revenue_ledger`（分润结算台账）/`strategy_sales`（策略销售事件 = feed 收入源）/`nps_responses`（NPS 落库）+ 4 个 `SECURITY DEFINER` 读取函数；分润与 `lib/marketplace.js` 守恒
 - [ ] （§8 审核后台）配 `ADMIN_EMAILS`（审核员邮箱白名单，fail-closed）后即可用 `/admin/review` 页流转投稿状态（通过/驳回/下架）；写走 `service_role` + `strategy_submissions` 的 `status`/`review_note`/`reviewer_email`/`reviewed_at`；未配 `SUPABASE_SERVICE_ROLE_KEY` 时页可开但流转不落库（`dev:true`）
 - [ ] （§8 结算后台）同一批 `ADMIN_EMAILS` 即可用 `/admin/settle` 页按月结算分润（预览→确认）；写走 `service_role` + `strategy_revenue_ledger`（幂等 upsert，唯一索引 `uq_ledger_strategy_cycle`）；**dry-run 默认不写库，opt-in commit 才落库**；守恒由 `lib/marketplace.js` 的 `buildSettlementRows` 保证（平台+创作者+推广者 = 毛收入）；未配 `SUPABASE_SERVICE_ROLE_KEY` 时预览仍 200 返回计算结果（`dev:true`、`applied:false`）
-- [ ] （§8 销售 feed）`strategy_revenue_ledger` 的「本期毛收入」当前由 `/api/admin/settle` 请求的 `items` 提供；生产需接一个「按策略聚合销售」的 feed（`purchases`/订阅 → 周期 gross），属后续，见 `EXECUTION_PLAN.md §0q`
+- [ ] （§8 销售 feed）`/api/admin/settle` 的「本期毛收入」可由请求 `items` 显式提供（manual），或**不传 `items` 时自动从 `strategy_sales` 按周期聚合**（feed，`lib/marketplace.js` 的 `buildSalesFeed`：周期内求和毛收入 + 笔数=salesTier，退款冲销，净≤0 剔除）；响应带 `source: feed|manual`。生产还需接一个把销售事件写进 `strategy_sales` 的 webhook（Stripe 支付成功 → 落一行，`stripe_payment_id` 幂等）；未配 `SUPABASE_SERVICE_ROLE_KEY` 时 feed 不可用 → 回空 items（`dev:true`、`applied:false`），不崩不阻塞
 - [ ] 确认 `purchases` 表有 `RLS`，且 service role key 可读写
 - [ ] 把 anon key / service role key 填进 Secrets
 

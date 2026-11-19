@@ -112,10 +112,13 @@ export default function AdminSettle() {
       setMsg(error);
       return;
     }
-    const data = await post({ cycle, items, commit: false }, "preview");
+    // 空 items → 省略该键，让后端自动从 strategy_sales feed 聚合；非空 → manual 覆盖
+    const body = { cycle, commit: false };
+    if (items.length) body.items = items;
+    const data = await post(body, "preview");
     if (data) {
       setPreview(data);
-      setMsg(L.previewed + " · " + data.count + (L.rowsWord) + " · " + L.conserved);
+      setMsg(L.previewed + " · " + data.count + (L.rowsWord) + " · " + L.conserved + (data.source === "feed" ? " · feed" : ""));
     }
   }
 
@@ -126,10 +129,12 @@ export default function AdminSettle() {
       return;
     }
     if (!window.confirm(L.confirmCommit + " " + cycle)) return;
-    const data = await post({ cycle, items, commit: true }, "commit");
+    const body = { cycle, commit: true };
+    if (items.length) body.items = items;
+    const data = await post(body, "commit");
     if (data) {
       setPreview(data);
-      setMsg(L.committed + " · " + data.count + L.rowsWord);
+      setMsg(L.committed + " · " + data.count + L.rowsWord + (data.source === "feed" ? " · feed" : ""));
       await loadLedger();
     }
   }
@@ -284,7 +289,7 @@ const LOCALE_ZH = {
   title: "分润结算后台",
   sub: "按月结算分润并落 strategy_revenue_ledger。预览（不写库）→ 确认结算（写库）；平台保留仲裁权。",
   cycle: "结算周期",
-  itemsLabel: "本期销售额（JSON 数组，可空；元素 { strategyId, grossCents, salesTier? }）",
+  itemsLabel: "本期销售额（JSON 数组，可空；元素 { strategyId, grossCents, salesTier? }；留空 = 自动从销售 feed 聚合）",
   itemsPlaceholder: "[\n  { \"strategyId\": \"uuid-1\", \"grossCents\": 10000 },\n  { \"strategyId\": \"uuid-2\", \"grossCents\": 3000, \"salesTier\": 200 }\n]",
   loadLedger: "查台账",
   preview: "预览分润（不写库）",
@@ -318,7 +323,7 @@ const LOCALE_EN = {
   title: "Revenue Settlement Console",
   sub: "Settle splits by cycle and write strategy_revenue_ledger. Preview (no write) → confirm (write). Platform keeps arbitration.",
   cycle: "Cycle",
-  itemsLabel: "Cycle sales (JSON array, optional; items { strategyId, grossCents, salesTier? })",
+  itemsLabel: "Cycle sales (JSON array, optional; items { strategyId, grossCents, salesTier? }; empty = auto from sales feed)",
   itemsPlaceholder: "[\n  { \"strategyId\": \"uuid-1\", \"grossCents\": 10000 },\n  { \"strategyId\": \"uuid-2\", \"grossCents\": 3000, \"salesTier\": 200 }\n]",
   loadLedger: "Load ledger",
   preview: "Preview split (no write)",

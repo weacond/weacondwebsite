@@ -348,6 +348,22 @@
 - 设计取舍：**dry-run 默认 + opt-in commit**——结算动作权重极高（写的是钱的分账），绝不让一次误调用误落库；前端「确认结算」按钮带 `confirm()`。**守恒**由 `computeSplit` 余数归平台保证，预览回 `conserved` 让审核员落库前一眼核对。**销售额来源本期由请求 `items` 提供**——生产「销售 feed」（`purchases`/订阅 → 周期 gross）是独立后续工作，见 DEPLOY.md checklist，属 §0q 的「非代码 / 后续」项，不阻塞本期。
 - 仍待你做的（**非代码 / 后续**）：配 `ADMIN_EMAILS`（复用审核员白名单，fail-closed）+ `ADMIN_SETTLE_RATE_LIMIT_PER_MIN`（可选）+ `SUPABASE_SERVICE_ROLE_KEY` + 执行 `supabase/marketplace.sql`（含 `strategy_revenue_ledger`），`/admin/settle` 即可真正结算落库；再接一个「按策略聚合销售」的 feed 喂 `items`。
 
+## 0r. 销售 feed（已做 · §8 补「毛收入自动来」 · 2026-11-19 续）
+
+**承接 §0q，把 §8 的「本期毛收入」从「请求 `items` 手填」升级为「不传 items 时自动从 `strategy_sales` 按周期聚合」——结算不再靠人工粘贴销售额。**
+
+- 问题：§0q 的 `buildSettlementRows` 要 items（毛收入 + 定档），但「某策略某周期卖了多少」此前无处取——得人工把数字粘进 `items`。生产不可持续。
+- 做法（纯函数 + 优雅降级，零新增 env）：
+  - `supabase/marketplace.sql`（追加 `strategy_sales`）：每笔策略销售落一行（`strategy_id` FK→`strategy_submissions` / `amount_cents` / `sale_type` ∈ one_time|subscription|refund / `stripe_payment_id` 幂等唯一索引 / `created_at` 归周期）；RLS 开、无 anon select 策略（防枚举），写走 service_role。
+  - `lib/marketplace.js`（追加 2 个纯函数）：`cycleStartDate`（周期首日，与 `cycleEndDate` 成对）+ `buildSalesFeed(rows, {cycle})`——按周期闭区间 `[cycleStartDate, cycleEndDate]` 归属、`refund`/负数冲销、按 `strategy_id` 求和毛收入 + 笔数=`salesTier`、净≤0 剔除，产出 `buildSettlementRows` 要的 items。守恒/定档仍归 `buildSettlementRows` + `computeSplit`。
+  - `pages/api/admin/settle.js`（追加 `loadCycleSales` + items 来源优先级）：`items` 显式传入 > 不传时查 `strategy_sales` 自动聚合（`source: "feed"`）> 空；查询失败/无 service_role → 空 items（`dev:true`、`applied:false`，绝不 500）；commit 响应补 `rows` + `source`，与 dry-run 一致。
+  - 测试：`tests/marketplaceSettlement.test.mjs`（+8 例：`cycleStartDate`/feed 聚合/周期外不计/退款冲销/非法跳过/端到端守恒/snake_case/bad-cycle）现 20 例；`tests/adminSettle.test.mjs`（+2 例：无 items 走 feed 落库 / 显式 items 优先于 feed）现 12 例。全量 **1690/1690 通过（0 失败）**；`npm run build` EXIT=0。
+- 设计取舍：**feed 默认 + manual 覆盖**——`items` 传了就用 manual（可临时手动结算/对账），不传才走 feed（生产常态）。**feed 查询失败诚实降级**：宁可空 items（admin 看到 0 行、不写库）也不拿脏数据误分账。
+- 仍待你做的（**非代码 / 后续**）：配好 `SUPABASE_SERVICE_ROLE_KEY` + 执行 `supabase/marketplace.sql`（现含 `strategy_sales`）后，feed 即自动取数；再接一个把 Stripe 支付成功写进 `strategy_sales` 的 webhook（`stripe_payment_id` 幂等去重）即闭环——这是 §8 分润链最后一环，属独立后续工作，不阻塞本期。
+
+> 一句话：§8 现在「毛收入自动来」——`/api/admin/settle` 不传 `items` 时自动按周期聚合 `strategy_sales` 出分润（`source: feed`），传了则 manual 覆盖；feed 查询失败诚实降级空 items，绝不拿脏数据误分账。
+
+
 > 一句话：§8 现在「能结算」——白名单审核员在 `/admin/settle` 按月预览→确认分润并落 `strategy_revenue_ledger`，鉴权 fail-closed + dry-run 默认 + 幂等 upsert + 守恒可核对，写库带审计（`reviewer`/到期时间/状态 pending）。
 
 ---

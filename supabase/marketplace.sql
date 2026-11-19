@@ -55,6 +55,27 @@ create unique index if not exists uq_ledger_strategy_cycle
   on public.strategy_revenue_ledger(strategy_id, cycle);
 alter table public.strategy_revenue_ledger enable row level security;
 
+-- ── 2b. 策略销售事件（§8 分润收入源；feed → buildSettlementRows → strategy_revenue_ledger）──
+-- 每笔策略销售落一行；结算时按周期聚合成 items（毛收入 + 笔数=salesTier），喂 lib/marketplace.js。
+-- 退款用 sale_type='refund'（金额记负冲销）；幂等键 stripe_payment_id（重放/对账不重复计）。
+create table if not exists public.strategy_sales (
+  id uuid default gen_random_uuid() primary key,
+  strategy_id uuid not null references public.strategy_submissions(id) on delete cascade,
+  email text not null,                                 -- 买家（脱敏外不外露；service_role 内读）
+  amount_cents int not null default 0,                 -- 该笔毛收入（整数美分；退款记负）
+  sale_type text not null default 'one_time'
+    check (sale_type in ('one_time', 'subscription', 'refund')),
+  stripe_payment_id text,                              -- 幂等键（可空：手动录入时为空）
+  created_at timestamptz default now()                 -- 销售发生时间（按此归结算周期）
+);
+create index if not exists idx_strategy_sales_strategy on public.strategy_sales(strategy_id);
+create index if not exists idx_strategy_sales_created on public.strategy_sales(created_at);
+-- 幂等：同一 stripe_payment_id 只记一笔（手动录入留空 → 不触发唯一约束）
+create unique index if not exists uq_strategy_sales_stripe
+  on public.strategy_sales(stripe_payment_id) where stripe_payment_id is not null;
+alter table public.strategy_sales enable row level security;
+-- 不创建 anon select 策略（防枚举）；写走 service_role（webhook / 后台），读取在 service_role 端聚合。
+
 -- ── 3. NPS 反馈（§7 留存 / §10 KPI；/api/nps → 可选 NPS_SINK_URL 落库）──
 create table if not exists public.nps_responses (
   id uuid default gen_random_uuid() primary key,

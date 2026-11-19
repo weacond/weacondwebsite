@@ -41,20 +41,26 @@ function clearEnv() {
   delete process.env.ADMIN_EMAILS;
 }
 
-// 假 client：GET from().select()[.eq()].[order()].limit() + POST commit from().upsert(payload, {onConflict})
-function makeFakeSettleClient({ ledgerRows = [], upsertError = null } = {}) {
+// 假 client：按表名路由；select 支持 eq/gte/lte/order/limit；upsert 记录 payload+opts。
+//   strategy_revenue_ledger → GET 列表 / POST commit；strategy_sales → feed 聚合查询。
+function makeFakeSettleClient({ ledgerRows = [], salesRows = [], upsertError = null } = {}) {
   let upsertPayload = null;
   let upsertOpts = null;
-  const makeLimit = () => Promise.resolve({ data: ledgerRows, error: null });
-  const makeOrder = () => ({ limit: makeLimit });
-  const makeEq = () => ({ eq: makeEq, order: makeOrder, limit: makeLimit });
-  const makeSelect = () => ({ eq: makeEq, order: makeOrder, limit: makeLimit });
+  const chain = (rows) => {
+    const makeLimit = () => Promise.resolve({ data: rows, error: null });
+    const makeOrder = () => ({ eq: makeEq, gte: makeGte, lte: makeLte, limit: makeLimit });
+    const makeLte = () => ({ eq: makeEq, gte: makeGte, limit: makeLimit });
+    const makeGte = () => ({ eq: makeEq, lte: makeLte, limit: makeLimit });
+    const makeEq = () => ({ gte: makeGte, lte: makeLte, order: makeOrder, limit: makeLimit });
+    return { eq: makeEq, gte: makeGte, lte: makeLte, order: makeOrder, limit: makeLimit };
+  };
   return {
     _upsertPayload: () => upsertPayload,
     _upsertOpts: () => upsertOpts,
-    from() {
+    from(table) {
+      const rows = table === "strategy_sales" ? salesRows : ledgerRows;
       return {
-        select: makeSelect,
+        select: () => chain(rows),
         upsert(payload, opts) {
           upsertPayload = payload;
           upsertOpts = opts;
@@ -270,4 +276,70 @@ test("admin/settle: POST commit:true + upsert 报错 → 502（不谎报成功�
     __setTestServiceClient(null);
   }
 });
+test("admin/settle: POST 无 items + 有 client → feed 自动派生（source=feed）+ 落库", async () => {
+  const { __setTestServiceClient } = await import("../lib/supabase.js");
+  clearEnv();
+  process.env.ADMIN_EMAILS = "admin@x.com";
+  // 2026-11 策略 s1 的 2 笔销售（30000 美分）；feed 应聚合成 1 行 items
+  const client = makeFakeSettleClient({
+    ledgerRows: [],
+    salesRows: [
+      { strategy_id: "s1", amount_cents: 20000, sale_type: "one_time", created_at: "2026-11-03T00:00:00Z" },
+      { strategy_id: "s1", amount_cents: 10000, sale_type: "one_time", created_at: "2026-11-12T00:00:00Z" },
+    ],
+  });
+  __setTestServiceClient(client);
+  try {
+    const res = makeRes();
+    await adminSettleHandler(
+      {
+        method: "POST",
+        headers: { "cf-connecting-ip": uniqIp() },
+        body: { cycle: "2026-11", commit: true }, // 无 items → 走 feed
+        query: { email: "admin@x.com" },
+      },
+      res
+    );
+    assert.equal(res.statusCode, 200);
+    assert.equal(res.body.source, "feed");
+    assert.equal(res.body.applied, true);
+    assert.equal(res.body.count, 1); // 2 笔聚合为 1 策略
+    assert.equal(res.body.rows[0].gross_cents, 30000); // 20000 + 10000
+    // 落库 payload 来自 feed
+    assert.equal(client._upsertPayload().length, 1);
+    assert.equal(client._upsertPayload()[0].gross_cents, 30000);
+  } finally {
+    __setTestServiceClient(null);
+  }
+});
+test("admin/settle: POST 显式 items 优先于 feed（source=manual）", async () => {
+  const { __setTestServiceClient } = await import("../lib/supabase.js");
+  clearEnv();
+  process.env.ADMIN_EMAILS = "admin@x.com";
+  const client = makeFakeSettleClient({
+    ledgerRows: [],
+    salesRows: [
+      { strategy_id: "s1", amount_cents: 9999, sale_type: "one_time", created_at: "2026-11-01T00:00:00Z" },
+    ],
+  });
+  __setTestServiceClient(client);
+  try {
+    const res = makeRes();
+    await adminSettleHandler(
+      {
+        method: "POST",
+        headers: { "cf-connecting-ip": uniqIp() },
+        body: { cycle: "2026-11", items: [{ strategyId: "s1", grossCents: 1000 }], commit: false },
+        query: { email: "admin@x.com" },
+      },
+      res
+    );
+    assert.equal(res.statusCode, 200);
+    assert.equal(res.body.source, "manual"); // 显式 items 不走 feed
+    assert.equal(res.body.rows[0].gross_cents, 1000); // 1000 非 9999
+  } finally {
+    __setTestServiceClient(null);
+  }
+});
+
 });

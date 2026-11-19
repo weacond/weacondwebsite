@@ -3,9 +3,11 @@ import assert from "node:assert/strict";
 import {
   normalizeCycle,
   cycleEndDate,
+  cycleStartDate,
   cycleSettlementDueAt,
   isCycleDue,
   buildSettlementRows,
+  buildSalesFeed,
   computeSplit,
 } from "../lib/marketplace.js";
 
@@ -132,5 +134,105 @@ t("buildSettlementRows：与 computeSplit 逐行一致", () => {
   assert.equal(row.promoter_cents, split.promoterCents);
 });
 
-console.log(`\n✓ marketplaceSettlement: ${passed}/12 tests passed`);
+// ── cycleStartDate ──
+t("cycleStartDate：'2026-11' → 2026-11-01T00:00:00.000Z", () => {
+  assert.equal(cycleStartDate("2026-11"), "2026-11-01T00:00:00.000Z");
+  assert.equal(cycleStartDate(0), "1970-01-01T00:00:00.000Z"); // epoch
+  assert.equal(cycleStartDate("not-a-cycle"), null);
+});
+
+// ── buildSalesFeed ──
+t("buildSalesFeed：多笔同策略聚合 → 一行（grossCents 求和 + salesTier=笔数）", () => {
+  const rows = [
+    { strategyId: "s1", amountCents: 1000, createdAt: "2026-11-02T00:00:00Z" },
+    { strategyId: "s1", amountCents: 2500, createdAt: "2026-11-15T00:00:00Z" },
+    { strategyId: "s2", amountCents: 800, createdAt: "2026-11-20T00:00:00Z" },
+  ];
+  const feed = buildSalesFeed(rows, { cycle: "2026-11" });
+  assert.equal(feed.ok, true);
+  assert.equal(feed.items.length, 2);
+  const s1 = feed.items.find((i) => i.strategyId === "s1");
+  assert.equal(s1.grossCents, 3500);
+  assert.equal(s1.salesTier, 2); // 2 笔
+  const s2 = feed.items.find((i) => i.strategyId === "s2");
+  assert.equal(s2.grossCents, 800);
+  assert.equal(s2.salesTier, 1);
+  assert.equal(feed.grossCents, 4300);
+});
+t("buildSalesFeed：周期外销售不计入（createdAt 在周期外 → 跳过）", () => {
+  const rows = [
+    { strategyId: "s1", amountCents: 1000, createdAt: "2026-10-31T00:00:00Z" }, // 上月
+    { strategyId: "s1", amountCents: 2000, createdAt: "2026-12-01T00:00:00Z" }, // 下月
+    { strategyId: "s2", amountCents: 500, createdAt: "2026-11-10T00:00:00Z" },  // 本月 ✓
+  ];
+  const feed = buildSalesFeed(rows, { cycle: "2026-11" });
+  assert.equal(feed.items.length, 1);
+  assert.equal(feed.items[0].strategyId, "s2");
+  assert.equal(feed.items[0].grossCents, 500);
+});
+t("buildSalesFeed：退款冲销（saleType='refund' 记负；净 ≤0 剔除）", () => {
+  const rows = [
+    { strategyId: "s1", amountCents: 1000, createdAt: "2026-11-05T00:00:00Z" },
+    { strategyId: "s1", amountCents: 1000, createdAt: "2026-11-06T00:00:00Z", saleType: "refund" }, // 冲销
+  ];
+  const feed = buildSalesFeed(rows, { cycle: "2026-11" });
+  // 1000 + (-1000) = 0 → 净收入 ≤0，剔除
+  assert.equal(feed.items.length, 0);
+  // 部分退款：1000 - 300 = 700 > 0 → 保留
+  const rows2 = [
+    { strategyId: "s1", amountCents: 1000, createdAt: "2026-11-05T00:00:00Z" },
+    { strategyId: "s1", amountCents: 300, createdAt: "2026-11-06T00:00:00Z", saleType: "refund" },
+  ];
+  const feed2 = buildSalesFeed(rows2, { cycle: "2026-11" });
+  assert.equal(feed2.items.length, 1);
+  assert.equal(feed2.items[0].grossCents, 700);
+});
+t("buildSalesFeed：跳过非法项（无 strategyId / 无 createdAt / 非对象 / 非法金额）", () => {
+  const rows = [
+    { amountCents: 100, createdAt: "2026-11-01T00:00:00Z" }, // 无 strategyId
+    { strategyId: "s1", amountCents: 100 }, // 无 createdAt
+    "not-an-object",
+    null,
+    { strategyId: "s2", amountCents: "abc", createdAt: "2026-11-01T00:00:00Z" }, // 非法金额
+    { strategyId: "s3", amountCents: 500, createdAt: "2026-11-10T00:00:00Z" }, // ✓
+  ];
+  const feed = buildSalesFeed(rows, { cycle: "2026-11" });
+  assert.equal(feed.items.length, 1);
+  assert.equal(feed.items[0].strategyId, "s3");
+});
+t("buildSalesFeed + buildSettlementRows 端到端：feed → items → ledger 守恒", () => {
+  const rows = [
+    { strategyId: "s1", amountCents: 10000, createdAt: "2026-11-03T00:00:00Z" },
+    { strategyId: "s1", amountCents: 20000, createdAt: "2026-11-12T00:00:00Z" },
+    { strategyId: "s2", amountCents: 3001, createdAt: "2026-11-18T00:00:00Z" },
+  ];
+  const feed = buildSalesFeed(rows, { cycle: "2026-11" });
+  const result = buildSettlementRows({ cycle: "2026-11", items: feed.items });
+  assert.equal(result.ok, true);
+  assert.equal(result.conserved, true);
+  assert.equal(result.rows.length, 2);
+  const s1 = result.rows.find((r) => r.strategy_id === "s1");
+  assert.equal(s1.gross_cents, 30000);
+  // s1 累计 30000 美分 → salesTier=2（feed 笔数）
+  assert.ok(s1.platform_cents + s1.creator_cents + s1.promoter_cents === 30000);
+});
+t("buildSalesFeed：bad cycle → ok:false", () => {
+  const feed = buildSalesFeed([{ strategyId: "s1", amountCents: 100, createdAt: "2026-11-01T00:00:00Z" }], {
+    cycle: "not-a-cycle",
+  });
+  assert.equal(feed.ok, false);
+  assert.equal(feed.error, "bad_cycle");
+  assert.deepEqual(feed.items, []);
+});
+t("buildSalesFeed：snake_case 字段兼容", () => {
+  const rows = [
+    { strategy_id: "s1", amount_cents: 1500, created_at: "2026-11-08T00:00:00Z", sale_type: "one_time" },
+  ];
+  const feed = buildSalesFeed(rows, { cycle: "2026-11" });
+  assert.equal(feed.items.length, 1);
+  assert.equal(feed.items[0].strategyId, "s1");
+  assert.equal(feed.items[0].grossCents, 1500);
+});
+
+console.log(`\n✓ marketplaceSettlement: ${passed}/20 tests passed`);
 });
