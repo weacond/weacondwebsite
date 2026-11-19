@@ -10,6 +10,7 @@ import {
   isEligibleForListing,
   buildStrategySubmission,
   listMySubmissions,
+  listApprovedStrategies,
   SUBMISSION_NAME_MAX,
   SUBMISSION_DESC_MAX,
   REVIEW_STATES,
@@ -255,6 +256,96 @@ t("listMySubmissions：缺字段给安全默认（status=submitted、相似度 n
   assert.equal(r.submissions[0].similarity_score, null);
   assert.equal(r.submissions[0].review_note, null);
   assert.equal(r.submissions[0].id, null);
+});
+
+// ── listApprovedStrategies（§8 公共目录：仅 approved + 零 PII + 回测只露数字 + 可选 price）──
+t("listApprovedStrategies：非数组 / 非对象行安全返回空（不抛）", () => {
+  assert.deepEqual(listApprovedStrategies(null), { count: 0, total: 0, strategies: [] });
+  assert.deepEqual(listApprovedStrategies(undefined), { count: 0, total: 0, strategies: [] });
+  assert.deepEqual(listApprovedStrategies([null, 42, "x", {}]), { count: 0, total: 0, strategies: [] });
+});
+
+t("listApprovedStrategies：只展示 approved，其余状态一律不上架", () => {
+  const rows = [
+    { id: 1, status: "approved", strategy_name: "A", sales_count: 3 },
+    { id: 2, status: "submitted", strategy_name: "B", sales_count: 99 },
+    { id: 3, status: "pending", strategy_name: "C", sales_count: 99 },
+    { id: 4, status: "rejected", strategy_name: "D", sales_count: 99 },
+    { id: 5, status: "offlined", strategy_name: "E", sales_count: 99 },
+  ];
+  const r = listApprovedStrategies(rows);
+  assert.equal(r.count, 1, "仅 approved 上架");
+  assert.equal(r.total, 1);
+  assert.equal(r.strategies[0].strategy_name, "A");
+});
+
+t("listApprovedStrategies：隐私不变量——绝不回传 PII / 私有重文本", () => {
+  const rows = [
+    {
+      id: 7,
+      status: "approved",
+      strategy_name: "双均线",
+      category: "趋势",
+      risk_level: "medium",
+      author_handle: "traderX",
+      creator_email: "creator@secret.com",
+      description: "这是不该出现在公共目录的私有描述",
+      assumptions: ["佣金 $1/手", "滑点 0.1%"],
+      backtest: { sharpe: 1.8, maxDD: 12, winRate: 62, trades: 45 },
+      sales_count: 10,
+      price_cents: 1900,
+    },
+  ];
+  const out = listApprovedStrategies(rows).strategies[0];
+  // 公开字段
+  assert.equal(out.strategy_name, "双均线");
+  assert.equal(out.author, "traderX", "作者 handle 可见（非 email）");
+  assert.equal(out.sales_count, 10);
+  assert.equal(out.price_cents, 1900);
+  assert.deepEqual(out.backtest, { sharpe: 1.8, maxDD: 12, winRate: 62, trades: 45 });
+  // 隐私/重文本绝不出现
+  assert.equal(out.creator_email, undefined, "绝不含 creator_email");
+  assert.equal(out.description, undefined, "绝不含私有 description");
+  assert.equal(out.assumptions, undefined, "绝不含 assumptions");
+});
+
+t("listApprovedStrategies：默认按销量降序；sort=recency 按新近", () => {
+  const rows = [
+    { id: 1, status: "approved", strategy_name: "low", sales_count: 1, approved_at: "2026-01-01" },
+    { id: 2, status: "approved", strategy_name: "high", sales_count: 50, approved_at: "2026-02-01" },
+    { id: 3, status: "approved", strategy_name: "mid", sales_count: 10, approved_at: "2026-03-01" },
+  ];
+  const bySales = listApprovedStrategies(rows).strategies.map((s) => s.strategy_name);
+  assert.deepEqual(bySales, ["high", "mid", "low"], "默认销量降序");
+  const byRecency = listApprovedStrategies(rows, { sort: "recency" }).strategies.map((s) => s.strategy_name);
+  assert.deepEqual(byRecency, ["mid", "high", "low"], "recency 按 approved_at 降序");
+});
+
+t("listApprovedStrategies：price_cents 前向兼容（缺省 null=免费 / camelCase 别名 / 非有限→null / 负→0）", () => {
+  const rows = [
+    { id: 1, status: "approved", strategy_name: "free" },
+    { id: 2, status: "approved", strategy_name: "camel", priceCents: 2500 },
+    { id: 3, status: "approved", strategy_name: "bad", price_cents: "abc" },
+    { id: 4, status: "approved", strategy_name: "neg", price_cents: -50 },
+  ];
+  const out = listApprovedStrategies(rows).strategies;
+  const by = Object.fromEntries(out.map((s) => [s.strategy_name, s.price_cents]));
+  assert.equal(by.free, null, "缺省 null=免费/未定价");
+  assert.equal(by.camel, 2500, "camelCase priceCents 别名");
+  assert.equal(by.bad, null, "非有限→null");
+  assert.equal(by.neg, 0, "负数钳到 0");
+});
+
+t("listApprovedStrategies：limit 生效（默认 20，上限 100）", () => {
+  const rows = Array.from({ length: 25 }, (_, i) => ({
+    id: i,
+    status: "approved",
+    strategy_name: "S" + i,
+    sales_count: i,
+  }));
+  assert.equal(listApprovedStrategies(rows).count, 20, "默认 20");
+  assert.equal(listApprovedStrategies(rows, { limit: 5 }).count, 5, "显式 5");
+  assert.equal(listApprovedStrategies(rows, { limit: 500 }).count, 25, "超上限取全部（此处 25）");
 });
 
 console.log(`\n  ${passed} tests passed`);
