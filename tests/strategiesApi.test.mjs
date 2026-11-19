@@ -1,0 +1,258 @@
+// tests/strategiesApi.test.mjs — 契约守护 pages/api/strategies.js + [id].js（手册 §8 公共目录/详情）
+//
+// 仅覆盖【无网络确定性】分支（不依赖 Supabase 真实落库）：
+//   catalog: 非 GET → 405；无 supabase → 200 空目录 + dev:true；有 client → 200 + approved-only + PII-free + dev:false；
+//            限流 → 429；sort=sales|recency 排序正确。
+//   detail:  非 GET → 405；无 supabase → 404 + dev:true；非法 id → 400；有 client + approved → 200 + PII-free；行 null → 404。
+//
+// 隐私不变量（公共路径核心契约）：creator_email / description / assumptions 绝不回传。
+// 环境隔离：清除 SUPABASE_SERVICE_ROLE_KEY 走无凭证降级路径。带行用例用 __setTestServiceClient 注入假 client。
+import test from "node:test";
+import assert from "node:assert/strict";
+import catalogHandler from "../pages/api/strategies.js";
+import detailHandler from "../pages/api/strategies/[id].js";
+
+function makeRes() {
+  const res = {
+    statusCode: 200,
+    body: null,
+    headers: {},
+    setHeader(k, v) {
+      res.headers[k] = v;
+      return res;
+    },
+    setHeaders(o) {
+      Object.assign(res.headers, o || {});
+      return res;
+    },
+    status(c) {
+      res.statusCode = c;
+      return res;
+    },
+    json(o) {
+      res.body = o;
+      return this;
+    },
+  };
+  return res;
+}
+
+const uniqIp = () => "rl-strat-" + Math.random().toString(36).slice(2);
+
+function clearEnv() {
+  delete process.env.SUPABASE_SERVICE_ROLE_KEY;
+  delete process.env.NEXT_PUBLIC_SUPABASE_URL;
+}
+
+// 通用假 client：链式 .from().select().eq()... 任意点可 await，返回 { data, error }
+// detailRow !== null 时走 detail 语义（返回单行）；否则走 catalog（返回行数组）
+function makeFakeClient({ rows = [], detailRow = null, error = null } = {}) {
+  const useDetail = detailRow !== null;
+  const result = () => (useDetail ? { data: detailRow, error } : { data: rows, error });
+  const link = {
+    eq: () => link,
+    order: () => link,
+    limit: () => link,
+    maybeSingle: () => link,
+    then(resolve, reject) {
+      return Promise.resolve(result()).then(resolve, reject);
+    },
+  };
+  return {
+    from() {
+      return { select: () => link };
+    },
+  };
+}
+
+// ── catalog: pages/api/strategies.js ──
+test("strategies catalog: 非 GET → 405", async () => {
+  clearEnv();
+  const res = makeRes();
+  await catalogHandler({ method: "POST", headers: {}, query: {} }, res);
+  assert.equal(res.statusCode, 405);
+  assert.equal(res.body.error, "Method Not Allowed");
+});
+
+test("strategies catalog: 无 supabase → 200 空目录 + dev:true", async () => {
+  clearEnv();
+  const res = makeRes();
+  await catalogHandler({ method: "GET", headers: { "cf-connecting-ip": uniqIp() }, query: {} }, res);
+  assert.equal(res.statusCode, 200);
+  assert.equal(res.body.ok, true);
+  assert.equal(res.body.count, 0);
+  assert.deepEqual(res.body.strategies, []);
+  assert.equal(res.body.dev, true, "无 client → dev:true");
+  assert.match(res.headers["Cache-Control"] || "", /public/);
+  assert.equal(res.headers["Robots"], "index, follow");
+});
+
+test("strategies catalog: 有 client → 200 + approved-only + PII-free + dev:false", async () => {
+  const { __setTestServiceClient } = await import("../lib/supabase.js");
+  clearEnv();
+  const rows = [
+    {
+      id: 1,
+      strategy_name: "双均线趋势",
+      category: "趋势",
+      risk_level: "medium",
+      status: "approved",
+      author_handle: "traderX",
+      creator_email: "secret@creator.com",
+      description: "不该出现的私有描述",
+      assumptions: ["佣金 $1/手"],
+      backtest: { sharpe: 1.8, maxDD: 12, winRate: 62, trades: 45 },
+      sales_count: 10,
+      price_cents: 1900,
+      approved_at: "2026-03-01",
+    },
+    { id: 2, strategy_name: "应被过滤", status: "rejected", sales_count: 999 },
+  ];
+  __setTestServiceClient(makeFakeClient({ rows }));
+  try {
+    const res = makeRes();
+    await catalogHandler(
+      { method: "GET", headers: { "cf-connecting-ip": uniqIp() }, query: {} },
+      res
+    );
+    assert.equal(res.statusCode, 200);
+    assert.equal(res.body.dev, false);
+    assert.equal(res.body.count, 1, "仅 approved 上架（rejected 被过滤）");
+    assert.equal(res.body.total, 1);
+    const s = res.body.strategies[0];
+    assert.equal(s.strategy_name, "双均线趋势");
+    assert.equal(s.author, "traderX");
+    assert.equal(s.price_cents, 1900);
+    assert.equal(s.creator_email, undefined);
+    assert.equal(s.description, undefined);
+    assert.equal(s.assumptions, undefined);
+  } finally {
+    __setTestServiceClient(null);
+  }
+});
+
+test("strategies catalog: 默认按销量降序 / sort=recency 按新近", async () => {
+  const { __setTestServiceClient } = await import("../lib/supabase.js");
+  clearEnv();
+  const rows = [
+    { id: 1, strategy_name: "low", status: "approved", sales_count: 1, approved_at: "2026-01-01" },
+    { id: 2, strategy_name: "high", status: "approved", sales_count: 50, approved_at: "2026-02-01" },
+    { id: 3, strategy_name: "mid", status: "approved", sales_count: 10, approved_at: "2026-03-01" },
+  ];
+  __setTestServiceClient(makeFakeClient({ rows }));
+  try {
+    const resBySales = makeRes();
+    await catalogHandler(
+      { method: "GET", headers: { "cf-connecting-ip": uniqIp() }, query: {} },
+      resBySales
+    );
+    assert.deepEqual(
+      resBySales.body.strategies.map((s) => s.strategy_name),
+      ["high", "mid", "low"],
+      "默认销量降序"
+    );
+    const resByRecency = makeRes();
+    await catalogHandler(
+      { method: "GET", headers: { "cf-connecting-ip": uniqIp() }, query: { sort: "recency" } },
+      resByRecency
+    );
+    assert.deepEqual(
+      resByRecency.body.strategies.map((s) => s.strategy_name),
+      ["mid", "high", "low"],
+      "recency 按 approved_at 降序"
+    );
+  } finally {
+    __setTestServiceClient(null);
+  }
+});
+
+test("strategies catalog: 限流 → 429", async () => {
+  clearEnv();
+  const ip = uniqIp();
+  for (let i = 0; i < 61; i++) {
+    const res = makeRes();
+    await catalogHandler({ method: "GET", headers: { "cf-connecting-ip": ip }, query: {} }, res);
+    if (res.statusCode === 429) break;
+  }
+  const res = makeRes();
+  await catalogHandler({ method: "GET", headers: { "cf-connecting-ip": ip }, query: {} }, res);
+  assert.equal(res.statusCode, 429);
+});
+
+// ── detail: pages/api/strategies/[id].js ──
+test("strategies detail: 非 GET → 405", async () => {
+  clearEnv();
+  const res = makeRes();
+  await detailHandler({ method: "DELETE", headers: {}, query: {} }, res);
+  assert.equal(res.statusCode, 405);
+});
+
+test("strategies detail: 无 supabase → 404 + dev:true", async () => {
+  clearEnv();
+  const res = makeRes();
+  await detailHandler({ method: "GET", headers: { "cf-connecting-ip": uniqIp() }, query: { id: "7" } }, res);
+  assert.equal(res.statusCode, 404);
+  assert.equal(res.body.error, "not_found");
+  assert.equal(res.body.dev, true);
+});
+
+test("strategies detail: 非法 id → 400", async () => {
+  clearEnv();
+  const res = makeRes();
+  await detailHandler({ method: "GET", headers: { "cf-connecting-ip": uniqIp() }, query: { id: "abc" } }, res);
+  assert.equal(res.statusCode, 400);
+  assert.equal(res.body.error, "invalid_id");
+});
+
+test("strategies detail: 有 client + approved → 200 + PII-free", async () => {
+  const { __setTestServiceClient } = await import("../lib/supabase.js");
+  clearEnv();
+  const row = {
+    id: 7,
+    strategy_name: "双均线趋势",
+    category: "趋势",
+    risk_level: "medium",
+    status: "approved",
+    author_handle: "traderX",
+    creator_email: "secret@creator.com",
+    description: "不该出现",
+    assumptions: ["x"],
+    backtest: { sharpe: 1.8, maxDD: 12, winRate: 62, trades: 45 },
+    sales_count: 10,
+    price_cents: 1900,
+  };
+  __setTestServiceClient(makeFakeClient({ detailRow: row }));
+  try {
+    const res = makeRes();
+    await detailHandler(
+      { method: "GET", headers: { "cf-connecting-ip": uniqIp() }, query: { id: "7" } },
+      res
+    );
+    assert.equal(res.statusCode, 200);
+    assert.equal(res.body.ok, true);
+    const s = res.body.strategy;
+    assert.equal(s.strategy_name, "双均线趋势");
+    assert.equal(s.price_cents, 1900);
+    assert.equal(s.creator_email, undefined, "详情绝不回 PII");
+    assert.equal(s.description, undefined);
+  } finally {
+    __setTestServiceClient(null);
+  }
+});
+
+test("strategies detail: client 行 null → 404", async () => {
+  const { __setTestServiceClient } = await import("../lib/supabase.js");
+  clearEnv();
+  __setTestServiceClient(makeFakeClient({ detailRow: null }));
+  try {
+    const res = makeRes();
+    await detailHandler(
+      { method: "GET", headers: { "cf-connecting-ip": uniqIp() }, query: { id: "999" } },
+      res
+    );
+    assert.equal(res.statusCode, 404);
+    assert.equal(res.body.error, "not_found");
+  } finally {
+    __setTestServiceClient(null);
+  }
+});

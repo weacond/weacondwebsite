@@ -1,5 +1,6 @@
 "use client";
 
+import { useState, useEffect } from "react";
 import Navbar from "../components/Navbar";
 import { useLanguage } from "../contexts/LanguageContext";
 import Head from "next/head";
@@ -23,6 +24,14 @@ const DEMO_STRATEGIES = [
 export default function StrategiesPage() {
   const { lang } = useLanguage();
   const L = lang === "en" ? en : zh;
+  // 实时市场：DB 中已 approved 的真实策略（PII-free），优先于演示数据展示
+  const [live, setLive] = useState({ status: "loading", strategies: [] });
+  useEffect(() => {
+    fetch("/api/strategies?sort=sales")
+      .then((r) => (r.ok ? r.json() : { strategies: [] }))
+      .then((d) => setLive({ status: "ok", strategies: Array.isArray(d.strategies) ? d.strategies : [] }))
+      .catch(() => setLive({ status: "ok", strategies: [] }));
+  }, []);
   return (
     <div className="min-h-screen bg-slate-50 font-sans text-slate-900">
       <Head><title>{L.title}</title></Head>
@@ -32,6 +41,45 @@ export default function StrategiesPage() {
           <h1 className="text-3xl font-bold mb-2">{L.title}</h1>
           <p className="text-slate-500 mb-8">{L.subtitle}</p>
 
+          {/* 实时市场：DB 已 approved 的真实策略，优先展示 */}
+          <div className="mb-10">
+            <h2 className="text-lg font-semibold mb-4">{L.liveTitle}</h2>
+            {live.status === "loading" ? (
+              <p className="text-sm text-slate-400">{L.loading}…</p>
+            ) : live.strategies.length === 0 ? (
+              <p className="text-sm text-slate-400">{L.liveEmpty}</p>
+            ) : (
+              <div className="grid md:grid-cols-2 gap-6">
+                {live.strategies.map((s) => (
+                  <Link key={s.id} href={`/strategies/${s.id}`} className="block bg-white rounded-xl p-6 shadow-sm border border-slate-100 hover:border-indigo-200 transition-colors">
+                    <div className="flex items-start justify-between mb-2">
+                      <h3 className="font-semibold text-lg">{s.strategy_name}</h3>
+                      {s.category && <span className="text-xs bg-indigo-50 text-indigo-600 px-2 py-0.5 rounded-full">{s.category}</span>}
+                    </div>
+                    <div className="flex items-center justify-between mb-3 text-xs text-slate-400">
+                      <span>@{s.author || "—"}</span>
+                      <span>{s.risk_level} · {s.sales_count || 0} {L.sold}</span>
+                    </div>
+                    {s.backtest ? (
+                      <div className="grid grid-cols-4 gap-2 text-center mb-3">
+                        <div><div className="text-xs text-slate-400">{L.sharpe}</div><div className="font-bold text-sm">{s.backtest.sharpe ?? "—"}</div></div>
+                        <div><div className="text-xs text-slate-400">{L.maxDD}</div><div className="font-bold text-sm text-red-500">{s.backtest.maxDD ?? "—"}%</div></div>
+                        <div><div className="text-xs text-slate-400">{L.winRate}</div><div className="font-bold text-sm">{s.backtest.winRate ?? "—"}%</div></div>
+                        <div><div className="text-xs text-slate-400">{L.trades}</div><div className="font-bold text-sm">{s.backtest.trades ?? "—"}</div></div>
+                      </div>
+                    ) : null}
+                    <div className="flex items-center justify-between">
+                      <span className="font-bold text-indigo-600">{!s.price_cents ? L.free : `$${(s.price_cents / 100).toFixed(2)}`}</span>
+                      <span className="text-sm text-indigo-600 hover:underline">{L.view} →</span>
+                    </div>
+                  </Link>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* 演示策略（示例，非真实数据） */}
+          <h2 className="text-lg font-semibold mb-4">{L.demoTitle}</h2>
           <div className="grid md:grid-cols-2 gap-6">
             {DEMO_STRATEGIES.map((s) => (
               <div key={s.id} className="bg-white rounded-xl p-6 shadow-sm border border-slate-100 hover:border-indigo-200 transition-colors">
@@ -109,6 +157,13 @@ const zh = {
   title: "策略市场",
   subtitle: "发现、评估、分享量化策略。创作者分润，用户零代码使用",
   verified: "已验证",
+  liveTitle: "实时市场",
+  liveEmpty: "暂无已上架策略。成为首批贡献者，投稿你的策略。",
+  demoTitle: "演示策略",
+  loading: "加载中",
+  sold: "人购买",
+  view: "查看",
+  free: "免费",
   sharpe: "夏普", maxDD: "回撤", winRate: "胜率", trades: "交易",
   backtest: "回测",
   builtInTitle: "平台内置策略",
@@ -125,6 +180,13 @@ const en = {
   title: "Strategy Marketplace",
   subtitle: "Discover, evaluate, and share quant strategies. Creator revenue share, zero-code for users",
   verified: "Verified",
+  liveTitle: "Live Marketplace",
+  liveEmpty: "No strategies live yet. Be the first contributor — submit yours.",
+  demoTitle: "Demo Strategies",
+  loading: "Loading",
+  sold: "sold",
+  view: "View",
+  free: "Free",
   sharpe: "Sharpe", maxDD: "Max DD", winRate: "Win", trades: "Trades",
   backtest: "Backtest",
   builtInTitle: "Built-in Strategies",
