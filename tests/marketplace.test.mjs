@@ -11,6 +11,11 @@ import {
   buildStrategySubmission,
   listMySubmissions,
   listApprovedStrategies,
+  isStrategyOwned,
+  countStrategiesOwned,
+  recordStrategySale,
+  formatCents,
+  OWNED_SALE_TYPES,
   SUBMISSION_NAME_MAX,
   SUBMISSION_DESC_MAX,
   REVIEW_STATES,
@@ -346,6 +351,75 @@ t("listApprovedStrategies：limit 生效（默认 20，上限 100）", () => {
   assert.equal(listApprovedStrategies(rows).count, 20, "默认 20");
   assert.equal(listApprovedStrategies(rows, { limit: 5 }).count, 5, "显式 5");
   assert.equal(listApprovedStrategies(rows, { limit: 500 }).count, 25, "超上限取全部（此处 25）");
+});
+
+// ── 所有权 / 购买（§8 权益；复用 strategy_sales，PII 安全）──
+const SALES = [
+  { email: "a@x.com", strategy_id: "s1", amount_cents: 1999, sale_type: "one_time", stripe_payment_id: "pay_1" },
+  { email: "a@x.com", strategy_id: "s2", amount_cents: 499, sale_type: "subscription" },
+  { email: "a@x.com", strategy_id: "s1", amount_cents: -1999, sale_type: "refund" }, // 退款冲销 s1
+  { email: "b@x.com", strategy_id: "s1", amount_cents: 1999, sale_type: "one_time" },
+  { email: "a@x.com", strategy_id: "s3", amount_cents: 0, sale_type: "one_time" }, // 免费认领
+];
+
+t("isStrategyOwned：非退款匹配即拥有；退款冲销则不再拥有", () => {
+  assert.equal(isStrategyOwned("a@x.com", "s2", SALES), true, "s2 有 one_time 行 → 拥有");
+  assert.equal(isStrategyOwned("a@x.com", "s3", SALES), true, "免费认领也算拥有");
+  assert.equal(isStrategyOwned("a@x.com", "s1", SALES), false, "s1 被退款冲销 → 不再拥有");
+  assert.equal(isStrategyOwned("a@x.com", "s9", SALES), false, "无行 → 不拥有");
+});
+
+t("isStrategyOwned：邮件大小写不敏感；缺 email/id → false", () => {
+  assert.equal(isStrategyOwned("A@X.COM", "s2", SALES), true, "大小写不敏感");
+  assert.equal(isStrategyOwned("", "s2", SALES), false, "空 email → false");
+  assert.equal(isStrategyOwned("a@x.com", null, SALES), false, "空 id → false");
+  assert.equal(isStrategyOwned("a@x.com", "s2"), false, "无 rows → false");
+});
+
+t("countStrategiesOwned：去重计数，排除退款 + 他人", () => {
+  // a 拥有 s2、s3（s1 退款、s9 无）→ 2
+  assert.equal(countStrategiesOwned("a@x.com", SALES), 2, "a: s2+s3=2（s1 退款不计）");
+  assert.equal(countStrategiesOwned("b@x.com", SALES), 1, "b: 仅 s1");
+  assert.equal(countStrategiesOwned("", SALES), 0, "空 email → 0");
+  assert.equal(countStrategiesOwned("a@x.com", null), 0, "无 rows → 0");
+});
+
+t("recordStrategySale：合法行 + 幂等键", () => {
+  const r = recordStrategySale({ strategy_id: "s1", email: "a@x.com", amount_cents: 1999, stripe_payment_id: "pay_1" });
+  assert.equal(r.ok, true);
+  assert.deepEqual(r.row, { strategy_id: "s1", email: "a@x.com", amount_cents: 1999, sale_type: "one_time", stripe_payment_id: "pay_1" });
+  assert.equal(r.idempotencyKey, "pay_1");
+  assert.equal(recordStrategySale({ strategy_id: "s1", email: "a@x.com" }).idempotencyKey, null, "无 stripe id → 幂等键 null");
+});
+
+t("recordStrategySale：校验失败路径", () => {
+  assert.equal(recordStrategySale({ email: "a@x.com" }).error, "missing_strategy_id");
+  assert.equal(recordStrategySale({ strategy_id: "s1" }).error, "missing_email");
+  assert.equal(recordStrategySale({ strategy_id: "s1", email: "a@x.com", sale_type: "bad" }).error, "bad_sale_type");
+  assert.equal(recordStrategySale({ strategy_id: "s1", email: "a@x.com", amount_cents: -5 }).error, "negative_amount", "非退款负额拒绝");
+});
+
+t("recordStrategySale：退款金额统一记负", () => {
+  const r = recordStrategySale({ strategy_id: "s1", email: "a@x.com", sale_type: "refund", amount_cents: 1999 });
+  assert.equal(r.ok, true);
+  assert.equal(r.row.amount_cents, -1999, "退款记负");
+  assert.equal(r.row.sale_type, "refund");
+});
+
+t("formatCents：整数美分 → 美元显示；0/负/非数 → null", () => {
+  assert.equal(formatCents(1999), "$19.99");
+  assert.equal(formatCents(499), "$4.99");
+  assert.equal(formatCents(0), null, "0 → 免费");
+  assert.equal(formatCents(-100), null, "负 → null");
+  assert.equal(formatCents(null), null);
+  assert.equal(formatCents(undefined), null);
+  assert.equal(formatCents("abc"), null, "非数 → null");
+});
+
+t("OWNED_SALE_TYPES：含 one_time/subscription，排除 refund", () => {
+  assert.ok(OWNED_SALE_TYPES.includes("one_time"));
+  assert.ok(OWNED_SALE_TYPES.includes("subscription"));
+  assert.ok(!OWNED_SALE_TYPES.includes("refund"), "refund 非所有权");
 });
 
 console.log(`\n  ${passed} tests passed`);
