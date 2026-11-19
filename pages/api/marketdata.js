@@ -74,8 +74,10 @@ async function handler(req, res) {
       cacheSet(fredKey, payload, FRED_TTL);
       res.status(200).json(payload);
     } catch (err) {
+      // 500 路径一律回通用文案：绝不把上游 fetch 细节（HTTP 401 / 凭证相关 / 内部异常）透给
+      // 客户端；真实错误仅落服务端日志。防信息泄漏（§0s 安全加固）。
       console.error("FRED error:", err);
-      res.status(500).json({ error: err.message || "FRED fetch failed" });
+      res.status(500).json({ error: "Market data unavailable" });
     }
     return;
   }

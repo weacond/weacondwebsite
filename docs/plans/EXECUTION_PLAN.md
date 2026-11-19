@@ -395,6 +395,31 @@
 
 ---
 
+## 0t. 分润闭环收尾 + ProQuant 门控 + 认证错误泛化（已做 · 2026-11-19 续）
+
+**承接 §0s（安全线程饱和）+ §0g（ProQuant 权益原语）+ §0r（分润闭环）——把三条「需产品决策」的线各落地一个**自洽、保守、可逆的**代码里程碑；真正的「锁哪个功能 / 定什么价」仍留待你拍板，但基础设施已就位且有测试守护。**
+
+- **§8 分润闭环最后一条：`checkout.session.completed` → 写 `strategy_sales`（`pages/api/checkout/webhook.js` 的 `recordEvent`）**
+  - 在既有 book 写库逻辑之后，加一段：若 `session.metadata.strategy_id` 存在 → **幂等 upsert** `strategy_sales`（`onConflict: "stripe_payment_id"`，与 `subscriptions` 同款，重放/对账不重复计）。
+  - **provider-agnostic**：仅读 `metadata.strategy_id`，**无 catalog/定价依赖**——定价/上架是产品决策，但 webhook 侧「识别一次策略销售并落库」已就绪。`sale_type` 非法值归一为 `one_time`（对齐表 `check` 约束 one_time/subscription/refund）。
+  - **零破坏**：无 `strategy_id`（普通 book 销售）→ 不写 `strategy_sales`（no-op），book 逻辑完全不变。
+  - 落库后 `feed → buildSettlementRows → strategy_revenue_ledger` 分润链路即可自动聚合（§8 闭环成立）。
+- **ProQuant 门控原语（`lib/ebookStore.js` `isProQuantEntitled(email)` + `/api/subscription-status` 响应加 `proquant` 字段）**
+  - `isProQuantEntitled` 薄封装 `hasActiveSubscription(email, "proquant")`，作为「保护 ProQuant 付费功能」的**单一事实源**（fail-closed：无/无效/出错一律 false，绝不越权）。
+  - `/api/subscription-status` 响应新增 `proquant: boolean`（复用已取回的有效订阅计算，零额外查询），供前端门控。
+  - **决策边界**：原语 + 查询层已就绪；「ProQuant 解锁哪个具体功能/页面」仍是你的一行决定（§0g 缺口），调用 `isProQuantEntitled` 即接上。
+- **认证/行情错误泛化（防枚举 + 防泄漏）+ 测试注入**
+  - `pages/api/auth.js`：signup/login/oauth 失败一律回**通用**文案 `Authentication failed`（+ 服务端日志留真因）——绝不把 Supabase 原文（如「User already registered」）透给客户端，否则暴露「邮箱是否已注册」可被枚举。
+  - `pages/api/marketdata.js`：FRED 路径 500 改回通用文案（不再透 `err.message`，避免泄漏上游 fetch/凭证细节）。
+  - `lib/supabase.js` 新增 `__setTestUserClient`（与 `__setTestServiceClient` 同款，生产恒 null 零改变），使 `/api/auth` 动作分发 400 路径可无网单测。
+- 测试：`subscriptionLifecycle`（+3：strategy_sales 正向/无 strategy_id 不写/sale_type 归一）、`subscriptionStatus`（+4：isProQuantEntitled 四不变量）、`subscriptionStatusApi`（+2：proquant 字段正/反）、`auth`（+3：通用错误，绝不回泄原文）——共 **+12**。
+- 验证：全量 **1720/1720 通过（0 失败）**；`npm run build` EXIT=0。
+- 仍待你拍板（**非代码**）：① ProQuant 解锁的具体功能/页面；② 策略定价/上架/结账（建 `STRATEGY_CATALOG` + Stripe 产品 + 结账时写 `metadata.strategy_id`，§8 的「卖」这一侧）；③ 把 `.env.local` 真值填上（见 §0b）。
+
+> 一句话：§8 分润闭环补上「写 `strategy_sales`」这条 webhook（provider-agnostic、幂等、零破坏）；ProQuant 门控原语 + 订阅状态查询落地（锁哪个功能待你定）；认证/行情错误泛化防枚举防泄漏，并补用户 client 测试注入——三条「产品决策线」各就位一个可逆里程碑。
+
+---
+
 ## 1. 平台验证（你问的「用什么平台」）
 
 | 手册建议 | 当前实际（已落地） | 是否要改 |

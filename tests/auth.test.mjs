@@ -16,6 +16,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 const handler = (await import("../pages/api/auth.js")).default;
+const { __setTestUserClient } = await import("../lib/supabase.js");
 
 function makeRes() {
   const res = {
@@ -54,4 +55,58 @@ test("auth: oauth 未配置 Supabase → 503（优雅降级，provider 白名单
   handler({ method: "POST", body: { action: "oauth", provider: "google" } }, res);
   assert.equal(res.statusCode, 503);
   assert.equal(res.body?.error, "Auth not configured");
+});
+
+// ── §0s 安全加固：认证错误一律回【通用】文案，绝不把 Supabase 原文（如 "User already registered"）
+// 透给客户端——否则会暴露「邮箱是否已注册」，可被枚举。用 __setTestUserClient 注入【泄漏式】client，
+// 验证端点回的是通用文案而非原文。──
+function makeLeakyClient() {
+  return {
+    auth: {
+      async signUp() {
+        return { data: null, error: new Error("User already registered") };
+      },
+      async signInWithPassword() {
+        return { data: null, error: new Error("Invalid login credentials for this email") };
+      },
+      async signOut() {},
+      async signInWithOAuth() {
+        return { data: null, error: new Error("OAuth failed: missing client secret") };
+      },
+    },
+  };
+}
+
+test("auth: signup 失败 → 通用 400（绝不回泄 'already registered'，防邮箱枚举）", async () => {
+  __setTestUserClient(makeLeakyClient());
+  const res = makeRes();
+  await handler({ method: "POST", body: { action: "signup", email: "a@b.com", password: "x" } }, res);
+  __setTestUserClient(null);
+  assert.equal(res.statusCode, 400);
+  assert.equal(res.body.error, "Authentication failed");
+  assert.ok(!/already registered/i.test(String(res.body.error)), "绝不回泄 Supabase 原文");
+});
+
+test("auth: login 失败 → 通用 400（绝不回泄原文）", async () => {
+  __setTestUserClient(makeLeakyClient());
+  const res = makeRes();
+  await handler({ method: "POST", body: { action: "login", email: "a@b.com", password: "wrong" } }, res);
+  __setTestUserClient(null);
+  assert.equal(res.statusCode, 400);
+  assert.equal(res.body.error, "Authentication failed");
+});
+
+test("auth: oauth 失败 → 通用 400（绝不回泄凭证相关原文）", async () => {
+  __setTestUserClient(makeLeakyClient());
+  const res = makeRes();
+  // 需先有 provider 白名单（否则在 signInWithOAuth 前就 400「No OAuth providers configured」）
+  const prevProviders = process.env.NEXT_PUBLIC_OAUTH_PROVIDERS;
+  process.env.NEXT_PUBLIC_OAUTH_PROVIDERS = "google";
+  await handler({ method: "POST", body: { action: "oauth", provider: "google" } }, res);
+  __setTestUserClient(null);
+  if (prevProviders === undefined) delete process.env.NEXT_PUBLIC_OAUTH_PROVIDERS;
+  else process.env.NEXT_PUBLIC_OAUTH_PROVIDERS = prevProviders;
+  assert.equal(res.statusCode, 400);
+  assert.equal(res.body.error, "Authentication failed");
+  assert.ok(!/client secret/i.test(String(res.body.error)), "绝不回泄凭证相关原文");
 });

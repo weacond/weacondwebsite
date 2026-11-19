@@ -34,6 +34,13 @@ function pickMetadata(rest) {
   return Object.keys(picked).length ? picked : undefined;
 }
 
+// 认证错误一律回【通用】文案：绝不把 Supabase 原文（如 "User already registered"）透给客户端——
+// 它会暴露「该邮箱是否已注册 / 登录是否成功」，可被用于用户枚举；真实错误仅落服务端日志供排障。
+function authError(res, action, error) {
+  console.error(`Auth ${action} error:`, error && error.message);
+  return res.status(400).json({ error: "Authentication failed" });
+}
+
 async function handler(req, res) {
   if (req.method !== "POST") {
     return res.status(405).json({ error: "Method Not Allowed" });
@@ -58,7 +65,7 @@ async function handler(req, res) {
           password,
           options: { data: pickMetadata(rest) }, // 仅白名单字段进 user_metadata
         });
-        if (error) return res.status(400).json({ error: error.message });
+        if (error) return authError(res, "signup", error);
         res.status(200).json({ user: data.user, session: data.session });
         break;
       }
@@ -68,7 +75,7 @@ async function handler(req, res) {
           email,
           password,
         });
-        if (error) return res.status(400).json({ error: error.message });
+        if (error) return authError(res, "login", error);
         res.status(200).json({ user: data.user, session: data.session });
         break;
       }
@@ -99,7 +106,7 @@ async function handler(req, res) {
           provider,
           options: { redirectTo },
         });
-        if (error) return res.status(400).json({ error: error.message });
+        if (error) return authError(res, "oauth", error);
         res.status(200).json({ provider, redirectTo, url: data.url });
         break;
       }
