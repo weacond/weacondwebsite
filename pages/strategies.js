@@ -86,6 +86,11 @@ export default function StrategiesPage() {
             <Link href="/login" className="inline-block bg-indigo-600 text-white px-6 py-2.5 rounded-lg font-semibold hover:bg-indigo-500 transition-colors">
               {L.becomeCreator}
             </Link>
+            <div className="mt-3">
+              <Link href="/submit" className="text-sm text-indigo-600 hover:underline">
+                {L.submitNow} →
+              </Link>
+            </div>
           </div>
 
           {/* 创作者分润透明（手册 §8：护城河可见化，让潜在创作者看清收入结构） */}
@@ -113,6 +118,7 @@ const zh = {
   creatorTitle: "成为策略创作者",
   creatorDesc: "上传你的策略代码，通过订阅分润赚取收入。平台审核 + 回测验证 + 风险披露。",
   becomeCreator: "开始创建",
+  submitNow: "已登录？直接投稿",
   disclaimer: "策略表现基于历史回测，不代表未来收益。使用策略前请充分理解风险。",
 };
 const en = {
@@ -128,5 +134,6 @@ const en = {
   creatorTitle: "Become a Strategy Creator",
   creatorDesc: "Upload your strategy code and earn revenue through subscription sharing. Platform review + backtest verification + risk disclosure.",
   becomeCreator: "Start Creating",
+  submitNow: "Already signed in? Submit now",
   disclaimer: "Strategy performance is based on historical backtests and does not guarantee future results. Understand risks before use.",
 };

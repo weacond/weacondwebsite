@@ -40,6 +40,7 @@
 | `EMAIL_SEND_URL` / `EMAIL_SEND_TOKEN` | 可选 | 通用邮件 relay（provider 无关：Resend/Brevo/SES 皆可）；驱动 **7 日 onboarding 序列 + 欢迎 + 留存/NPS 邮件**。不配则 `/api/send-digest` 返回渲染好的预览（`sent:false`），前端照常运行 |
 | `NPS_SINK_URL` | 可选 | NPS 反馈转发端点（队列/DB/邮件回访）；不配则 `/api/nps` 仅记 Cloudflare Logs |
 | `NPS_RATE_LIMIT_PER_MIN` | — | `/api/nps` 按 IP 限流（默认 10/min，挡刷分） |
+| `MARKETPLACE_RATE_LIMIT_PER_MIN` | — | `/api/marketplace` 按 IP 限流（默认 5/min，投稿比 NPS 重，挡刷提交/DoS）；落库需 `SUPABASE_SERVICE_ROLE_KEY` + 已执行 `supabase/marketplace.sql`，未配则仍 202 受理但不落库（`dev:true`） |
 
 > 注：`weacond_email_consent`（localStorage 标志）控制「任务完成→发 onboarding 邮件」是否触发——须用户在前端同意后才发（尊重同意）；未设则静默不发。这是客户端标志，非 env。
 

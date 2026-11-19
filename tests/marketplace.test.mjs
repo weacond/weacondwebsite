@@ -8,6 +8,9 @@ import {
   settlementDueAt,
   plagiarismFlag,
   isEligibleForListing,
+  buildStrategySubmission,
+  SUBMISSION_NAME_MAX,
+  SUBMISSION_DESC_MAX,
   REVIEW_STATES,
   CREATOR_TIERS,
   PLAGIARISM_THRESHOLD,
@@ -103,6 +106,90 @@ t("isEligibleForListing：须带风险等级 + 假设清单 + 回测样本", () 
   // 风险等级非法 → 不可上架
   assert.equal(isEligibleForListing({ riskLevel: "x", assumptions: ["a"], trades: 5 }).eligible, false);
   assert.equal(RISK_LEVELS.length, 4);
+});
+
+// ── 投稿构建 buildStrategySubmission（POST /api/marketplace 用）──
+function validBody() {
+  return {
+    name: "双均线趋势跟踪",
+    category: "趋势",
+    riskLevel: "medium",
+    assumptions: ["佣金 $1/手", "滑点 0.1%"],
+    backtest: { sharpe: 1.8, maxDD: 12, winRate: 62, trades: 45 },
+  };
+}
+
+t("buildStrategySubmission：合法 → ok + 记录列完整 + status=submitted", () => {
+  const r = buildStrategySubmission(validBody());
+  assert.equal(r.ok, true);
+  assert.equal(r.status, "submitted");
+  assert.equal(r.record.strategy_name, "双均线趋势跟踪");
+  assert.equal(r.record.category, "趋势");
+  assert.equal(r.record.risk_level, "medium");
+  assert.deepEqual(r.record.assumptions, ["佣金 $1/手", "滑点 0.1%"]);
+  assert.equal(r.record.backtest.trades, 45);
+  assert.equal(r.record.similarity_score, null, "未提供相似度 → null");
+  // 记录绝不夹带 creator_email（归属由端点 resolveEmail 并入）
+  assert.equal(r.record.creator_email, undefined);
+});
+
+t("buildStrategySubmission：高相似度 → status=pending（进人审）", () => {
+  const r = buildStrategySubmission({ ...validBody(), similarity: PLAGIARISM_THRESHOLD });
+  assert.equal(r.ok, true);
+  assert.equal(r.status, "pending");
+  assert.equal(r.plagiarism.level, "high");
+});
+
+t("buildStrategySubmission：低/中相似度 → status=submitted", () => {
+  assert.equal(buildStrategySubmission({ ...validBody(), similarity: 0.7 }).status, "submitted");
+  assert.equal(buildStrategySubmission({ ...validBody(), similarity: 0.1 }).status, "submitted");
+});
+
+t("buildStrategySubmission：各缺字段 → 对应 422 机器码", () => {
+  assert.equal(buildStrategySubmission({ ...validBody(), name: "  " }).error, "missing_name");
+  assert.equal(buildStrategySubmission({ ...validBody(), name: "x".repeat(SUBMISSION_NAME_MAX + 1) }).error, "name_too_long");
+  assert.equal(buildStrategySubmission({ ...validBody(), category: "" }).error, "missing_category");
+  assert.equal(buildStrategySubmission({ ...validBody(), riskLevel: "x" }).error, "invalid_riskLevel");
+  assert.equal(buildStrategySubmission({ ...validBody(), assumptions: [] }).error, "missing_assumptions");
+  assert.equal(buildStrategySubmission({ ...validBody(), backtest: { trades: 0 } }).error, "missing_backtest_sample");
+  // 全空
+  assert.equal(buildStrategySubmission({}).error, "missing_name");
+});
+
+t("buildStrategySubmission：assumptions 归一（过滤空白/非字符串）", () => {
+  const r = buildStrategySubmission({ ...validBody(), assumptions: ["a", "  ", 5, "", "b"] });
+  assert.deepEqual(r.record.assumptions, ["a", "b"]);
+});
+
+t("buildStrategySubmission：回测样本数回退 top-level trades", () => {
+  const b = validBody();
+  delete b.backtest;
+  b.trades = 30;
+  assert.equal(buildStrategySubmission(b).ok, true);
+});
+
+t("buildStrategySubmission：描述截断到 SUBMISSION_DESC_MAX", () => {
+  const r = buildStrategySubmission({ ...validBody(), description: "x".repeat(SUBMISSION_DESC_MAX + 500) });
+  assert.equal(r.record.description.length, SUBMISSION_DESC_MAX);
+});
+
+t("buildStrategySubmission：兼容 snake_case 字段", () => {
+  const r = buildStrategySubmission({
+    strategy_name: "Mean Rev",
+    strategy_category: "均值回归",
+    risk_level: "low",
+    assumptions: ["slippage 0.1%"],
+    trades: 20,
+  });
+  assert.equal(r.ok, true);
+  assert.equal(r.record.strategy_name, "Mean Rev");
+  assert.equal(r.record.risk_level, "low");
+});
+
+t("buildStrategySubmission：非对象输入安全返回 missing_name（不抛）", () => {
+  assert.equal(buildStrategySubmission(null).error, "missing_name");
+  assert.equal(buildStrategySubmission(undefined).error, "missing_name");
+  assert.equal(buildStrategySubmission(42).error, "missing_name");
 });
 
 console.log(`\n  ${passed} tests passed`);

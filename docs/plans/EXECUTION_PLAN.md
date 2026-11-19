@@ -273,6 +273,27 @@
 
 ---
 
+## 0n. 2026-11-18 更新（已落地：创作者投稿层——§8 从「可存/可见」推进到「可投」）
+
+**承接 §0m，把 §8 创作者生态从「能存（schema）+ 可见（分润面板）」推进到「能投（投稿表单 + 审核入口 + 落库链路）」。**
+
+- **① 投稿构建纯逻辑 `lib/marketplace.js` `buildStrategySubmission`**
+  - 反「裸策略」准入闸门：名称 / 分类 / 风险等级 / 假设清单 / 回测样本 缺一即拒（422 机器码，告知缺口）；高相似度（≥0.85）自动 `status=pending` 进人审；记录列与 `supabase/marketplace.sql` 一一对应。
+  - 归属与安全分离：本层绝不碰 cookie/token，`creator_email` 由端点经 `resolveEmail` 并入；兼容 camelCase / snake_case；非对象输入安全返回（不抛）。
+- **② 投稿端点 `pages/api/marketplace.js`**
+  - 沿用 NPS 模式：405 / 限流（默认 5/min，比 NPS 重）/ 401 无归属 / 422 缺字段 / 202 落库（`strategy_submissions`，`upsert` 按 `creator_email+strategy_name` 幂等重提覆盖）。
+  - 响应脱敏：仅回 `status + plagiarism + persisted + dev`，绝不回传 email / 策略正文；PII-free 结构化日志（仅 `status + similarity_level`）。
+  - 优雅降级：未配 `SUPABASE_SERVICE_ROLE_KEY` 时仍 202 受理但不落库（`dev:true`），无账号也能联调投稿流程。
+- **③ 投稿表单 `pages/submit.js`（+ `/strategies` 入口）**
+  - 双语表单（名称/分类/风险/假设/回测摘要/描述）→ POST `/api/marketplace`（`credentials: include` 带 token 归属）；处理 202/401/422/429 + 机器码→人类文案；SSR 安全。`/strategies` 创作者入口加「已登录？直接投稿」二级链接。
+- **④ 数据层 + 文档**：`supabase/marketplace.sql`（§0m 建：3 表 + 4 个 `SECURITY DEFINER` 函数，分润与 `lib/marketplace.js` 守恒）；`.env.example` + `DEPLOY.md` 补 `MARKETPLACE_RATE_LIMIT_PER_MIN`。
+- 验证：全量 **1659/1659** 测试通过；`npm run build` EXIT=0（`/submit` 4.23kB、`/strategies` 编译）。
+- 仍待你做的（**非代码**）：建 Supabase 项目并执行 `supabase/marketplace.sql`、配 `SUPABASE_SERVICE_ROLE_KEY`（让投稿真正落库）；审核后台 + 分润结算调度（P4）。
+
+> 一句话：§8 创作者生态现在「能投」——表单 → 端点（脱敏 + 限流 + 归属）→ 落库链路就绪；接 Supabase 即真落库，剩下的等你接账号 + 建审核后台。
+
+---
+
 ## 1. 平台验证（你问的「用什么平台」）
 
 | 手册建议 | 当前实际（已落地） | 是否要改 |
@@ -305,7 +326,7 @@
 | 定价五档 | Stripe | `pages/pricing.js`、`lib/stripe.js`、`components/PlanCta.js`、`pages/api/subscribe.js` | ✅ 已落地 | P3：`pricing.js` 的 CTA 已接 Stripe 订阅（月/年切换，见 §0d） |
 | 任务系统（3 天体验） | Supabase + 邮件 | `pages/dashboard.js`（`TASKS` 硬编码） | ⚠️ 模拟 | P3：进度写 Supabase，完成即发邮件 |
 | 投资书房（双语电子书） | R2 + Stripe | `pages/ebooks.js`、`pages/ebooks/[slug].js`、`lib/ebookStore.js`、`lib/r2.js` | ✅ 已落地(本次修双语PDF+安全bug+25本index.json) | ✅ 完成 |
-| 策略市场 / 创作者分成 | Supabase + 审核 | `pages/strategies.js` | 🚧 仅页面 | P4：上架表 + 审核 + 分润结算 |
+| 策略市场 / 创作者分成 | Supabase + 审核 | `pages/strategies.js`、`pages/submit.js`、`pages/api/marketplace.js`、`lib/marketplace.js`、`supabase/marketplace.sql` | 🚧 可投(表单+端点+schema，待落库) | P4：审核后台 + 分润结算调度（接 `SUPABASE_SERVICE_ROLE_KEY` 即真落库） |
 | 模拟交易 / 复制交易 | 券商 API | `pages/paper.js` | 🚧 仅页面 | P4（需券商牌照，见 §4） |
 | 邮件 / Web Push 通知 | Supabase + Web Push | `public/sw.js`、`_app.js` 注册 | ⚠️ 已注册未发 | P3：接 Resend/Brevo 发 7 天序列 |
 | 法律页（免责/条款/隐私） | 静态页 | `pages/terms.js`、`pages/privacy.js`、`components/Footer.js`(本次新增,已全站铺开) | ✅ 已落地 | ✅ 本次补上全站免责声明 |
