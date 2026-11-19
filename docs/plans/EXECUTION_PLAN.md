@@ -312,6 +312,30 @@
 
 ---
 
+## 0p. 2026-11-18 更新（已落地：审核后台 `/admin/review`——§8 状态流转的人工闸门）
+
+**承接 §0o，把 §8 从「投完能查（创作者侧）」补上「能审（审核员侧）」：白名单审核员在 `/admin/review` 列投稿 + 流转状态（通过/驳回/下架），平台保留仲裁权。**
+
+- **① 鉴权纯逻辑 `lib/adminAuth.js`（fail-closed）**
+  - `parseAdminEmails(raw)` + `isReviewer(email, raw)`：`ADMIN_EMAILS` 白名单（逗号/空白分隔、大小写/空白不敏感）；**空名单/缺失/非字符串一律 false（绝不默认开放）**——安全默认收口。
+- **② 读侧 `lib/marketplace.js` `listSubmissionsForReview` + `allowedTransitions`**
+  - `listSubmissionsForReview`：admin 特权视图（含 `creator_email` + 审核上下文 `backtest/assumptions/description`），可按 `status` 过滤、倒序、截断（上限 500）；与创作者侧 `listMySubmissions`（脱敏）区分。
+  - `allowedTransitions(from)`：复用 `REVIEW_TRANSITIONS` 给某状态的可点动作（submitted→pending/rejected；pending→approved/rejected/offlined；approved→offlined；rejected/offlined→submitted），UI 据此渲染，杜绝非法转移。
+- **③ 端点 `pages/api/admin/review.js`（GET + POST）**
+  - 守护顺序：非 GET/POST→405；超 IP 限流→429（`ADMIN_REVIEW_RATE_LIMIT_PER_MIN` 默认 20/min）；**非白名单→401（fail-closed，生产绝不信任 query.email）**；GET 列投稿（可 `?status=` 过滤）；POST `{id,to,note}` 经 `transitionReview` 校验后写 `status/review_note/reviewer_email/reviewed_at`（`service_role` 绕 RLS）；非法转移→422（不写）、投稿不存在→404、缺字段→422；无 Supabase→GET 空列表 / POST `applied:false`（`dev:true`，绝不 500）。
+  - 路径坑：`pages/api/admin/` 比 `pages/api/` 深一层，导入须上 3 级 `../../../lib/*`（已修正）。
+- **④ 视图 `pages/admin/review.js`**
+  - 客户端、SSR 安全、双语（`useLanguage`，对齐 `pages/submit.js`）：按 `allowedTransitions` 渲染动作按钮 + 相似度⚠/审核备注/假设/描述上下文；401 显示「非审核员」、空态/错误态友好；动作后即时重拉。
+- **⑤ 测试 + 文档**
+  - `tests/adminReview.test.mjs`（15 条）：adminAuth（命中/非白名单/空名单 fail-closed/非字符串）、listSubmissionsForReview（特权字段/倒序/状态过滤/截断/非数组）、allowedTransitions（与转移表一致）、API（405 / 401×2 / GET 空+有client+状态过滤 / POST 缺字段/非法/不存在/合法写库/无库降级）。
+  - `.env.example` + `DEPLOY.md` 补 `ADMIN_EMAILS`（fail-closed 白名单）+ `ADMIN_REVIEW_RATE_LIMIT_PER_MIN`。
+- 验证：全量 **1677/1677** 测试通过；`npm run build` EXIT=0（`/admin/review` + `/api/admin/review` 编译）。
+- 仍待你做的（**非代码**）：配 `ADMIN_EMAILS`（你的邮箱）+ `SUPABASE_SERVICE_ROLE_KEY` + 执行 `supabase/marketplace.sql`，即 `/admin/review` 可真正流转投稿状态。
+
+> 一句话：§8 现在「能审」——白名单审核员在 `/admin/review` 列投稿 + 一键流转状态，鉴权 fail-closed + 转移经状态机校验 + 写库带审计（reviewer/时间/备注）。
+
+---
+
 ## 1. 平台验证（你问的「用什么平台」）
 
 | 手册建议 | 当前实际（已落地） | 是否要改 |
