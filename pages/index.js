@@ -9,21 +9,22 @@ import FirstRunWelcome from "../components/FirstRunWelcome";
 export const metadata = {
   title: "Weacond — 让投资变得轻松、便捷、稳健",
   description:
-    "Weacond 专注理性投资教育与 AI 智能系统，三引擎信号（基本面+技术面+波动面），帮助个人投资者建立稳定、系统化的财富思维。",
+    "Weacond 是隐私优先、中英双语的量化投资平台：本地 AI 陪你走完「学→练→用」——量化教育 × 金融工具 × 策略市场，数据全程不出设备。教育性参考，非投资建议。",
   keywords: [
     "Weacond", "投资教育", "理性投资", "金融AI", "期权",
     "卖Put", "公允价值", "技术信号", "回测",
     "financial education", "options trading", "AI investing",
+    "privacy first", "bilingual quant", "strategy marketplace",
   ],
   openGraph: {
     title: "Weacond — 让投资变得轻松、便捷、稳健",
-    description: "AI + 量化 + 教育，三位一体的金融决策平台",
+    description: "隐私优先、双语的量化投资平台：从学到用，本地 AI 全程不出设备。",
     type: "website", locale: "zh_CN", siteName: "Weacond",
   },
   twitter: {
     card: "summary_large_image",
     title: "Weacond — 让投资变得轻松、便捷、稳健",
-    description: "AI + 量化 + 教育，三位一体的金融决策平台",
+    description: "隐私优先、双语的量化投资平台：从学到用，本地 AI 全程不出设备。",
   },
   robots: { index: true, follow: true },
 };
@@ -47,6 +48,10 @@ const HOME_FAQ = [
   {
     q: "免费版包含哪些功能？",
     a: `免费层含每日信号示例、公允价值与 ${TOOL_COUNT} 个金融计算工具；进阶功能见定价页。`,
+  },
+  {
+    q: "为什么 Weacond 与众不同？",
+    a: "单点功能（信号、回测、计算器）人人能做；Weacond 的差异在「同时成立」：隐私优先的本地 AI、中英双语，以及「学→练→用」的闭环（教育 × 工具 × 策略市场）。",
   },
 ];
 
@@ -120,6 +125,21 @@ export default function Home() {
             <div key={i} className="flex flex-col">
               <div className="text-3xl font-bold text-indigo-600">{s.v}</div>
               <div className="text-sm text-slate-500 mt-1">{s.l}</div>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* 为什么不同：差异化护城河（隐私 × 双语 × 从学到用）——单点功能是红海，「同时成立」才是护城河 */}
+      <section className="max-w-5xl mx-auto px-4 py-20">
+        <h2 className="text-3xl font-bold text-center mb-3 text-slate-900">{L.diffTitle}</h2>
+        <p className="text-center text-slate-500 mb-12 max-w-2xl mx-auto">{L.diffSubtitle}</p>
+        <div className="grid md:grid-cols-3 gap-6">
+          {L.diffPillars.map((p, i) => (
+            <div key={i} className="bg-white rounded-xl p-6 shadow-sm border border-slate-100 hover:shadow-md transition-shadow text-center">
+              <div className="text-3xl mb-3">{p.icon}</div>
+              <h3 className="font-semibold text-slate-900 mb-2">{p.title}</h3>
+              <p className="text-sm text-slate-600 leading-relaxed">{p.desc}</p>
             </div>
           ))}
         </div>
@@ -254,7 +274,7 @@ export default function Home() {
 const zh = {
   heroBadge: "AI 驱动的金融决策平台",
   heroTitle: "让投资变得轻松、便捷、稳健",
-  heroSubtitle: "本地隐私 AI 副驾驶 · 三引擎信号（基本面+技术面+波动面）· 宏观情绪 · 本地AI · 多策略对比 · 模拟交易 · 任务引导",
+  heroSubtitle: "隐私优先，本地 AI 全程不出设备。中英双语陪你走完「学→练→用」：量化教育 × 金融工具 × 策略市场。",
   ctaPricing: "查看方案", ctaSignals: "今日信号", ctaBacktest: "策略回测", ctaAI: "AI助手",
   ctaCopilot: "本地隐私 AI 副驾驶 →", copilotHighlightTitle: "本地隐私 AI 副驾驶 · 持仓诊断 · 反幻觉", copilotHighlightDesc: "你的持仓永不离开设备：确定性风险诊断 + 本地大模型解释，只讲算好的事实、绝不编造数字。",
   trustTools: "金融工具", trustEngines: "引擎信号", trustLocal: "本地 AI · 数据不出设备",
@@ -262,6 +282,13 @@ const zh = {
   ctaBandTitle: "准备好开始理性投资了吗？",
   ctaBandSubtitle: "免费体验三引擎信号与全部金融计算工具，本地 AI 全程守护隐私。",
   aiTags: ["🔒 数据不出本地", "⚡ 零推理成本", "📱 浏览器/桌面运行", "🧠 Qwen 7B/14B"],
+  diffTitle: "为什么是 Weacond？",
+  diffSubtitle: "单点功能人人能做，难的是这三点同时成立——这正是我们的护城河。",
+  diffPillars: [
+    { icon: "🔒", title: "隐私优先", desc: "本地 AI（WebGPU+Qwen）在你的设备运行，持仓与数据全程不出设备。" },
+    { icon: "🌐", title: "中英双语", desc: "同一套工具、信号与教育无缝切换语言，服务华人 + 全球英语投资者。" },
+    { icon: "🚀", title: "从学到用", desc: "教育 × 工具 × 策略市场：学懂 → 练会（模拟/回测）→ 用上（策略市场），闭环飞轮。" },
+  ],
   engine1: { title: "基础面", desc: "公允价值模型，识别被低估资产" },
   engine2: { title: "技术面", desc: "突破位/支撑位/趋势评分" },
   engine3: { title: "波动面", desc: "IV Rank / Theta / 黑天鹅对冲" },
@@ -387,7 +414,7 @@ const zh = {
 const en = {
   heroBadge: "AI-Powered Financial Decision Platform",
   heroTitle: "Make Investing Simple, Smart, Stable",
-  heroSubtitle: "Local Privacy AI Co-pilot · 3-Engine Signals · Macro Sentiment · Local AI · Strategy Compare · Paper Trading · Task-Guided",
+  heroSubtitle: "Privacy-first: local AI, data never leaves your device. Bilingual, take you from learn to deploy — quant education, financial tools, and a strategy marketplace.",
   ctaPricing: "View Plans", ctaSignals: "Today's Signals", ctaBacktest: "Backtest", ctaAI: "AI Assistant",
   ctaCopilot: "Local Privacy AI Co-pilot →", copilotHighlightTitle: "Local Privacy AI Co-pilot · Portfolio Diagnosis · Anti-hallucination", copilotHighlightDesc: "Your holdings never leave your device: deterministic risk diagnosis + a local LLM that only explains computed facts and never fabricates numbers.",
   trustTools: "Financial Tools", trustEngines: "Engine Signals", trustLocal: "Local AI · data on device",
@@ -395,6 +422,13 @@ const en = {
   ctaBandTitle: "Ready to invest rationally?",
   ctaBandSubtitle: "Start free with three-engine signals and every calculator. Local AI keeps your data private.",
   aiTags: ["🔒 Data on device", "⚡ Zero cost", "📱 Browser/desktop", "🧠 Qwen 7B/14B"],
+  diffTitle: "Why Weacond?",
+  diffSubtitle: "Any single feature is easy to copy. Hard is having all three at once — that's our moat.",
+  diffPillars: [
+    { icon: "🔒", title: "Privacy-first", desc: "Local AI (WebGPU+Qwen) runs on your device; holdings and data never leave it." },
+    { icon: "🌐", title: "Bilingual", desc: "One set of tools, signals, and education, switching seamlessly between Chinese and English." },
+    { icon: "🚀", title: "Learn → Deploy", desc: "Education × tools × strategy marketplace: understand → practice (paper/backtest) → deploy. A closed loop." },
+  ],
   engine1: { title: "Fundamental", desc: "Fair value model" },
   engine2: { title: "Technical", desc: "Breakout/support scoring" },
   engine3: { title: "Volatility", desc: "IV Rank / Theta / Black Swan" },
