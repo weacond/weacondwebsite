@@ -294,6 +294,24 @@
 
 ---
 
+## 0o. 2026-11-18 更新（已落地：投稿闭环「能查」——§8 从「能投」补上读侧）
+
+**承接 §0n，把 §8 从「能投（表单 + 端点 + 落库）」补上读侧：创作者在 `/submit` 投完即能查自己每条投稿的审核状态，形成闭环。**
+
+- **① 读侧纯逻辑 `lib/marketplace.js` `listMySubmissions`**
+  - 把 DB 行映射为「展示安全形」：按 `submitted_at` 倒序、截断到 `limit`（默认 20，硬上限 100）、**只回 状态/审核备注/相似度/时间戳，脱去 `description`/`assumptions`/`backtest` 重文本**；列与 `strategy_submissions` 真实表一一对应（`submitted_at`/`reviewed_at`/`similarity_score`/`review_note`，不映射不存在的列）；非数组/畸形行丢弃不抛。
+- **② 端点加 GET `pages/api/marketplace.js`**
+  - 同一端点支持 GET（列「我的投稿」）+ POST（投稿）；GET 需登录（`resolveEmail` 取服务端真实归属，生产绝不信任 query.email，防窥探他人），`service_role` 按 `creator_email` 查 + `listMySubmissions` 脱敏；查询失败 / 无 Supabase 均诚实降级回空列表 + `dev:true`，绝不 500。GET/POST 共用 per-IP 限流。
+- **③ 视图 `components/MySubmissions.js`（接入 `/submit`）**
+  - 客户端组件：mount + 每次成功投稿后 GET 刷新，渲染状态徽章（待审/人审中/已上架/已驳回/已下架）+ 审核备注 + 提交/审核时间 + 相似度；SSR 安全（首帧恒 `loading`，effect 仅客户端跑，无 hydration mismatch）；401 引导登录、空态/错误态友好。
+- **④ 测试**：`tests/marketplace.test.mjs` 加 5 条 `listMySubmissions`（倒序/截断/脱重文本/不映射不存在列/缺省）；`tests/marketplaceApi.test.mjs` 把 405 用例改 DELETE（GET 现合法）+ 加 3 条 GET（无归属 401 / 无 Supabase 空列表 `dev` / 注入 client 验证映射 + 倒序 + 脱重文本）。
+- 验证：全量 **1662/1662** 测试通过；`npm run build` EXIT=0（`/submit` + `/api/marketplace` 编译）。
+- 仍待你做的（**非代码**）：建 Supabase + 执行 `supabase/marketplace.sql` + 配 `SUPABASE_SERVICE_ROLE_KEY` 让 GET 真查库；审核后台 `/admin/review` 做状态流转（P4）。
+
+> 一句话：§8 现在「投完能查」——`/submit` 投完即见自己每条投稿的审核状态（闭环），读侧脱敏 + 诚实降级 + 列与真实表对齐。
+
+---
+
 ## 1. 平台验证（你问的「用什么平台」）
 
 | 手册建议 | 当前实际（已落地） | 是否要改 |

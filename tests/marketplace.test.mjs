@@ -9,6 +9,7 @@ import {
   plagiarismFlag,
   isEligibleForListing,
   buildStrategySubmission,
+  listMySubmissions,
   SUBMISSION_NAME_MAX,
   SUBMISSION_DESC_MAX,
   REVIEW_STATES,
@@ -190,6 +191,70 @@ t("buildStrategySubmission：非对象输入安全返回 missing_name（不抛�
   assert.equal(buildStrategySubmission(null).error, "missing_name");
   assert.equal(buildStrategySubmission(undefined).error, "missing_name");
   assert.equal(buildStrategySubmission(42).error, "missing_name");
+});
+
+// ── listMySubmissions（GET 列表纯映射层；列对齐 strategy_submissions 真实表）──
+t("listMySubmissions：非数组 / 非对象行安全返回空（不抛）", () => {
+  assert.deepEqual(listMySubmissions(null), { count: 0, submissions: [] });
+  assert.deepEqual(listMySubmissions(undefined), { count: 0, submissions: [] });
+  assert.deepEqual(listMySubmissions("x"), { count: 0, submissions: [] });
+  assert.deepEqual(listMySubmissions([null, 42]), { count: 0, submissions: [] });
+});
+
+t("listMySubmissions：submitted_at 倒序（最新在前）+ 默认 limit 20", () => {
+  const rows = Array.from({ length: 25 }, (_, i) => ({
+    id: i + 1,
+    strategy_name: "S" + i,
+    status: "submitted",
+    submitted_at: `2026-01-${String((i % 28) + 1).padStart(2, "0")}`,
+  }));
+  const r = listMySubmissions(rows);
+  assert.equal(r.count, 20, "默认截断到 20");
+  assert.equal(r.submissions[0].id, 25, "最新在前（id 大在前）");
+});
+
+t("listMySubmissions：limit 可覆盖 + 硬上限 100", () => {
+  const rows = Array.from({ length: 10 }, (_, i) => ({ id: i, submitted_at: "2026-01-01" }));
+  assert.equal(listMySubmissions(rows, { limit: 3 }).count, 3);
+  assert.equal(listMySubmissions(rows, { limit: 500 }).count, 10, "不超过实际行数");
+});
+
+t("listMySubmissions：映射脱去重文本（description/assumptions/backtest 不回）", () => {
+  const r = listMySubmissions([
+    {
+      id: 1,
+      strategy_name: "A",
+      status: "rejected",
+      review_note: "note",
+      similarity_score: 0.9,
+      submitted_at: "2026-01-01",
+      reviewed_at: "2026-01-02",
+      // 重文本：列表视图必须脱去
+      description: "secret text",
+      assumptions: ["a"],
+      backtest: { sharpe: 1 },
+    },
+  ]);
+  assert.equal(r.submissions[0].strategy_name, "A");
+  assert.equal(r.submissions[0].status, "rejected");
+  assert.equal(r.submissions[0].review_note, "note");
+  assert.equal(r.submissions[0].similarity_score, 0.9);
+  assert.equal(r.submissions[0].submitted_at, "2026-01-01");
+  assert.equal(r.submissions[0].reviewed_at, "2026-01-02");
+  assert.equal(r.submissions[0].description, undefined, "不回重文本");
+  assert.equal(r.submissions[0].assumptions, undefined, "不回重文本");
+  assert.equal(r.submissions[0].backtest, undefined, "不回重文本");
+  // 不存在于真实表的列不应被映射
+  assert.equal(r.submissions[0].sales, undefined, "真实表无 sales 列");
+  assert.equal(r.submissions[0].revenue_cents, undefined, "真实表无 revenue_cents 列");
+});
+
+t("listMySubmissions：缺字段给安全默认（status=submitted、相似度 null）", () => {
+  const r = listMySubmissions([{}]);
+  assert.equal(r.submissions[0].status, "submitted");
+  assert.equal(r.submissions[0].similarity_score, null);
+  assert.equal(r.submissions[0].review_note, null);
+  assert.equal(r.submissions[0].id, null);
 });
 
 console.log(`\n  ${passed} tests passed`);

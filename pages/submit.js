@@ -12,6 +12,7 @@ import { useLanguage } from "../contexts/LanguageContext";
 import Head from "next/head";
 import Link from "next/link";
 import { RISK_LEVELS } from "../lib/marketplace.js";
+import MySubmissions from "../components/MySubmissions";
 
 // 422 机器码 → 人类文案（与 lib/marketplace.js buildStrategySubmission 的 error 对齐）
 const ERR_MSG = {
@@ -54,6 +55,7 @@ export default function SubmitPage() {
 
   const [status, setStatus] = useState("idle"); // idle | submitting | ok | err | auth
   const [msg, setMsg] = useState("");
+  const [refresh, setRefresh] = useState(0); // 每次成功投稿 +1 → 触发「我的投稿」重新拉取
 
   async function onSubmit(e) {
     e.preventDefault();
@@ -104,6 +106,7 @@ export default function SubmitPage() {
         setWinRate("");
         setTrades("");
         setDescription("");
+        setRefresh((n) => n + 1); // 投稿成功 → 刷新「我的投稿」
         return;
       }
 
@@ -229,6 +232,8 @@ export default function SubmitPage() {
             </form>
 
             <p className="mt-4 text-xs text-slate-400">{L.disclaimer}</p>
+
+            <MySubmissions lang={lang} trigger={refresh} />
           </div>
         </div>
       </section>
