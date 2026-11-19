@@ -43,6 +43,7 @@
 | `MARKETPLACE_RATE_LIMIT_PER_MIN` | — | `/api/marketplace` 按 IP 限流（默认 5/min，投稿比 NPS 重，挡刷提交/DoS）；落库需 `SUPABASE_SERVICE_ROLE_KEY` + 已执行 `supabase/marketplace.sql`，未配则仍 202 受理但不落库（`dev:true`） |
 | `ADMIN_EMAILS` | — | 审核后台 `/api/admin/review` 的**审核员白名单**（逗号/空白分隔，大小写不敏感，配在 `.env.local`/Secrets）。**fail-closed**：留空/缺失 → 无人是审核员（绝不默认开放）。`/admin/review` 页据此做状态流转（通过/驳回/下架） |
 | `ADMIN_REVIEW_RATE_LIMIT_PER_MIN` | — | `/api/admin/review` 按 IP 限流（默认 20/min；审核动作低频但权重高，防 service role/token 泄露后刷写） |
+| `ADMIN_SETTLE_RATE_LIMIT_PER_MIN` | — | `/api/admin/settle` 按 IP 限流（默认 20/min；结算动作权重极高，防误写/刷写）。鉴权复用 `ADMIN_EMAILS`（同一批审核员，fail-closed） |
 
 > 注：`weacond_email_consent`（localStorage 标志）控制「任务完成→发 onboarding 邮件」是否触发——须用户在前端同意后才发（尊重同意）；未设则静默不发。这是客户端标志，非 env。
 
@@ -58,6 +59,8 @@
 - [ ] 新建项目，在 SQL Editor 执行 `supabase/schema.sql`
 - [ ] （§8 创作者生态 / §7-§10 留存）再执行 `supabase/marketplace.sql`：建 `strategy_submissions`（投稿审核）/`strategy_revenue_ledger`（分润结算台账）/`nps_responses`（NPS 落库）+ 4 个 `SECURITY DEFINER` 读取函数；分润与 `lib/marketplace.js` 守恒
 - [ ] （§8 审核后台）配 `ADMIN_EMAILS`（审核员邮箱白名单，fail-closed）后即可用 `/admin/review` 页流转投稿状态（通过/驳回/下架）；写走 `service_role` + `strategy_submissions` 的 `status`/`review_note`/`reviewer_email`/`reviewed_at`；未配 `SUPABASE_SERVICE_ROLE_KEY` 时页可开但流转不落库（`dev:true`）
+- [ ] （§8 结算后台）同一批 `ADMIN_EMAILS` 即可用 `/admin/settle` 页按月结算分润（预览→确认）；写走 `service_role` + `strategy_revenue_ledger`（幂等 upsert，唯一索引 `uq_ledger_strategy_cycle`）；**dry-run 默认不写库，opt-in commit 才落库**；守恒由 `lib/marketplace.js` 的 `buildSettlementRows` 保证（平台+创作者+推广者 = 毛收入）；未配 `SUPABASE_SERVICE_ROLE_KEY` 时预览仍 200 返回计算结果（`dev:true`、`applied:false`）
+- [ ] （§8 销售 feed）`strategy_revenue_ledger` 的「本期毛收入」当前由 `/api/admin/settle` 请求的 `items` 提供；生产需接一个「按策略聚合销售」的 feed（`purchases`/订阅 → 周期 gross），属后续，见 `EXECUTION_PLAN.md §0q`
 - [ ] 确认 `purchases` 表有 `RLS`，且 service role key 可读写
 - [ ] 把 anon key / service role key 填进 Secrets
 

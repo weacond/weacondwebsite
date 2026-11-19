@@ -335,6 +335,22 @@
 > 一句话：§8 现在「能审」——白名单审核员在 `/admin/review` 列投稿 + 一键流转状态，鉴权 fail-closed + 转移经状态机校验 + 写库带审计（reviewer/时间/备注）。
 
 ---
+## 0q. 结算后台（已做 · §8 补「能结算」 · 2026-11-19 续）
+
+**承接 §0p，把 §8 从「能审（审核员侧）」再补上「能结算（分润侧）」：白名单审核员在 `/admin/settle` 按月结算分润 + 落 `strategy_revenue_ledger`，月结 T+30，平台保留仲裁权。**
+
+- 问题：§8 分润「投完能查、能审」之后，还差「能结算」——把某周期各策略的毛收入按档分账（平台/创作者/推广者）并落台账，且要可预览（dry-run）、可幂等、不误写。
+- 做法（全 network-free + 保守优先）：
+  - `lib/marketplace.js`（追加结算纯逻辑，纯函数零依赖）：`normalizeCycle`（周期规整，缺省当月）/`cycleEndDate`（周期末日 00:00Z）/`cycleSettlementDueAt`（T+`settlementDays`，默认 30 天，可配 0–365）/`isCycleDue`（到期判定，`new Date` 解析 ISO，修正 `Number(ISO)=NaN` 的坑）/`buildSettlementRows`（按 `salesTier` 定档 + `computeSplit` 分账 + 累加 `totals` + `conserved` 守恒 + 跳过非法项 + 幂等 last-wins）。
+  - `pages/api/admin/settle.js`（Edge，恒不 500）：`GET ?cycle=` 列该周期台账 / `POST {cycle, items?, commit?, cycleDays?}` 跑/预览结算。守护顺序与 `/api/admin/review` 一致——**非 GET/POST→405、超限流(IP)→429、非审核员→401（fail-closed）**。**dry-run 默认（只算不写），opt-in `commit:true` + 已配 `service_role` 才 upsert**（幂等 `onConflict: "strategy_id,cycle"`）；`upsert` 报错→502 不谎报；无 `service_role` 时预览仍 200 回计算结果 + `dev:true` + `applied:false`（不阻塞联调）。
+  - `pages/admin/settle.js`（客户端、SSR 安全、双语）：输入周期 + 粘贴本期 `items`（`{strategyId, grossCents, salesTier?}`）→「预览分润（不写库）」→「确认结算（写库）」；展示预览表 + 守恒校验 + 该周期台账。
+  - 测试 `tests/marketplaceSettlement.test.mjs`（12 例：周期规整/末日/T+30/到期判定/定档/分账/守恒/幂等/累加/非法跳过/缺省档/空集合）+ `tests/adminSettle.test.mjs`（10 例：405/401 fail-closed/GET 空+有库+`?cycle=`/POST 422/默认 dry-run 不写/commit 落库/upsert 失败 502/无库 dev:true）。全量 **1688/1688 通过（0 失败）**；`npm run build` EXIT=0，路由表含 `/admin/settle` + `/api/admin/settle`。
+- 设计取舍：**dry-run 默认 + opt-in commit**——结算动作权重极高（写的是钱的分账），绝不让一次误调用误落库；前端「确认结算」按钮带 `confirm()`。**守恒**由 `computeSplit` 余数归平台保证，预览回 `conserved` 让审核员落库前一眼核对。**销售额来源本期由请求 `items` 提供**——生产「销售 feed」（`purchases`/订阅 → 周期 gross）是独立后续工作，见 DEPLOY.md checklist，属 §0q 的「非代码 / 后续」项，不阻塞本期。
+- 仍待你做的（**非代码 / 后续**）：配 `ADMIN_EMAILS`（复用审核员白名单，fail-closed）+ `ADMIN_SETTLE_RATE_LIMIT_PER_MIN`（可选）+ `SUPABASE_SERVICE_ROLE_KEY` + 执行 `supabase/marketplace.sql`（含 `strategy_revenue_ledger`），`/admin/settle` 即可真正结算落库；再接一个「按策略聚合销售」的 feed 喂 `items`。
+
+> 一句话：§8 现在「能结算」——白名单审核员在 `/admin/settle` 按月预览→确认分润并落 `strategy_revenue_ledger`，鉴权 fail-closed + dry-run 默认 + 幂等 upsert + 守恒可核对，写库带审计（`reviewer`/到期时间/状态 pending）。
+
+---
 
 ## 1. 平台验证（你问的「用什么平台」）
 
