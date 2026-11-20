@@ -13,6 +13,7 @@ import { PRESET_MARKETS, generateMockCandles, runFullBacktest } from "../lib/mar
 import { riskProfileFromEquity, kellyFraction, fractionalKelly, riskBudget, probabilityOfRuin, maxDrawdownStats } from "../lib/risk.js";
 import { assessWinRate } from "../lib/winRateStats.js";
 import { buildExecutableRun } from "../lib/strategyExecution.js";
+import { strategyMetrics } from "../lib/marketplace.js";
 
 export const metadata = {
   title: "策略回测 — Weacond",
@@ -96,6 +97,8 @@ export default function BacktestPage() {
   const [reproducedMsg, setReproducedMsg] = useState("");
   const reproducibleSpec =
     submittedStrategy?.backtest?.executable ?? submittedStrategy?.executable ?? null;
+  // 指标经 strategyMetrics 从嵌套投影抽取（单一事实源）——避免误读扁平路径致 banner 恒显 "—"。
+  const submittedMetrics = strategyMetrics(submittedStrategy);
   function handleReproduce() {
     if (!reproducibleSpec) return;
     const r = buildExecutableRun(reproducibleSpec); // 二次校验兜底：非法规范绝不预填
@@ -291,10 +294,10 @@ export default function BacktestPage() {
                   : "以下为创作者发布的公开回测绩效（非本引擎实时重跑）。如需自行回测，用左侧策略实验室选择内置策略。"}
               </p>
               <dl className="mt-2 grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
-                <div><dt className="text-amber-600">{L.sharpe}</dt><dd className="font-semibold">{submittedStrategy.sharpe != null ? submittedStrategy.sharpe : "—"}</dd></div>
-                <div><dt className="text-amber-600">{L.maxDrawdown}</dt><dd className="font-semibold">{submittedStrategy.maxDrawdown != null ? `-${submittedStrategy.maxDrawdown}%` : "—"}</dd></div>
-                <div><dt className="text-amber-600">{L.winRate}</dt><dd className="font-semibold">{submittedStrategy.winRate != null ? `${submittedStrategy.winRate}%` : "—"}</dd></div>
-                <div><dt className="text-amber-600">{lang === "en" ? "Trades" : "交易数"}</dt><dd className="font-semibold">{submittedStrategy.numTrades != null ? submittedStrategy.numTrades : "—"}</dd></div>
+                <div><dt className="text-amber-600">{L.sharpe}</dt><dd className="font-semibold">{submittedMetrics.sharpe != null ? submittedMetrics.sharpe : "—"}</dd></div>
+                <div><dt className="text-amber-600">{L.maxDrawdown}</dt><dd className="font-semibold">{submittedMetrics.maxDD != null ? `-${submittedMetrics.maxDD}%` : "—"}</dd></div>
+                <div><dt className="text-amber-600">{L.winRate}</dt><dd className="font-semibold">{submittedMetrics.winRate != null ? `${submittedMetrics.winRate}%` : "—"}</dd></div>
+                <div><dt className="text-amber-600">{lang === "en" ? "Trades" : "交易数"}</dt><dd className="font-semibold">{submittedMetrics.trades != null ? submittedMetrics.trades : "—"}</dd></div>
               </dl>
               {reproducibleSpec && (
                 <button

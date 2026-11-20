@@ -11,6 +11,7 @@ import { useLanguage } from "../../contexts/LanguageContext";
 import Head from "next/head";
 import Link from "next/link";
 import { useRouter } from "next/router";
+import { strategyMetrics } from "../../lib/marketplace.js";
 
 export default function StrategyDetail() {
   const { lang } = useLanguage();
@@ -85,6 +86,8 @@ export default function StrategyDetail() {
   }
 
   const s = state.strategy;
+  // 指标经 strategyMetrics 从嵌套投影抽取（单一事实源，与 /backtest banner 同源）
+  const metrics = strategyMetrics(s);
 
   return (
     <div className="min-h-screen bg-slate-50 font-sans text-slate-900">
@@ -131,10 +134,10 @@ export default function StrategyDetail() {
 
               {s.backtest ? (
                 <div className="grid grid-cols-4 gap-2 text-center mb-6">
-                  <Stat label={L.sharpe} value={s.backtest.sharpe} />
-                  <Stat label={L.maxDD} value={s.backtest.maxDD} suffix="%" tone="red" />
-                  <Stat label={L.winRate} value={s.backtest.winRate} suffix="%" />
-                  <Stat label={L.trades} value={s.backtest.trades} />
+                  <Stat label={L.sharpe} value={metrics.sharpe} />
+                  <Stat label={L.maxDD} value={metrics.maxDD} suffix="%" tone="red" />
+                  <Stat label={L.winRate} value={metrics.winRate} suffix="%" />
+                  <Stat label={L.trades} value={metrics.trades} />
                 </div>
               ) : (
                 <p className="text-sm text-slate-400 mb-6">{L.noBacktest}</p>

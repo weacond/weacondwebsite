@@ -11,6 +11,7 @@ import {
   buildStrategySubmission,
   listMySubmissions,
   listApprovedStrategies,
+  strategyMetrics,
   isStrategyOwned,
   countStrategiesOwned,
   listOwnedStrategyIds,
@@ -514,6 +515,25 @@ t("listApprovedStrategies：0 分（零价）也视为免费 → 暴露 executab
   const out = listApprovedStrategies(rows).strategies[0];
   assert.equal(out.price_cents, 0);
   assert.equal(out.backtest.executable.strategyKey, "rsi", "0 分 = 免费 = 可复现");
+});
+
+// ── strategyMetrics：嵌套投影 → 扁平指标（单一事实源，防 banner 误读扁平路径）──
+t("strategyMetrics：嵌套 backtest → 扁平指标（key 对齐 sharpe/maxDD/winRate/trades）", () => {
+  const m = strategyMetrics({ backtest: { sharpe: 1.8, maxDD: 12, winRate: 62, trades: 45 } });
+  assert.deepEqual(m, { sharpe: 1.8, maxDD: 12, winRate: 62, trades: 45 });
+});
+t("strategyMetrics：缺 backtest / null / 非对象 → 全 null（防御式，不抛）", () => {
+  assert.deepEqual(strategyMetrics(null), { sharpe: null, maxDD: null, winRate: null, trades: null });
+  assert.deepEqual(strategyMetrics({}), { sharpe: null, maxDD: null, winRate: null, trades: null });
+  assert.deepEqual(strategyMetrics({ backtest: "nope" }), { sharpe: null, maxDD: null, winRate: null, trades: null });
+  assert.deepEqual(strategyMetrics(42), { sharpe: null, maxDD: null, winRate: null, trades: null });
+});
+t("strategyMetrics：缺部分字段 → 该字段 null（不抛、不串味）", () => {
+  const m = strategyMetrics({ backtest: { sharpe: 1.0 } });
+  assert.equal(m.sharpe, 1.0);
+  assert.equal(m.maxDD, null);
+  assert.equal(m.winRate, null);
+  assert.equal(m.trades, null);
 });
 
 console.log(`\n  ${passed} tests passed`);
