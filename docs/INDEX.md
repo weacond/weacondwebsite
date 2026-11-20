@@ -21,4 +21,5 @@
 - [docs/mcp.md](mcp.md) — Weacond MCP 端点集成指南（端点 / 协议 / 鉴权 / 限流 / 60 个工具 / 双运行时）。公开双语文档：<https://weacond.com/mcp>。
 
 ## 其它
+- [docs/cost.md](cost.md) — **成本模型**：各服务免费档阈值 + 升级触发线 + 阶段估算（现在 ≈ \$0–2/月）；运维/预算参考。
 - [docs/pricing-standalone.html](pricing-standalone.html) — 定价页独立 HTML。
