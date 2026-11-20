@@ -1,4 +1,4 @@
-# Cloudflare Workers 部署（next-on-pages）
+# Cloudflare Pages 部署（next-on-pages，edge functions 跑在 Worker 运行时；wrangler pages deploy）
 # 静态页面 + API 路由一起部署
 name: Deploy
 
@@ -55,7 +55,33 @@ jobs:
           R2_API_TOKEN: ${{ secrets.R2_API_TOKEN }}
           R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
 
-  # Job 1: 构建 + 部署到 Cloudflare Workers
+  # Job 0.5: CI 密钥就绪体检 — 主动检查"配进 GitHub Actions 的必需密钥"是否真的存在，
+  # 缺哪个就点名告警（绝不回显值）。把"CI 绿≠功能正常"的头号隐患——"忘了把 secret 配进 Actions"——
+  # 从事后猜变成事前点名。continue-on-error：告警不阻断（部署走优雅降级），但缺失在日志里醒目可见。
+  verify-secrets:
+    needs: test
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: 'npm'
+      - run: npm ci
+      - name: Verify required CI secrets are present (warn, do not block)
+        run: node scripts/checkSecrets.mjs
+        env:
+          CF_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          STRIPE_SECRET_KEY: ${{ secrets.STRIPE_SECRET_KEY }}
+          STRIPE_WEBHOOK_SECRET: ${{ secrets.STRIPE_WEBHOOK_SECRET }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_API_TOKEN: ${{ secrets.R2_API_TOKEN }}
+          R2_PUBLIC_URL: ${{ secrets.R2_PUBLIC_URL }}
+
+  # Job 1: 构建 + 部署到 Cloudflare Pages
   deploy-worker:
     needs: [test, r2-gate]
     runs-on: ubuntu-latest
