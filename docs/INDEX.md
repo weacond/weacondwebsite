@@ -9,6 +9,7 @@
 ## 规划子手册（docs/plans/）
 以下文件由 `PLAN.md` 合并取代，保留作细节参考；**冲突时以 `PLAN.md` 为准**。
 
+- [docs/LAUNCH_RUNBOOK.md](LAUNCH_RUNBOOK.md) — **上线总账（你/外部账号要做的唯一完整清单，可勾选）**：P0 阻断（R2/Supabase/Stripe + GitHub Secrets）/ P1 合规 / P2 可选 / 测试→生产 / 冒烟。**先看这份。**
 - [docs/plans/START_HERE.md](plans/START_HERE.md) — 快速上手。
 - [docs/plans/GUIDE.md](plans/GUIDE.md) — 操作指南（快速版）。
 - [docs/plans/EXECUTION_PLAN.md](plans/EXECUTION_PLAN.md) — 执行手册：手册模块 → 真实平台 → 现有代码 → 下一步动作映射。
