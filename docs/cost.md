@@ -15,12 +15,12 @@
 
 | 服务 | 用途 | 免费档（最可能现状） | 升级触发线 → 付费档 |
 |---|---|---|---|
-| **Cloudflare Workers**（`next-on-pages` 部署） | 全站 + 29 个 API + Durable Object | **\$0**：10 万请求/天；**DO 含在免费档**（state KV 100 万写/天） | >10 万请求/天 → Workers 付费 **\$5/月** + \$0.015/百万请求（>10M 起）+ \$0.10/10 万 CPU·秒 |
+| **Cloudflare Pages**（`next-on-pages` → `wrangler pages deploy`） | 全站 + 29 个 API（Edge Functions） | **\$0**：10 万请求/天 | >10 万请求/天 → 付费 **\$5/月** + 按请求/CPU 计费 |
 | **Cloudflare R2** | 25 本电子书存储 + 分发 | **\$0**：10GB 存 + 10GB 出/天 + 100 万 Class A / 500 万 Class B 操作 | 25 本 ≈ 125–375MB，远低于 10GB；**R2 无出网费**（vs S3 出网费，最大省钱点） |
 | **Supabase** | PostgreSQL + Auth + 订阅/购买表 | **\$0**：500MB 库 + 5 万 MAU + 500MB 带宽 | >500MB 库 或 >5 万 MAU → **Pro \$25/月**（8GB 库 / 5 万 MAU） |
 | **域名 weacond.com** | 域名 | **≈ \$1–2/月**（\$10–15/年摊） | 固定 |
 | **邮件 relay**（`/api/send-digest`，provider 无关） | 7 日 onboarding / 欢迎 / 留存 / NPS | **\$0**：未配 `EMAIL_SEND_URL` 时**只返回预览、不发送**；Resend 免费 3000 封/月 | 高量 → 按量（如 SES ≈ \$0.10/千封） |
-| **Durable Object**（全局限流，见 §3） | 跨实例令牌桶 | **\$0**：含在 Workers 免费档 | 免费档 100 万状态写/天通常够 |
+| **全局限流**（Pages 上无 Durable Object，见 §5） | 跨实例令牌桶 | 现用 per-isolate 内存桶（**\$0**，非全局） | 要全局：CF 托管限流(付费档) 或第三方 |
 | **本地 AI**（`@mlc-ai/web-llm` + WebGPU/Qwen） | 客户端 AI 推理 | **服务端 \$0**：推理在用户浏览器跑，5.8MB chunk 由用户端下载 | 仅当改走**服务端 AI API 兜底**才产生按调用费用 |
 
 ## 2. 可变成本（按量，只在有收入时发生）
@@ -40,12 +40,12 @@
 - **R2 无出网费**：电子书分发再高也 \$0 出网（对比 S3 出网费）。
 - **优雅降级即省钱**：未配 Alpha Vantage / FRED / 邮件 / 错误 sink 时，数据页降级演示数据、邮件只返回预览——**功能可用但不产生外部成本**。
 
-## 5. 全局限流（Durable Object）的成本影响
-见 `lib/rateLimit.js` 头部「激活路径」。三选一：
-- **A. Cloudflare 托管限流（WAF）**：零代码，但需 CF **付费档（Pro/Business \$25+）**；最省事、最稳，**推荐首选**。
-- **B. Durable Object 计数器**：本栈可部署为 Worker；**DO 在免费档含**（无额外费）；但 next-on-pages 织入复杂、需 ~20 路由同步→异步重构。
-- **C. 第三方（Upstash/Redis）**：加外部依赖 + 月费。
-> 未开通共享存储前，任何「全局」实现都是死代码，故不提前加入。
+## 5. 全局限流（部署为 Cloudflare Pages，Durable Object 不可用）的成本影响
+见 `lib/rateLimit.js` 头部「激活路径」。部署是 **Pages（非独立 Worker）**，DO 不可用，二选一：
+- **A. Cloudflare 托管限流（WAF）**：零代码，需 CF **付费档（Pro/Business \$25+）**；最省事、最稳，**推荐**。
+- **B. 第三方（Upstash/Redis）**：加外部依赖 + 月费。
+- （~~Durable Object~~ 不适用：部署目标是 Pages 非 Worker。）
+> 未开通前，任何「全局」实现都是死代码，故不提前加入。
 
 ## 6. 成本随规模（量级参考，非承诺）
 - **月请求量 < 300 万**（10 万/天）：Workers 免费。

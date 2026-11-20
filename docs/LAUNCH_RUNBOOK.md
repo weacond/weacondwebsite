@@ -6,16 +6,21 @@
 
 **当前自检结论**：`npm run check:deploy` → 🔴 **3 项阻断**（Stripe / Supabase / R2），其余非阻断。
 
+## ⚠️ 纠错说明（2026-11-20 已按真实管线核实纠正，之前给过 3 处错）
+1. **R2 不需手动上传**：电子书走 **REST API + `R2_PUBLIC_URL`**，不依赖 wrangler 绑定（绑定是「冗余保险」，不取消不影响卖书）；内容同步由 **CI 自动**，不要手动 `wrangler r2 object put`。
+2. **部署目标是 Cloudflare Pages（`wrangler pages deploy`），不是独立 Worker** → **Durable Object 在此不可用**；全局限流走 Cloudflare 托管限流（WAF）或第三方。
+3. **「部署绿 ≠ 功能正常」**：CI 运行时步骤全 `continue-on-error`，CI 绿不代表 Stripe/Supabase/R2 已生效——务必看日志 + 真跑一次购买。
+
 ---
 
 ## P0 — 阻断项（不做就不能线上购买）
 
-### 1. Cloudflare R2（电子书存储 + 分发）
-- [ ] <https://dash.cloudflare.com> → **R2 存储** → 建桶 `weacond-public` + `weacond-private`
-- [ ] **Create API Token**（权限 *Object Read and Write*，scope 两桶）→ 复制 token
-- [ ] 账户页复制 **Account ID**
-- [ ] 上传私有内容：`npx wrangler r2 object put weacond-private/...`（`private/ebooks/files/*` + `content/*`）
-- [ ] 填 `.env.local`：`R2_PUBLIC_URL` / `R2_ACCOUNT_ID` / `R2_API_TOKEN` / `R2_PRIVATE_BUCKET=weacond-private`
+### 1. Cloudflare R2（建桶即可，**无需手动上传**）
+- [ ] 建桶（幂等、自动开公共访问）：`npm run enable:r2`（`scripts/enableR2.mjs` 已存在；或控制台建 `weacond-public` 开 public、`weacond-private` 关 public）
+- [ ] 创建 R2 API Token（权限 *Object Read and Write*）+ 复制 **Account ID**
+- [ ] **内容不要手动传**——`git push` 后 CI 自动同步：`public/ebooks/preview/*`+`index.json`→公开桶、`private/ebooks/content/*`→私有桶（带「防全文泄漏」保险丝）
+- [ ] `wrangler.toml` 的 `[[r2_buckets]]` **保持注释**（可选「冗余保险」绑定；要启用须先建好桶 + `npm run check:r2` 通过再取消，否则 `wrangler pages deploy` 会因指向不存在的桶而失败）
+- [ ] 本地开发：`.env.local` 填 `R2_PUBLIC_URL`（默认 `https://weacond-public.r2.cloudflarestorage.com`）/ `R2_ACCOUNT_ID` / `R2_API_TOKEN` / `R2_PRIVATE_BUCKET=weacond-private`
 
 ### 2. Supabase（用户 + 购买 + 订阅 + 策略表）
 - [ ] <https://supabase.com> → **New Project**
@@ -29,12 +34,18 @@
 - [ ] 填 `.env.local`：`STRIPE_SECRET_KEY` / `STRIPE_WEBHOOK_SECRET` / `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY`
 - [ ] 测试卡 `4242 4242 4242 4242` 走通一次 → 确认 `purchases` 表写入
 
-### 4. GitHub Secrets（CI 部署用，与上面同源）
-> 在仓库 **Settings → Secrets and variables → Actions** 配（`deploy.yml` 引用）：
+### 4. GitHub Secrets（**全部 11 个放这里；CI 自动把 6 个运行时密钥写入 CF**）
+> 在仓库 **Settings → Secrets and variables → Actions** 配（`deploy.yml` 引用的全部 11 个）：
+- [ ] `CF_ACCOUNT_ID` + `CLOUDFLARE_API_TOKEN`（需 *Cloudflare Workers Scripts:Write* + *Pages:Read/Write* + R2 权限）
 - [ ] `R2_ACCOUNT_ID` / `R2_API_TOKEN` / `R2_PUBLIC_URL`
-- [ ] `CF_ACCOUNT_ID` / `CLOUDFLARE_API_TOKEN`（`wrangler deploy` 用；token 需 *Cloudflare Workers* 写权限）
-- [ ] `NEXT_PUBLIC_SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_ANON_KEY` / `SUPABASE_SERVICE_ROLE_KEY`
+- [ ] `NEXT_PUBLIC_SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_ANON_KEY`
 - [ ] `STRIPE_SECRET_KEY` / `STRIPE_WEBHOOK_SECRET` / `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY`
+- [ ] `SUPABASE_SERVICE_ROLE_KEY`
+
+**env 放哪（关键，别放错）**：
+- **GitHub Secrets**：上面 11 个（CI 源）。其中 `STRIPE_SECRET_KEY / STRIPE_WEBHOOK_SECRET / SUPABASE_SERVICE_ROLE_KEY / R2_ACCOUNT_ID / R2_API_TOKEN / R2_PUBLIC_URL` 这 **6 个运行时密钥，CI 第 2 步 `wrangler-action secrets:` 会自动写入 Cloudflare Pages**——你**不用**手动进 CF Dashboard。
+- **`.env.local`**：仅本地 `npm run dev`，填上面全套。
+- **Cloudflare Dashboard**：你**不用手动设**——CI 已代为写入运行时密钥。
 
 ---
 
@@ -63,15 +74,18 @@
 
 ---
 
-## 上线流程（按序）
+## 上线流程（按序）+ 重大坑
 1. 本地 `npm run check:deploy` → 应 **🟢 0 阻断**
-2. `git push origin main` → 触发 `deploy.yml`（build → 同步 R2 → 发 Cloudflare Worker）
-3. 跑 `docs/plans/DEPLOY.md` §6 **冒烟测试**（中/英购买、本地 AI、信号、webhook 落库）
+2. **确认 11 个密钥都在 GitHub Secrets**（坑：CI 绿 ≠ 密钥已写入）
+3. `git push origin main` → 触发 `deploy.yml`（build → **Pages 部署** → 写运行时密钥 → 同步 R2 → 冒烟）
+4. **看 CI 日志**：确认「Set Cloudflare runtime secrets」步成功 + `smoke` 步各路由 200；再跑 DEPLOY.md §6 冒烟
+5. 真验证：用测试卡下单 + 真取一本电子书（确认支付/取书链路通）
+
+> ⚠️ **最大坑**：CI 的写密钥/同步 R2/冒烟都是 `continue-on-error`，**CI 显示绿不代表 Stripe/Supabase/R2 已生效**。务必看日志 + 真跑一次购买。
 
 ## 测试 → 生产 切换（验证通过后）
-- [ ] `STRIPE_SECRET_KEY`：`sk_test_` → `sk_live_`；`STRIPE_WEBHOOK_SECRET` 换 live 的 `whsec_`
-- [ ] `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY`：`pk_test_` → `pk_live_`
-- [ ] 部署环境切到 live，重跑冒烟（用真实小额卡）
+- [ ] `STRIPE_SECRET_KEY`：`sk_test_` → `sk_live_`；`STRIPE_WEBHOOK_SECRET` 换 live `whsec_`；`NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY`：`pk_test_` → `pk_live_`
+- [ ] 重 push 重冒烟（真实小额卡）
 
 ## 我（AI）可帮你做的（你填完真值后说一声）
 1. 重跑 `check:deploy` 确认 0 阻断；2. 本地 build + 全量测试；3. 用你的 `whsec_` 验证 webhook 验签（不泄露密钥）；4. 复核 `.env.local` 填法。
