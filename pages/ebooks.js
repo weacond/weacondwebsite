@@ -3,14 +3,11 @@ import Link from "next/link";
 import Navbar from "../components/Navbar";
 import Footer from "../components/Footer";
 import { useLanguage } from "../contexts/LanguageContext";
+import Head from "next/head";
 import { fetchEbookIndex, normalizeBook } from "../lib/r2";
 
-export const metadata = {
-  title: "投资书房 · 电子书 — Weacond",
-  description: "Weacond 投资书房：精选经典投资著作，构建你的理性思维系统。中英双语电子书。",
-  keywords: ["电子书", "投资", "书房", "Weacond", "ebooks"],
-  robots: { index: true, follow: true },
-};
+// 元数据已迁移到下方 <Head>：Pages Router 忽略 App Router 的 `export const metadata`，
+// 若只写该导出则 title/meta/OG 不会渲染（SEO 缺陷，曾出现于本阅读页）。
 
 export async function getStaticProps() {
   let books = [];
@@ -61,6 +58,41 @@ export default function EbooksList({ books = [] }) {
 
   return (
     <div className="min-h-screen bg-slate-50">
+      <Head>
+        <title>
+          {lang === "en"
+            ? "Investment Library · Ebooks — Weacond"
+            : "投资书房 · 电子书 — Weacond"}
+        </title>
+        <meta
+          name="description"
+          content={
+            lang === "en"
+              ? "Weacond Investment Library: curated classic investing books to build a rational thinking system. Bilingual e-books."
+              : "Weacond 投资书房：精选经典投资著作，构建你的理性思维系统。中英双语电子书。"}
+        />
+        <meta name="keywords" content="电子书,投资,书房,Weacond,ebooks" />
+        <meta name="robots" content="index, follow" />
+        <link rel="canonical" href="https://weacond.com/ebooks" />
+        <meta
+          property="og:title"
+          content={
+            lang === "en"
+              ? "Investment Library · Ebooks — Weacond"
+              : "投资书房 · 电子书 — Weacond"}
+        />
+        <meta
+          property="og:description"
+          content={
+            lang === "en"
+              ? "Curated classic investing books to build a rational thinking system."
+              : "Weacond 投资书房：精选经典投资著作，构建你的理性思维系统。"}
+        />
+        <meta property="og:type" content="website" />
+        <meta property="og:site_name" content="Weacond" />
+        <meta property="og:locale" content={lang === "zh" ? "zh_CN" : "en_US"} />
+        <meta property="og:url" content="https://weacond.com/ebooks" />
+      </Head>
       <Navbar />
       <div className="bg-white border-b border-slate-200 pt-20 pb-17">
         <div className="max-w-5xl mx-auto px-4 text-center">

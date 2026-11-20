@@ -5,29 +5,10 @@ import StructuredData from "../components/StructuredData";
 import { organizationLd, webApplicationLd, faqLd } from "../lib/jsonLd";
 import { TOOLS } from "../lib/toolsIndex";
 import FirstRunWelcome from "../components/FirstRunWelcome";
+import Head from "next/head";
 
-export const metadata = {
-  title: "Weacond — 让投资变得轻松、便捷、稳健",
-  description:
-    "Weacond 是隐私优先、中英双语的量化投资平台：本地 AI 陪你走完「学→练→用」——量化教育 × 金融工具 × 策略市场，数据全程不出设备。教育性参考，非投资建议。",
-  keywords: [
-    "Weacond", "投资教育", "理性投资", "金融AI", "期权",
-    "卖Put", "公允价值", "技术信号", "回测",
-    "financial education", "options trading", "AI investing",
-    "privacy first", "bilingual quant", "strategy marketplace",
-  ],
-  openGraph: {
-    title: "Weacond — 让投资变得轻松、便捷、稳健",
-    description: "隐私优先、双语的量化投资平台：从学到用，本地 AI 全程不出设备。",
-    type: "website", locale: "zh_CN", siteName: "Weacond",
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: "Weacond — 让投资变得轻松、便捷、稳健",
-    description: "隐私优先、双语的量化投资平台：从学到用，本地 AI 全程不出设备。",
-  },
-  robots: { index: true, follow: true },
-};
+// 元数据已迁移到下方 <Head>：Pages Router 忽略 App Router 的 `export const metadata`，
+// 若只写该导出则 title/meta/OG 不会渲染（SEO 缺陷，曾出现于本首页）。
 
 // 首页 FAQ（诚实、教育性，供 JSON-LD；反幻觉：不编造收益/评分）
 // 工具数从注册表派生，避免与 lib/toolsIndex.js 脱节
@@ -60,6 +41,60 @@ export default function Home() {
   const L = lang === "en" ? en : zh;
   return (
     <div className="min-h-screen bg-slate-50 font-sans text-slate-900">
+      <Head>
+        <title>
+          {lang === "en"
+            ? "Weacond — Invest with clarity, confidence, and discipline"
+            : "Weacond — 让投资变得轻松、便捷、稳健"}
+        </title>
+        <meta
+          name="description"
+          content={
+            lang === "en"
+              ? "Weacond is a privacy-first, bilingual quantitative investing platform: local AI guides you through learn→practice→apply — quant education × financial tools × strategy marketplace. Data never leaves your device. Educational reference, not investment advice."
+              : "Weacond 是隐私优先、中英双语的量化投资平台：本地 AI 陪你走完「学→练→用」——量化教育 × 金融工具 × 策略市场，数据全程不出设备。教育性参考，非投资建议。"
+          }
+        />
+        <meta
+          name="keywords"
+          content="Weacond,投资教育,理性投资,金融AI,期权,卖Put,公允价值,技术信号,回测,financial education,options trading,AI investing,privacy first,bilingual quant,strategy marketplace"
+        />
+        <meta name="robots" content="index, follow" />
+        <link rel="canonical" href="https://weacond.com/" />
+        <meta
+          property="og:title"
+          content={
+            lang === "en"
+              ? "Weacond — Invest with clarity, confidence, and discipline"
+              : "Weacond — 让投资变得轻松、便捷、稳健"}
+        />
+        <meta
+          property="og:description"
+          content={
+            lang === "en"
+              ? "Privacy-first, bilingual quant platform: from learn to apply, with local AI that never leaves your device."
+              : "隐私优先、双语的量化投资平台：从学到用，本地 AI 全程不出设备。"}
+        />
+        <meta property="og:type" content="website" />
+        <meta property="og:site_name" content="Weacond" />
+        <meta property="og:locale" content={lang === "zh" ? "zh_CN" : "en_US"} />
+        <meta property="og:url" content="https://weacond.com/" />
+        <meta name="twitter:card" content="summary_large_image" />
+        <meta
+          name="twitter:title"
+          content={
+            lang === "en"
+              ? "Weacond — Invest with clarity, confidence, and discipline"
+              : "Weacond — 让投资变得轻松、便捷、稳健"}
+        />
+        <meta
+          name="twitter:description"
+          content={
+            lang === "en"
+              ? "Privacy-first, bilingual quant platform: local AI that never leaves your device."
+              : "隐私优先、双语的量化投资平台：从学到用，本地 AI 全程不出设备。"}
+        />
+      </Head>
       <Navbar />
       <StructuredData data={[organizationLd(), webApplicationLd(), faqLd(HOME_FAQ)]} />
       {/* Hero */}
