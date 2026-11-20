@@ -52,8 +52,8 @@
 ## 2. Cloudflare R2（双桶）
 - [ ] 创建公开桶 `weacond-public`（预览/封面/index.json，开 Public access 或绑域名）
 - [ ] 创建私有桶 `weacond-private`（完整正文/PDF，关 Public access）
-- [ ] 把本地 `private/ebooks/content/*` 与 `private/ebooks/files/*` 上传到私有桶
-- [ ] 把 `public/ebooks/preview/*` 与 `index.json` 上传到公开桶（CI 会自动同步 public/）
+- [ ] **内容无需手动上传**：`git push` 到 main 后，CI（`sync-public-r2` / `sync-private-r2`）用 REST API（`curl PUT`）自动把 `public/ebooks/preview/*`+`index.json` → 公开桶、`private/ebooks/content/*`+`files/*` → 私有桶（带「防全文泄漏」保险丝）
+- [ ] 建桶推荐 `npm run enable:r2`（幂等 + 开公共访问）；`wrangler.toml` 的 `[[r2_buckets]]` 绑定保持注释即可（电子书走 REST，不影响卖书）
 
 ## 3. Supabase
 - [ ] 新建项目，在 SQL Editor 执行 `supabase/schema.sql`
@@ -75,6 +75,8 @@
 git push origin main            # 触发 .github/workflows/deploy.yml
 # CI 自动：build → 同步公开 R2 → 同步私有 R2（需 R2 密钥）→ 发布 Cloudflare Pages
 ```
+
+> ⚠️ **CI 绿 ≠ 功能正常**：写密钥 / 同步 R2 / 冒烟这些运行时步骤都是 `continue-on-error`，CI 显示绿**不代表** Stripe/Supabase/R2 已生效。务必看日志确认「Set Cloudflare runtime secrets」成功 + §6 冒烟各路由 200，并真用测试卡下单一次。
 
 ## 6. 上线后冒烟测试
 - [ ] `/` `/ebooks` 渲染 25 本 + 套装

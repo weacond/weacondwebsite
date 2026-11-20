@@ -44,22 +44,22 @@
 1. **R2** → 左上角 → 点你的账号名 → **账户设置**
 2. 复制 **Account ID** → 填到 `.env` 的 `R2_ACCOUNT_ID`
 
-### 1.4 上传文件到 R2
+### 1.4 建桶 + 让 CI 自动同步（**无需手动上传**）
 
-用 Cloudflare CLI：
+R2 内容**由 CI 自动同步**，不要手动 `wrangler r2 object put`：
+- 公开桶 `weacond-public`：预览 + `index.json`（来自 `public/ebooks/`）
+- 私有桶 `weacond-private`：全书正文 `content/{slug}.md`（来自 `private/ebooks/content/`）
 
-```bash
-npm install -g wrangler
+`git push` 到 main 后，`deploy.yml` 的两个 R2 job（`sync-public-r2` / `sync-private-r2`）
+用 REST API（`curl PUT`）把内容同步到对应桶，并带「防全文泄漏」保险丝——
+`public/ebooks` 下若出现 `content/` 文件即构建失败，杜绝全文误入公开桶。
 
-# 上传公开文件（预览 + 目录 + 封面）
-wrangler r2 object put weacond-public/index.json --file public/ebooks/index.json
-wrangler r2 object put weacond-public/preview/rational-101.md --file public/ebooks/preview/rational-101.md
+只需**建好两个桶**（二选一）：
+- 推荐：`npm run enable:r2`（脚本 `scripts/enableR2.mjs` 幂等建桶 + 开公共访问）
+- 或控制台：R2 → 建 `weacond-public`（开公共访问）、`weacond-private`（关公共访问）
 
-# 上传私有内容（完整 MD）
-wrangler r2 object put weacond-private/content/rational-101.md --file private/ebooks/rational-101.md
-```
-
-> 批量上传可以用 `wrangler r2 bucket sync` 或写脚本循环。
+> `wrangler.toml` 的 `[[r2_buckets]]` 绑定保持注释即可（可选「冗余保险」）；
+> 不取消不影响卖书——电子书走 `R2_PUBLIC_URL` + REST，不依赖 wrangler 绑定。
 
 ---
 
@@ -153,7 +153,7 @@ cp .env.example .env.local
 | Secret 名 | 值 |
 |-----------|-----|
 | `CF_ACCOUNT_ID` | Cloudflare Account ID |
-| `CLOUDFLARE_API_TOKEN` | Cloudflare API Token（Worker 部署用） |
+| `CLOUDFLARE_API_TOKEN` | Cloudflare API Token（Pages 部署 + 写运行时密钥用；需 Workers Scripts:Write + Pages:Read/Write + R2 权限） |
 | `R2_ACCOUNT_ID` | 同 CF_ACCOUNT_ID |
 | `R2_API_TOKEN` | R2 API Token |
 | `R2_PUBLIC_URL` | `https://weacond-public.r2.cloudflarestorage.com` |
@@ -222,9 +222,9 @@ weacondwebsite/
 ├── public/ebooks/
 │   ├── index.json       ← 25 本书目录
 │   └── preview/         ← 公开预览（3 本免费）
-├── private/ebooks/      ← 付费内容（不部署，上传到 R2）
+├── private/ebooks/      ← 付费内容（不部署，由 CI 同步到 R2 私有桶）
 ├── supabase/schema.sql  ← 数据库
-├── wrangler.toml        ← Worker 配置
+├── wrangler.toml        ← Pages/边缘函数配置（[[r2_buckets]] 默认注释）
 ├── scripts/
 │   ├── gen_index.py     ← 生成 index.json
 │   └── syncR2.js        ← R2 同步脚本

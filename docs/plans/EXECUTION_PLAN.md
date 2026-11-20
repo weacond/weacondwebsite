@@ -431,6 +431,7 @@
 
 **关键文件（已确认）**
 - 部署：`next.config.js`（注释写明「架构：Cloudflare Workers」）、`package.json`（`deploy` 脚本 = `next-on-pages` + `wrangler deploy`）、`.github/workflows/deploy.yml`（3 个 job：部署 Worker → 同步公开 R2 → 同步私有 R2）。
+  > ⚠️ 现状注（2026-11-20）：部署目标实为 **Cloudflare Pages**（`wrangler pages deploy`），非独立 Worker → Durable Object 不可用；`deploy.yml` 现为 6 job（test / r2-gate / deploy-worker / sync-public-r2 / sync-private-r2 / smoke），6 个运行时密钥由 CI 自动写入 Pages。以 `docs/LAUNCH_RUNBOOK.md` / `docs/plans/DEPLOY.md` 为准。
 - 存储：`lib/r2.js`（双桶 + 签名 URL + `normalizeBook`/`resolvePath`）、`scripts/uploadR2.mjs`、`scripts/syncR2.js`。
 - 支付：`lib/stripe.js`（`BOOK_CATALOG` + `BUNDLE`）、`pages/api/checkout.js` + `checkout/webhook.js`、`pages/api/purchases.js`。
 - 用户/订阅：`lib/supabase.js`、`pages/api/auth.js`、`pages/login.js`。
