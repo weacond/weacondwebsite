@@ -32,14 +32,14 @@ function loadEnv(file) {
 }
 
 // —— 占位符识别：英文 + 中文占位串 ——
-const PLACEHOLDER = /your|xxxx|placeholder|todo|示例|粘贴|你的|sample|\$<|<\w+>|\[\w+\]/i;
-function varState(val) {
+export const PLACEHOLDER = /your|xxxx|placeholder|todo|示例|粘贴|你的|sample|\$<|<\w+>|\[\w+\]/i;
+export function varState(val) {
   if (!val) return "missing";
   if (PLACEHOLDER.test(val)) return "placeholder";
   return "ok";
 }
 // 一个集成的状态 = 其所有变量里最差的那个
-function integrationState(states) {
+export function integrationState(states) {
   if (states.some((s) => s === "missing")) return "missing";
   if (states.some((s) => s === "placeholder")) return "placeholder";
   return "ok";
@@ -140,4 +140,6 @@ function main() {
   }
 }
 
-main();
+// CLI 入口（被 import 时不触发，便于单测其纯函数 varState/integrationState/PLACEHOLDER）。
+const isMain = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+if (isMain) main();
