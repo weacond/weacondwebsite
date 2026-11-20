@@ -10,11 +10,6 @@ import StructuredData from "../components/StructuredData";
 import { howToLd, breadcrumbLd } from "../lib/jsonLd";
 import { MC_PRESETS, runSimulation } from "../lib/monteCarlo";
 
-export const metadata = {
-  title: "蒙特卡洛风险模拟器 — Weacond",
-  description: "给定资产的日度 μ/σ，模拟 N 条财富路径，读出终端财富分布、腰斩/归零概率、回撤分位与扇形图。教育性工具，非投资建议。",
-  robots: { index: true, follow: true },
-};
 
 export default function MonteCarloPage() {
   const { lang } = useLanguage();

@@ -14,11 +14,6 @@ import FaqSection from "../components/FaqSection";
 import Link from "next/link";
 import { alphaSummary, ALPHA_PRESETS } from "../lib/alpha";
 
-export const metadata = {
-  title: "Jensen's Alpha 计算器 — Weacond",
-  description: "输入组合收益、市场收益、无风险利率与 beta，算 CAPM 预期收益与 Jensen's Alpha（纯超额）；衡量跑赢/跑输市场。教育性参考。",
-  robots: { index: true, follow: true },
-};
 
 const verdictColor = {
   strong: "text-emerald-600",

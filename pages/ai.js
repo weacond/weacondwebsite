@@ -34,11 +34,6 @@ const AI_FAQ = [
   },
 ];
 
-export const metadata = {
-  title: "本地 AI 助手 — Weacond",
-  description: "WebGPU 本地推理，数据永不上传，零推理成本",
-  robots: { index: true, follow: true },
-};
 
 // 模型元数据：单一数据源 lib/ai.js MODEL_METADATA（UI 简写 id 经 MODEL_MAP 解析为 web-llm 真实 id）
 const MODELS = Object.entries(MODEL_METADATA).map(([id, m]) => ({

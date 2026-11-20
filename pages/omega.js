@@ -18,11 +18,6 @@ import {
   OMEGA_PRESETS,
 } from "../lib/omega";
 
-export const metadata = {
-  title: "Omega 比率计算器 — Weacond",
-  description: "输入一串周期收益与阈值，算欧米伽比率 Omega = 上行总量 ÷ 下行总量；Sharpe/Sortino 的分布推广，不假设正态。教育性参考。",
-  robots: { index: true, follow: true },
-};
 
 const verdictColor = {
   excellent: "text-emerald-600",

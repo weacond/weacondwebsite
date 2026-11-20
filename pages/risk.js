@@ -12,11 +12,6 @@ import FaqLd from "../components/FaqLd";
 import FaqSection from "../components/FaqSection";
 import { CURVE_PRESETS, getCurvePreset, buildRiskDashboard, riskTier } from "../lib/riskDashboard";
 
-export const metadata = {
-  title: "风险与绩效仪表盘 — Weacond",
-  description: "输入一条净值曲线或用预设，一次性读出最大回撤/持续/恢复、VaR/CVaR 尾部风险、偏度峰度，以及夏普/索提诺/卡玛/欧米伽/尾部/斯特林六大绩效比率。教育性工具，非投资建议。",
-  robots: { index: true, follow: true },
-};
 
 const TIER_CLS = {
   emerald: "bg-emerald-100 text-emerald-700 border-emerald-300",

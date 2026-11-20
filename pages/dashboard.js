@@ -10,10 +10,6 @@ import { manageSubscription } from "../lib/subscribeClient.js";
 import { notifyOnboardingProgress } from "../lib/onboardingTrigger.js";
 import EmptyState from "../components/EmptyState";
 
-export const metadata = {
-  title: "仪表盘 — Weacond",
-  robots: { index: false },
-};
 
 // 任务系统 — 3天体验引导
 const TASKS = [

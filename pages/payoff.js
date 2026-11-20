@@ -14,11 +14,6 @@ import FaqSection from "../components/FaqSection";
 import Link from "next/link";
 import { payoffSummary, PAYOFF_PRESETS } from "../lib/payoff";
 
-export const metadata = {
-  title: "盈亏比计算器 — Weacond",
-  description: "输入平均每笔盈利与平均每笔亏损，算盈亏比 Payoff = 平均盈利 ÷ 平均亏损；交易系统的经典绩效指标，>1 表示平均盈利压过平均亏损。教育性参考。",
-  robots: { index: true, follow: true },
-};
 
 const verdictColor = {
   excellent: "text-emerald-600",

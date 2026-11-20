@@ -8,11 +8,6 @@ import Head from "next/head";
 import Link from "next/link";
 import { useRouter } from "next/router";
 
-export const metadata = {
-  title: "模拟交易 — Weacond",
-  description: "零风险练习交易，模拟真实市场，验证策略有效性",
-  robots: { index: false },
-};
 
 export default function PaperPage() {
   const { lang } = useLanguage();

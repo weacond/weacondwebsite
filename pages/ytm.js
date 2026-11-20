@@ -14,11 +14,6 @@ import {
   ytmSummary, YTM_PRESETS,
 } from "../lib/ytm";
 
-export const metadata = {
-  title: "到期收益率 YTM 计算器 — Weacond",
-  description: "YTM=使债券价格=面值的折现率（二分法求解，年付息）。教育性参考，非投资建议。",
-  robots: { index: true, follow: true },
-};
 
 export default function YtmPage() {
   const { lang } = useLanguage();

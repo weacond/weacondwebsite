@@ -2,11 +2,6 @@ import Navbar from "../components/Navbar";
 import { useLanguage } from "../contexts/LanguageContext";
 import Head from "next/head";
 
-export const metadata = {
-  title: "关于 Weacond",
-  description: "Weacond 的使命、团队与理念",
-  robots: { index: true, follow: true },
-};
 
 export default function AboutPage() {
   const { lang } = useLanguage();

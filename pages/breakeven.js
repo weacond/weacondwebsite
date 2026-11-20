@@ -14,11 +14,6 @@ import {
   breakevenSummary, rrBand, BREAKEVEN_PRESETS,
 } from "../lib/breakeven";
 
-export const metadata = {
-  title: "含手续费盈亏平衡计算器 — Weacond",
-  description: "扣手续费后多少价打平：平衡价=入场·(1±fee)/(∓fee)，并给出扣费后有效盈亏比。教育性参考。",
-  robots: { index: true, follow: true },
-};
 
 export default function BreakevenPage() {
   const { lang } = useLanguage();

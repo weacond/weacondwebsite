@@ -6,11 +6,6 @@ import { useLanguage } from "../../contexts/LanguageContext";
 import Head from "next/head";
 import Link from "next/link";
 
-export const metadata = {
-  title: "我的策略 — Weacond",
-  description: "你已获取的量化策略，一键在回测中试用",
-  robots: { index: false, follow: true },
-};
 
 // 与 /api/strategies/owned（仅 id，PII-free）取数，与市场目录 /api/strategies 求交得绩效摘要。
 // 三种态：未登录(401)→登录提示；已登录空(200 [])→引导去市场；已登录有→列表。

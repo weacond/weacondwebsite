@@ -6,10 +6,6 @@ import { PRIVACY_SECTIONS, PRIVACY_META } from "../lib/legalContent";
 import { dsrText } from "../lib/privacyRequest";
 import DataSubjectRequestForm from "../components/DataSubjectRequestForm";
 
-export const metadata = {
-  title: "隐私政策 — Weacond",
-  robots: { index: false },
-};
 
 export default function PrivacyPage() {
   const { lang } = useLanguage();

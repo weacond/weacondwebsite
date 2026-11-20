@@ -16,11 +16,6 @@ import {
   LEVERAGE_PRESETS,
 } from "../lib/leverage";
 
-export const metadata = {
-  title: "杠杆与强平计算器 — Weacond",
-  description: "输入杠杆倍数与价格变动，算名义价值、放大后盈亏、强平价与最大亏损。教育性参考。",
-  robots: { index: true, follow: true },
-};
 
 export default function LeveragePage() {
   const { lang } = useLanguage();

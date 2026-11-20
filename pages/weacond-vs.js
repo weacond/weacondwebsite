@@ -23,12 +23,6 @@ import Link from "next/link";
 import FaqSection from "../components/FaqSection";
 import { webApplicationLd, faqLd, breadcrumbLd, toScript } from "../lib/jsonLd.js";
 
-export const metadata = {
-  title: "Weacond vs 其他金融工具 — 何时选谁",
-  description:
-    "Weacond 与 Investopedia、Finance Toolkit、在线计算器/电子表格的能力对比 + 何时用谁：确定性可复现、双语同源、教育一体、可被 AI 助手经 MCP 调用、本地隐私 AI、双运行时。仅供参考，非投资建议。",
-  robots: { index: true, follow: true },
-};
 
 // 对比矩阵列（工具）——竞品名用其通用名，不评价。
 const COLUMNS = [

@@ -9,11 +9,6 @@ import CalcLd from "../components/CalcLd";
 import StructuredData from "../components/StructuredData";
 import { howToLd, breadcrumbLd } from "../lib/jsonLd";
 import { varSummary, VAR_PRESETS } from "../lib/var";
-export const metadata = {
-  title: "VaR 风险价值计算器 — Weacond",
-  description: "参数法(高斯) + 历史法 VaR 与预期短缺 ES(CVaR)；多置信度/持有期。教育性参考，非投资建议。",
-  robots: { index: true, follow: true },
-};
 const zh = {
   title: "VaR 风险价值计算器",
   subtitle:

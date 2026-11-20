@@ -11,11 +11,6 @@ import { howToLd, breadcrumbLd } from "../lib/jsonLd";
 import Link from "next/link";
 import { irr, annualize, validCashflows, cashflowInsight } from "../lib/xirr";
 
-export const metadata = {
-  title: "IRR / XIRR 计算器 — Weacond",
-  description: "输入现金流序列，反解内部收益率 IRR 与年化回报。真实不规则现金流的标准口径。教育性参考。",
-  robots: { index: true, follow: true },
-};
 
 // 预设：负=投入，正=回收
 const PRESETS = [

@@ -9,11 +9,6 @@ import CalcLd from "../components/CalcLd";
 import StructuredData from "../components/StructuredData";
 import { howToLd, breadcrumbLd } from "../lib/jsonLd";
 import { continuousSummary, CONTINUOUS_PRESETS } from "../lib/continuousCompound";
-export const metadata = {
-  title: "连续复利计算器 — Weacond",
-  description: "FV=P·e^(rt)；倍增倍数=e^(rt)；连续有效利率=e^r−1。教育性参考，非投资建议。",
-  robots: { index: true, follow: true },
-};
 const zh = {
   title: "连续复利计算器",
   subtitle: "终值=P·e^(rt)；倍增倍数=e^(rt)；连续有效利率=e^r−1。教育性参考，非投资建议。",

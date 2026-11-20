@@ -10,11 +10,6 @@ import StructuredData from "../components/StructuredData";
 import { howToLd, breadcrumbLd } from "../lib/jsonLd";
 import { planForPreset, PRESETS } from "../lib/portfolioPresets";
 
-export const metadata = {
-  title: "组合优化器 — Weacond",
-  description: "给定一篮子资产（收益/波动/相关），对比等权/逆波动/风险平价/最大夏普/最小方差五种配权，给出夏普、波动、HHI、等效资产数、分散化比率与有效前沿。教育性工具，非投资建议。",
-  robots: { index: true, follow: true },
-};
 
 const PLAN_CLS = {
   equal: "border-slate-200",

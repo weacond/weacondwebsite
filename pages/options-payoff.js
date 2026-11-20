@@ -14,11 +14,6 @@ import {
   payoffSummary, PAYOFF_PRESETS,
 } from "../lib/optionsPayoff";
 
-export const metadata = {
-  title: "期权盈亏 / 盈亏平衡计算器 — Weacond",
-  description: "到期盈亏=内在价值∓权利金，盈亏平衡点，最大盈亏。单腿期权。教育性参考，非投资建议。",
-  robots: { index: true, follow: true },
-};
 
 function fmtNum(x) {
   if (!Number.isFinite(x)) return x > 0 ? "∞" : "−∞";

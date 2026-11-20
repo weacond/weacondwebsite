@@ -9,11 +9,6 @@ import CalcLd from "../components/CalcLd";
 import StructuredData from "../components/StructuredData";
 import { howToLd, breadcrumbLd } from "../lib/jsonLd";
 import { fundingSummary, FUNDING_PRESETS } from "../lib/fundingRate";
-export const metadata = {
-  title: "永续资金费率成本计算器 — Weacond",
-  description: "资金费=名义本金×费率×期数；年化=费率×每年期数；空头可收资金费。教育性参考，非投资建议。",
-  robots: { index: true, follow: true },
-};
 const zh = {
   title: "永续资金费率成本计算器",
   subtitle: "资金费 = 名义本金 × 费率 × 期数；年化 = 费率 × 每年期数；费率为负时持有方收资金费。教育性参考，非投资建议。",

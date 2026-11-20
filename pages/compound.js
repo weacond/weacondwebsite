@@ -11,11 +11,6 @@ import { howToLd, breadcrumbLd } from "../lib/jsonLd";
 import Link from "next/link";
 import { futureValue, dcaVsLump, doublingYears, yearSchedule, validCompound } from "../lib/compound";
 
-export const metadata = {
-  title: "复利投资规划器 — Weacond",
-  description: "本金 + 每月定投，按月复利计算终值、利息贡献；对比 DCA 与一次性投入，附 72 法则。教育性参考。",
-  robots: { index: true, follow: true },
-};
 
 const fmt = (n) => Number.isFinite(n) ? Math.round(n).toLocaleString() : "—";
 

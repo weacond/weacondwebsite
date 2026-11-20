@@ -12,11 +12,6 @@ import Link from "next/link";
 import {
   dripSummary, DRIP_PRESETS,
 } from "../lib/drip";
-export const metadata = {
-  title: "红利再投资 / 总收入计算器 — Weacond",
-  description: "第t年红利=P·y·(1+g)^(t−1)，累计红利，收入倍数。教育性参考，非投资建议。",
-  robots: { index: true, follow: true },
-};
 function fmtMoney(x) {
   if (!Number.isFinite(x)) return "—";
   return Math.round(x).toLocaleString();

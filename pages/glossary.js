@@ -7,11 +7,6 @@ import Head from "next/head";
 import Link from "next/link";
 import { groupedGlossary, GLOSSARY } from "../lib/glossary";
 
-export const metadata = {
-  title: "量化概念词典 — Weacond",
-  description: "风险/收益/组合/期权/凯利核心概念的中英定义，并链接到对应计算工具。教育性参考。",
-  robots: { index: true, follow: true },
-};
 
 export default function GlossaryPage() {
   const { lang } = useLanguage();

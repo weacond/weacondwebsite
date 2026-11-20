@@ -8,11 +8,6 @@ import Head from "next/head";
 import Link from "next/link";
 import { search, indexStats } from "../lib/search";
 
-export const metadata = {
-  title: "全站搜索 — Weacond",
-  description: "搜索工具与量化概念：输入关键字，实时匹配工具与词典。",
-  robots: { index: true, follow: true },
-};
 
 export default function SearchPage() {
   const { lang } = useLanguage();

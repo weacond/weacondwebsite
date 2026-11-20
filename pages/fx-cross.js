@@ -12,11 +12,6 @@ import Link from "next/link";
 import {
   fxCrossSummary, FXCROSS_PRESETS,
 } from "../lib/fxCross";
-export const metadata = {
-  title: "FX 交叉汇率 / 货币换算计算器 — Weacond",
-  description: "交叉汇率=A/C=(A/B)/(B/C)，货币换算，交叉对点值。教育性参考，非交易建议。",
-  robots: { index: true, follow: true },
-};
 function fmtNum(x) {
   if (!Number.isFinite(x)) return "—";
   return x.toLocaleString(undefined, { maximumFractionDigits: 4 });

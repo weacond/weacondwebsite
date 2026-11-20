@@ -12,11 +12,6 @@ import Link from "next/link";
 import {
   betaSummary, BETA_PRESETS,
 } from "../lib/portfolioBeta";
-export const metadata = {
-  title: "组合 Beta / 系统性风险计算器 — Weacond",
-  description: "组合beta=Σwᵢβᵢ，系统回报=β×市场回报，系统/非系统风险分解。教育性参考，非投资建议。",
-  robots: { index: true, follow: true },
-};
 export default function PortfolioBetaPage() {
   const { lang } = useLanguage();
   const L = lang === "en" ? en : zh;

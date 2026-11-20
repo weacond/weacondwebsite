@@ -13,11 +13,6 @@ import {
   zView, ZSCORE_PRESETS,
 } from "../lib/zscore";
 
-export const metadata = {
-  title: "Z 分数 / 标准化计算器 — Weacond",
-  description: "输入数值、均值与标准差，算 Z 分数、正态百分位与分级。用于均值回归与异常检测，教育性参考。",
-  robots: { index: true, follow: true },
-};
 
 export default function ZScorePage() {
   const { lang } = useLanguage();

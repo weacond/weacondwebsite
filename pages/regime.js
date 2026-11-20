@@ -11,11 +11,6 @@ import { howToLd, breadcrumbLd } from "../lib/jsonLd";
 import Link from "next/link";
 import { evaluateRegime, REGIME_PRESETS } from "../lib/regime";
 
-export const metadata = {
-  title: "市场状态分类器 — 风险偏好 / 规避 — Weacond",
-  description: "由 VIX、价格 vs 200 日均线、10Y-2Y 利差、信用利差判定当前 Risk-On 还是 Risk-Off。教育性参考。",
-  robots: { index: true, follow: true },
-};
 
 export default function RegimePage() {
   const { lang } = useLanguage();

@@ -19,11 +19,6 @@ import {
   CALMAR_PRESETS,
 } from "../lib/calmar";
 
-export const metadata = {
-  title: "Calmar 比率计算器 — Weacond",
-  description: "输入一串周期收益，算年化收益(CAGR)、最大回撤(MDD) 与 Calmar = 年化÷|回撤|；含净 Calmar 与风险调整解读。教育性参考。",
-  robots: { index: true, follow: true },
-};
 
 // 周期频率选项（每年周期数）。
 const FREQ_OPTIONS = [1, 4, 12, 52, 252];

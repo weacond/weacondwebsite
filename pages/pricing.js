@@ -3,11 +3,6 @@ import { useLanguage } from "../contexts/LanguageContext";
 import Head from "next/head";
 import PlanCta from "../components/PlanCta";
 
-export const metadata = {
-  title: "定价方案 — Weacond",
-  description: "从免费到机构级，选择最适合你的方案",
-  robots: { index: true, follow: true },
-};
 
 export default function PricingPage() {
   const { lang } = useLanguage();

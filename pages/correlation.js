@@ -10,11 +10,6 @@ import StructuredData from "../components/StructuredData";
 import { howToLd, breadcrumbLd } from "../lib/jsonLd";
 import { CORR_PRESETS, diversifyPlan } from "../lib/correlationLab";
 
-export const metadata = {
-  title: "相关性 & 分散化 — Weacond",
-  description: "给定资产篮子（相关矩阵 + 波动率），等权 vs 逆波动配权下读取分散化比率 DR、HHI、逐对相关强度与相关性热力图。教育性工具，非投资建议。",
-  robots: { index: true, follow: true },
-};
 
 function corrColor(rho) {
   const a = Math.min(1, Math.abs(rho));

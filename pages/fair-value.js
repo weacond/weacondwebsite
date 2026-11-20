@@ -14,11 +14,6 @@ import {
   fairValueSummary, FAIRVALUE_PRESETS,
 } from "../lib/fairValue";
 
-export const metadata = {
-  title: "公允价值（Fair Value）计算器 — Weacond",
-  description: "P/E 回归 + 戈登增长(DDM) + 格雷厄姆安全边际。教育性参考，不构成投资建议。",
-  robots: { index: true, follow: true },
-};
 
 function fmtMoney(x) {
   if (!Number.isFinite(x)) return "—";

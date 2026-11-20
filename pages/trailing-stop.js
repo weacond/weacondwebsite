@@ -12,11 +12,6 @@ import FaqLd from "../components/FaqLd";
 import FaqSection from "../components/FaqSection";
 import Link from "next/link";
 import { trailingStopSummary, TRAILING_STOP_PRESETS } from "../lib/trailingStop";
-export const metadata = {
-  title: "移动止损 — Weacond",
-  description: "移动止损/保本止损/已实现R。教育性参考，非投资建议。",
-  robots: { index: true, follow: true },
-};
 const zh = {
   title: "移动止损 / 保本止损计算器",
   subtitle: "已实现R=盈亏÷每单位风险；移动止损=按跟踪距离滚动；保本=达到触发R后止损移成本。教育性参考，非投资建议。",

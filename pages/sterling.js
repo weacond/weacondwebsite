@@ -14,11 +14,6 @@ import FaqSection from "../components/FaqSection";
 import Link from "next/link";
 import { sterlingSummary, STERLING_PRESETS } from "../lib/sterling";
 
-export const metadata = {
-  title: "斯特林比率计算器 — Weacond",
-  description: "输入总收益与最长连续亏损交易数，算斯特林比率 Sterling = 总收益 ÷ 最长连亏；把收益按最坏连亏归一，衡量抗回撤韧性，与卡玛比率互补。教育性参考。",
-  robots: { index: true, follow: true },
-};
 
 const verdictColor = {
   excellent: "text-emerald-600",

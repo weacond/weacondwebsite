@@ -11,11 +11,6 @@ import { howToLd, breadcrumbLd } from "../lib/jsonLd";
 import Link from "next/link";
 import { simulateSystem, validSim, simInsight, SIM_PRESETS } from "../lib/systemSim";
 
-export const metadata = {
-  title: "交易系统模拟器 — Weacond",
-  description: "给定胜率、盈亏比、每笔下注比例与交易次数，模拟净值曲线、最大回撤与破产概率。事前压力你的交易优势。教育性参考。",
-  robots: { index: true, follow: true },
-};
 
 // 净值曲线迷你折线（自包含 SVG，无图表库）
 function EquitySparkline({ curve, color = "#4f46e5" }) {

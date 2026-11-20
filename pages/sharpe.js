@@ -18,11 +18,6 @@ import {
   SHARPE_PRESETS,
 } from "../lib/sharpe";
 
-export const metadata = {
-  title: "Sharpe Ratio 夏普比率计算器 — Weacond",
-  description: "输入一串周期收益，算年化收益(CAGR)、年化波动率与夏普比率 Sharpe = (年化收益 − 无风险) ÷ 年化波动率；经典风险调整收益。教育性参考。",
-  robots: { index: true, follow: true },
-};
 
 // 周期频率选项（每年周期数）。
 const FREQ_OPTIONS = [1, 4, 12, 52, 252];

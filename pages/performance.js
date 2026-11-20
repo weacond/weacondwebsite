@@ -10,11 +10,6 @@ import StructuredData from "../components/StructuredData";
 import { howToLd, breadcrumbLd } from "../lib/jsonLd";
 import { TRADE_PRESETS, tradeScorecard, gradePerformance } from "../lib/performance";
 
-export const metadata = {
-  title: "交易日志 / 业绩报告 — Weacond",
-  description: "输入一串每笔交易收益率，读出胜率、盈利因子、盈亏比、期望、连亏、夏普/索提诺与破产概率，并给出业绩评级。教育性工具，非投资建议。",
-  robots: { index: true, follow: true },
-};
 
 const GRADE_CLS = {
   emerald: "bg-emerald-100 text-emerald-700 border-emerald-300",

@@ -13,11 +13,6 @@ import FaqSection from "../components/FaqSection";
 import Link from "next/link";
 import { recoveryGainPct, recoveryTime, RECOVERY_TABLE, validDrawdown } from "../lib/drawdown";
 
-export const metadata = {
-  title: "回撤恢复计算器 — Weacond",
-  description: "给定回撤幅度与年化 CAGR，算出回本所需涨幅与预计恢复时间。揭示回撤的不对称性。教育性参考。",
-  robots: { index: true, follow: true },
-};
 
 export default function DrawdownPage() {
   const { lang } = useLanguage();

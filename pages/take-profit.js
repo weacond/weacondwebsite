@@ -10,11 +10,6 @@ import StructuredData from "../components/StructuredData";
 import { howToLd, breadcrumbLd } from "../lib/jsonLd";
 import Link from "next/link";
 import { takeProfitSummary, TAKE_PROFIT_PRESETS } from "../lib/takeProfit";
-export const metadata = {
-  title: "止盈目标 — Weacond",
-  description: "止盈价=入场±目标R×风险，R:R比，止盈回报%。教育性参考，非投资建议。",
-  robots: { index: true, follow: true },
-};
 const zh = {
   title: "止盈目标 / R:R 计算器",
   subtitle: "止盈价=入场±目标R×每单位风险；R:R=盈利/风险；止盈回报%=盈利/入场。教育性参考，非投资建议。",

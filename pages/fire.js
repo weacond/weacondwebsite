@@ -9,11 +9,6 @@ import CalcLd from "../components/CalcLd";
 import StructuredData from "../components/StructuredData";
 import { howToLd, breadcrumbLd } from "../lib/jsonLd";
 import { fireSummary, FIRE_PRESETS } from "../lib/fire";
-export const metadata = {
-  title: "FIRE 财务自由计算器 — Weacond",
-  description: "FIRE 目标=年支出/安全提取率；由储蓄率+实际增长求达标年数。教育性参考，非投资建议。",
-  robots: { index: true, follow: true },
-};
 const zh = {
   title: "FIRE 财务自由计算器",
   subtitle: "FIRE 目标=年支出/安全提取率；由储蓄率与实际增长求达标年数。教育性参考，非投资建议。",

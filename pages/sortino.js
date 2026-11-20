@@ -19,11 +19,6 @@ import {
   SORTINO_PRESETS,
 } from "../lib/sortino";
 
-export const metadata = {
-  title: "Sortino 比率计算器 — Weacond",
-  description: "输入一串周期收益，算年化收益(CAGR)、年化下行偏差与 Sortino = (CAGR − MAR) ÷ 下行偏差；只惩罚下行风险。教育性参考。",
-  robots: { index: true, follow: true },
-};
 
 // 周期频率选项（每年周期数）。
 const FREQ_OPTIONS = [1, 4, 12, 52, 252];

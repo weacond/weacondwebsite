@@ -14,11 +14,6 @@ import {
   expectancySummary, EXPECTANCY_PRESETS,
 } from "../lib/expectancy";
 
-export const metadata = {
-  title: "交易期望 / 盈亏因子计算器 — Weacond",
-  description: "期望=p·赢−(1−p)·输，盈亏因子=总盈/总亏，平衡胜率=输/(赢+输)。教育性参考，非投资建议。",
-  robots: { index: true, follow: true },
-};
 
 function fmtNum(x) {
   if (!Number.isFinite(x)) return "—";

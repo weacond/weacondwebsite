@@ -3,10 +3,6 @@ import Head from "next/head";
 import { useState } from "react";
 import { useLanguage } from "../contexts/LanguageContext";
 
-export const metadata = {
-  title: "联系我们 — Weacond",
-  robots: { index: false },
-};
 
 const zh = {
   title: "联系我们",

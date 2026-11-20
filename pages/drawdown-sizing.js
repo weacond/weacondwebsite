@@ -12,11 +12,6 @@ import { howToLd, breadcrumbLd } from "../lib/jsonLd";
 import FaqSection from "../components/FaqSection";
 import Link from "next/link";
 import { ddSizingSummary, DD_SIZING_PRESETS } from "../lib/drawdownSizing";
-export const metadata = {
-  title: "回撤→头寸缩放计算器 — Weacond",
-  description: "头寸=targetDD/stratDD；缩放收益；每笔最大亏损；风险调整夏普。教育性参考，非投资建议。",
-  robots: { index: true, follow: true },
-};
 function fmtPct(x) {
   if (!Number.isFinite(x)) return "—";
   return (x * 100).toFixed(1) + "%";

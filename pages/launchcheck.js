@@ -6,10 +6,6 @@ import { useLanguage } from "../contexts/LanguageContext";
 import { formatReport } from "../lib/launchCheckView";
 
 // 内部运营页：把 /api/launch-check 的 JSON 渲染成「上线就绪清单」。只显示是否已配，绝不回传密钥；noindex。
-export const metadata = {
-  title: "上线就绪清单 — Weacond",
-  robots: { index: false },
-};
 
 const SEV_STYLE = { blocker: "border-red-200 bg-red-50", recommended: "border-amber-200 bg-amber-50", optional: "border-slate-200 bg-slate-50" };
 const SEV_DOT = { blocker: "bg-red-500", recommended: "bg-amber-500", optional: "bg-slate-400" };

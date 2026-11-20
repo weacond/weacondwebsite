@@ -10,11 +10,6 @@ import { howToLd, breadcrumbLd } from "../lib/jsonLd";
 import Link from "next/link";
 import { DEFAULT_PORTFOLIO, stressAll, STRESS_SCENARIOS, totalWeight } from "../lib/stressTest";
 
-export const metadata = {
-  title: "组合压力测试 — 情景分析 — Weacond",
-  description: "把你的组合放到 2008 / 2020 / 2022 利率 / 2018 波动情景中，看每只资产贡献与总损失。教育性参考。",
-  robots: { index: true, follow: true },
-};
 
 export default function StressTestPage() {
   const { lang } = useLanguage();

@@ -11,11 +11,6 @@ import { howToLd, breadcrumbLd } from "../lib/jsonLd";
 import Link from "next/link";
 import { fearGauge, FEAR_PRESETS } from "../lib/fearIndex";
 
-export const metadata = {
-  title: "市场恐惧指数 — Weacond",
-  description: "VIX 风格恐惧仪表：确定性合成序列 + 0~100 恐惧分 + 情绪标签。教育性示例数据。",
-  robots: { index: true, follow: true },
-};
 
 // VIX 风格序列迷你折线（自包含 SVG）
 function VixSparkline({ data }) {

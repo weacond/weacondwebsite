@@ -5,12 +5,6 @@ import { useLanguage } from "../contexts/LanguageContext";
 import Head from "next/head";
 import Link from "next/link";
 
-export const metadata = {
-  title: "资源中心 · 学习路径 — Weacond",
-  description:
-    "从入门到精通：学习路径、策略市场、概念词典、投资书房与全部计算工具，一站直达。",
-  robots: { index: true, follow: true },
-};
 
 // 资源中心：把已分散在 100+ 页里的能力与内容，按「买家问题」聚成单一可发现入口。
 // 全部链接指向已存在的页面（零编造），设计语言与站内一致（卡片磁贴 + 分类分块）。

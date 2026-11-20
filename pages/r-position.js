@@ -9,11 +9,6 @@ import StructuredData from "../components/StructuredData";
 import { howToLd, breadcrumbLd } from "../lib/jsonLd";
 import Link from "next/link";
 import { rPositionSummary, R_POSITION_PRESETS } from "../lib/rPosition";
-export const metadata = {
-  title: "R-Multiple 头寸管理 — Weacond",
-  description: "风险金额=账户×risk%；预期盈利=风险×R；最大亏损=风险；每笔期望值。教育性参考，非投资建议。",
-  robots: { index: true, follow: true },
-};
 function fmtMoney(x) {
   if (!Number.isFinite(x)) return "—";
   return Math.round(x).toLocaleString();

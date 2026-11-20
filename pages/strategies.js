@@ -8,11 +8,6 @@ import Link from "next/link";
 import { STRATEGY_REGISTRY } from "../lib/backtest";
 import CreatorRevenue from "../components/CreatorRevenue";
 
-export const metadata = {
-  title: "策略市场 — Weacond",
-  description: "发现、评估、分享量化策略。创作者分润，用户零代码使用",
-  robots: { index: true, follow: true },
-};
 
 const DEMO_STRATEGIES = [
   { id: 1, name: "双均线趋势跟踪", author: "quant_joe", category: "趋势", sharpe: 1.8, maxDD: 12, trades: 45, winRate: 62, price: "免费", verified: true, desc: "10/30 日均线交叉，适合中大市值趋势行情" },

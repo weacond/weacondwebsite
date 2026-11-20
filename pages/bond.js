@@ -14,11 +14,6 @@ import {
   bondSummary, BOND_PRESETS,
 } from "../lib/bond";
 
-export const metadata = {
-  title: "债券价格 / 久期计算器 — Weacond",
-  description: "平价/溢价/折价、当前收益率、麦凯与修正久期（年付息）。教育性参考。",
-  robots: { index: true, follow: true },
-};
 
 export default function BondPage() {
   const { lang } = useLanguage();

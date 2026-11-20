@@ -17,11 +17,6 @@ import {
   DCA_PRESETS,
 } from "../lib/dca";
 
-export const metadata = {
-  title: "定投 vs 一次性（DCA vs Lump Sum）— Weacond",
-  description: "同样一笔钱，按月定投还是 t0 一次性投入？终值对比、优势分级与确定性蒙特卡洛胜率。教育性参考。",
-  robots: { index: true, follow: true },
-};
 
 export default function DcaPage() {
   const { lang } = useLanguage();

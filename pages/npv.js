@@ -10,11 +10,6 @@ import StructuredData from "../components/StructuredData";
 import { howToLd, breadcrumbLd } from "../lib/jsonLd";
 import Link from "next/link";
 import { npvSummary, NPV_PRESETS } from "../lib/npvCalc";
-export const metadata = {
-  title: "净现值 NPV — Weacond",
-  description: "NPV=Σ CF/(1+r)^t；折现因子；永续；年金。教育性参考，非投资建议。",
-  robots: { index: true, follow: true },
-};
 function fmtMoney(x) {
   if (!Number.isFinite(x)) return "—";
   return x.toFixed(0);

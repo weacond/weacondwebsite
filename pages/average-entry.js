@@ -14,11 +14,6 @@ import {
   positionSummary, pnlStatus, AVG_ENTRY_PRESETS,
 } from "../lib/avgEntry";
 
-export const metadata = {
-  title: "加仓均价与盈亏计算器 — Weacond",
-  description: "输入原持仓与加仓，算新的加权均价、现价盈亏与到目标价距离。交易复盘常用，教育性参考。",
-  robots: { index: true, follow: true },
-};
 
 export default function AverageEntryPage() {
   const { lang } = useLanguage();

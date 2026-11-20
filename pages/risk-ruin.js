@@ -16,11 +16,6 @@ import {
   ruinSummary, RUIN_PRESETS,
 } from "../lib/ruin";
 
-export const metadata = {
-  title: "破产概率（Risk of Ruin）计算器 — Weacond",
-  description: "由胜率、盈亏比与本金（R 单位）估算破产概率：P=（(q/w)·(1/rr)）^B。教育性参考。",
-  robots: { index: true, follow: true },
-};
 
 export default function RuinPage() {
   const { lang } = useLanguage();

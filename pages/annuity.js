@@ -12,11 +12,6 @@ import Link from "next/link";
 import {
   annuitySummary, ANNUITY_PRESETS,
 } from "../lib/annuity";
-export const metadata = {
-  title: "年金给付 / 退休规划计算器 — Weacond",
-  description: "年金给付=PMT=PV·r/(1−(1+r)^−n)，所需储蓄，给付年数。教育性参考，非投资建议。",
-  robots: { index: true, follow: true },
-};
 function fmtMoney(x) {
   if (!Number.isFinite(x)) return "—";
   return Math.round(x).toLocaleString();

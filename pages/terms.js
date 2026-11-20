@@ -4,10 +4,6 @@ import Head from "next/head";
 import { useLanguage } from "../contexts/LanguageContext";
 import { TERMS_SECTIONS, TERMS_META } from "../lib/legalContent";
 
-export const metadata = {
-  title: "服务条款 — Weacond",
-  robots: { index: false },
-};
 
 export default function TermsPage() {
   const { lang } = useLanguage();

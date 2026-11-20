@@ -14,11 +14,6 @@ import {
   barrierSummary, BARRIER_PRESETS,
 } from "../lib/barrier";
 
-export const metadata = {
-  title: "双屏障命中概率计算器 — Weacond",
-  description: "先触及目标还是先触及止损？经典两屏障模型：P(先触目标)=b/(a+b)。教育性参考。",
-  robots: { index: true, follow: true },
-};
 
 export default function BarrierPage() {
   const { lang } = useLanguage();

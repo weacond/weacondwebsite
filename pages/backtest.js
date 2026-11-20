@@ -15,11 +15,6 @@ import { assessWinRate } from "../lib/winRateStats.js";
 import { buildExecutableRun } from "../lib/strategyExecution.js";
 import { strategyMetrics } from "../lib/marketplace.js";
 
-export const metadata = {
-  title: "策略回测 — Weacond",
-  description: "策略回测引擎，支持多策略、蒙特卡洛模拟、完整绩效指标",
-  robots: { index: true, follow: true },
-};
 
 const METRIC_KEYS = [
   { key: "totalReturn", label: "总收益", labelEn: "Total Return", fmt: (v) => `${v > 0 ? "+" : ""}${v.toFixed(2)}%`, good: (v) => v > 0 },

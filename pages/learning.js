@@ -7,11 +7,6 @@ import Head from "next/head";
 import Link from "next/link";
 import { groupedPath, totalMinutes, LEARNING_PATH } from "../lib/learningPath";
 
-export const metadata = {
-  title: "量化学习路径 — Weacond",
-  description: "一条循序渐进的路径：入门→进阶→高级，串联支点/头寸/组合/风险/蒙特卡洛等工具。",
-  robots: { index: true, follow: true },
-};
 
 export default function LearningPage() {
   const { lang } = useLanguage();

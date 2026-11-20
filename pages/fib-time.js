@@ -9,11 +9,6 @@ import StructuredData from "../components/StructuredData";
 import { howToLd, breadcrumbLd } from "../lib/jsonLd";
 import Link from "next/link";
 import { fibTimeSummary, FIB_TIME_PRESETS, TIME_MULTS } from "../lib/fibTime";
-export const metadata = {
-  title: "斐波那契时间周期 — Weacond",
-  description: "时间轴斐波那契预测：t2+T×φ。教育性参考，非投资建议。",
-  robots: { index: true, follow: true },
-};
 function fmtNum(x) {
   if (!Number.isFinite(x)) return "—";
   return x.toFixed(2);

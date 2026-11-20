@@ -11,11 +11,6 @@ import { howToLd, breadcrumbLd } from "../lib/jsonLd";
 import Link from "next/link";
 import { hedgeRatio, validHedge, hedgeInsight, HEDGE_PRESETS } from "../lib/hedge";
 
-export const metadata = {
-  title: "对冲比率计算器 — Weacond",
-  description: "给定两资产相关 ρ 与波动，算最小方差对冲比率、残余风险与最优权重，对比 50/50。教育性参考。",
-  robots: { index: true, follow: true },
-};
 
 export default function HedgePage() {
   const { lang } = useLanguage();

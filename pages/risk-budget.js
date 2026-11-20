@@ -12,11 +12,6 @@ import { howToLd, breadcrumbLd } from "../lib/jsonLd";
 import FaqSection from "../components/FaqSection";
 import Link from "next/link";
 import { riskBudgetSummary, RISK_BUDGET_PRESETS } from "../lib/riskBudget";
-export const metadata = {
-  title: "风险预算仓位 — Weacond",
-  description: "风险金额=账户×风险比例；最大仓位=风险金额/VaR。教育性参考，非投资建议。",
-  robots: { index: true, follow: true },
-};
 const zh = {
   title: "风险预算仓位计算器",
   subtitle: "风险金额=账户×风险比例；最大仓位=风险金额÷每单位风险（VaR）。教育性参考，非投资建议。",

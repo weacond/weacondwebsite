@@ -2,7 +2,6 @@
 import Head from "next/head";
 import Link from "next/link";
 
-export const metadata = { title: '500 — Weacond', robots: { index: false } };
 
 export default function ServerError() {
   return (

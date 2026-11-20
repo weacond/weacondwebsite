@@ -10,11 +10,6 @@ import StructuredData from "../components/StructuredData";
 import { howToLd, breadcrumbLd } from "../lib/jsonLd";
 import Link from "next/link";
 import { goalSolverSummary, GOAL_PRESETS } from "../lib/goalSolver";
-export const metadata = {
-  title: "目标储蓄 / 复利逆解器 — Weacond",
-  description: "所需利率=(FV/PV)^(1/n)−1；所需年数=ln(FV/PV)/ln(1+r)；所需定投额。教育性参考，非投资建议。",
-  robots: { index: true, follow: true },
-};
 function fmtMoney(x) {
   if (!Number.isFinite(x)) return "—";
   return Math.round(x).toLocaleString();

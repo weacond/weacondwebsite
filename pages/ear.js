@@ -9,11 +9,6 @@ import CalcLd from "../components/CalcLd";
 import StructuredData from "../components/StructuredData";
 import { howToLd, breadcrumbLd } from "../lib/jsonLd";
 import { earSummary, EAR_PRESETS } from "../lib/ear";
-export const metadata = {
-  title: "有效年利率 EAR / APY — Weacond",
-  description: "EAR=(1+r/m)^m−1；连续有效利率 e^r−1；复利频率差。教育性参考，非投资建议。",
-  robots: { index: true, follow: true },
-};
 const zh = {
   title: "有效年利率 EAR / APY 计算器",
   subtitle: "EAR=(1+r/m)^m−1；连续有效利率=e^r−1；复利频率差=连续−EAR。教育性参考，非投资建议。",

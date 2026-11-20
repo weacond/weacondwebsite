@@ -10,11 +10,6 @@ import StructuredData from "../components/StructuredData";
 import { howToLd, breadcrumbLd } from "../lib/jsonLd";
 import Link from "next/link";
 import { probReturnSummary, PROB_RETURN_PRESETS } from "../lib/probReturn";
-export const metadata = {
-  title: "概率加权期望回报 — Weacond",
-  description: "E[X]=Σ(p_i×x_i)；方差；标准差；变异系数。教育性参考，非投资建议。",
-  robots: { index: true, follow: true },
-};
 function fmtNum(x) {
   if (!Number.isFinite(x)) return "—";
   return x.toFixed(3);

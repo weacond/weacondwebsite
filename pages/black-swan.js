@@ -9,11 +9,6 @@ import Link from "next/link";
 import { valueAtRisk, expectedShortfall, maxDrawdown, detectTailEvents, excessKurtosis, skewness, ulcerIndex, monteCarloDrawdown } from "../lib/risk.js";
 import { detectBlackSwan } from "../lib/signals.js";
 
-export const metadata = {
-  title: "黑天鹅防御 — Weacond",
-  description: "尾部风险识别与对冲，从2008到2020的历史复盘",
-  robots: { index: true, follow: true },
-};
 
 const RISK_FACTORS = [
   { name: "VIX 恐慌指数", value: 18.5, level: "normal", desc: "当前市场恐慌水平" },

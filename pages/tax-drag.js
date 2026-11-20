@@ -14,11 +14,6 @@ import {
   taxDragSummary, TAXDRAG_PRESETS,
 } from "../lib/taxDrag";
 
-export const metadata = {
-  title: "税后复利 / 税收拖累计算器 — Weacond",
-  description: "税后年化=r·(1−t)，税收拖累=(名义−税后)/名义。教育性参考，非税务建议。",
-  robots: { index: true, follow: true },
-};
 
 function fmtMoney(x) {
   if (!Number.isFinite(x)) return "—";

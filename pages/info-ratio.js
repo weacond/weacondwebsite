@@ -18,11 +18,6 @@ import {
   INFO_RATIO_PRESETS,
 } from "../lib/infoRatio";
 
-export const metadata = {
-  title: "Information Ratio 计算器 — Weacond",
-  description: "输入组合与基准的逐期收益，算主动收益、追踪误差与信息比率 IR = 年化主动收益 ÷ 年化追踪误差；衡量跑赢基准的性价比。教育性参考。",
-  robots: { index: true, follow: true },
-};
 
 // 周期频率选项（每年周期数）。
 const FREQ_OPTIONS = [1, 4, 12, 52, 252];

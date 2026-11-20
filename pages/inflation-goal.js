@@ -9,11 +9,6 @@ import CalcLd from "../components/CalcLd";
 import StructuredData from "../components/StructuredData";
 import { howToLd, breadcrumbLd } from "../lib/jsonLd";
 import { inflationGoalSummary, INFLATION_GOAL_PRESETS } from "../lib/inflationGoal";
-export const metadata = {
-  title: "含通胀定投目标 — Weacond",
-  description: "名义终值→实际终值(剔除通胀)；求达成实际目标所需月投。教育性参考，非投资建议。",
-  robots: { index: true, follow: true },
-};
 const zh = {
   title: "含通胀的定投目标计算器",
   subtitle: "名义终值复利后除以(1+通胀)^n得实际终值；反推达成实际目标所需月投。教育性参考，非投资建议。",

@@ -11,11 +11,6 @@ import { howToLd, breadcrumbLd } from "../lib/jsonLd";
 import FaqLd from "../components/FaqLd";
 import Link from "next/link";
 import { kellySummary, KELLY_PRESETS } from "../lib/kelly";
-export const metadata = {
-  title: "凯利公式 — Weacond",
-  description: "f*=p−q/b；几何增长率；分数凯利。教育性参考，非投资建议。",
-  robots: { index: true, follow: true },
-};
 function fmtPct(x) {
   if (!Number.isFinite(x)) return "—";
   return (x * 100).toFixed(2) + "%";

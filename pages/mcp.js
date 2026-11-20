@@ -19,12 +19,6 @@ import { webApplicationLd, faqLd, breadcrumbLd, toScript } from "../lib/jsonLd.j
 // 工具数量单一事实源（随注册表自动同步，避免文案与注册表漂移）。
 const TOOL_COUNT = listToolDefs().length;
 
-export const metadata = {
-  title: "Weacond MCP 端点 — 给 AI 搜索/助手调用的金融计算器",
-  description:
-    `Weacond 把 ${TOOL_COUNT} 个金融计算器（Kelly 仓位、ATR 止损、破产概率、风险预算、回撤规模、杠杆/强平、滑点、止盈、追踪止损、外汇点值/交叉汇率/利率平价、再平衡、组合 beta、税后实际复利、NPV 等）暴露为 MCP 工具，经无状态 JSON-RPC 2.0 over HTTP，Vercel 与 Cloudflare Edge 双运行时。`,
-  robots: { index: true, follow: true },
-};
 
 // 端点常量（单一事实源，与 pages/api/mcp.js 对应）。
 const ENDPOINT = "https://weacond.com/api/mcp";

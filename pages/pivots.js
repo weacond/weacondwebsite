@@ -9,11 +9,6 @@ import StructuredData from "../components/StructuredData";
 import { howToLd, breadcrumbLd } from "../lib/jsonLd";
 import { pivotLevels, classicPivots, pivotTrend } from "../lib/pivots";
 
-export const metadata = {
-  title: "支点计算器 — Weacond",
-  description: "经典/伍迪/卡马拉拉/斐波那契支点（R1~R3 / S1~S3），由前周期高/低/收盘计算；含当日趋势解读。日内交易的支撑阻力位。",
-  robots: { index: true, follow: true },
-};
 
 // 变体定义：标签 + 有序档位（resistance/support/pivot 用于配色）
 const VARIANTS = {

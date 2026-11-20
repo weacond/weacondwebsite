@@ -13,11 +13,6 @@ import Head from "next/head";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
-export const metadata = {
-  title: "今日信号 — Weacond",
-  description: "三引擎合成信号，可解释评分",
-  robots: { index: true, follow: true },
-};
 
 // 标的池 + 各引擎估算输入（技术面在客户端用真实行情重算；基本面/期权为估算，待期权链数据接入）
 const UNIVERSE = [

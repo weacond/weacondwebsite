@@ -14,11 +14,6 @@ import {
   loanSummary, LOAN_PRESETS,
 } from "../lib/loan";
 
-export const metadata = {
-  title: "贷款/偿债摊销计算器 — Weacond",
-  description: "等额本息月供=P·r·(1+r)^n/((1+r)^n−1)，总利息，偿还月数。教育性参考，非投资建议。",
-  robots: { index: true, follow: true },
-};
 
 export default function LoanPage() {
   const { lang } = useLanguage();

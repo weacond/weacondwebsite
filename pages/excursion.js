@@ -13,11 +13,6 @@ import {
   excursionSummary, captureBand, EXCURSION_PRESETS,
 } from "../lib/excursion";
 
-export const metadata = {
-  title: "最大偏移（MFE/MAE）计算器 — Weacond",
-  description: "评估单笔交易的入场/出场质量：MFE 最大浮盈、MAE 最大浮亏、捕获率=实际盈亏/MFE。教育性参考。",
-  robots: { index: true, follow: true },
-};
 
 export default function ExcursionPage() {
   const { lang } = useLanguage();

@@ -17,11 +17,6 @@ import {
   rMultipleInsight, R_PRESETS,
 } from "../lib/rMultiple";
 
-export const metadata = {
-  title: "R 倍数计算器 — Weacond",
-  description: "把每笔盈亏表达为 R（初始风险单位），算实际 R、分级与 R 口径期望。教育性参考。",
-  robots: { index: true, follow: true },
-};
 
 export default function RMultiplePage() {
   const { lang } = useLanguage();

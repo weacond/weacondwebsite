@@ -9,11 +9,6 @@ import CalcLd from "../components/CalcLd";
 import StructuredData from "../components/StructuredData";
 import { howToLd, breadcrumbLd } from "../lib/jsonLd";
 import { interestParitySummary, INTEREST_PARITY_PRESETS } from "../lib/interestParity";
-export const metadata = {
-  title: "利率平价 / 远期汇率计算器 — Weacond",
-  description: "远期 F = S×(1+r_d)^t/(1+r_f)^t；升贴水≈利差；市场与理论远期之差=套利基差。教育性参考，非投资建议。",
-  robots: { index: true, follow: true },
-};
 const zh = {
   title: "利率平价 / 远期汇率计算器",
   subtitle: "理论远期 F = 即期 S × (1+r_d)^t / (1+r_f)^t；升贴水 ≈ 利差；市场远期与理论远期之差 = 套利基差。教育性参考，非投资建议。",

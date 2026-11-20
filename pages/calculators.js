@@ -10,11 +10,6 @@ import { groupedTools, TOOLS } from "../lib/toolsIndex";
 import StructuredData from "../components/StructuredData";
 import { itemLd } from "../lib/jsonLd";
 
-export const metadata = {
-  title: "计算工具集 — Weacond",
-  description: "Weacond 量化计算工具集：支点/斐波那契、头寸&Kelly、组合优化/相关性/蒙特卡洛、风险仪表盘、期权与卖 Put。双语、可交互、非投资建议。",
-  robots: { index: true, follow: true },
-};
 
 export default function CalculatorsPage() {
   const { lang } = useLanguage();

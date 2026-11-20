@@ -16,11 +16,6 @@ import {
   atrSummary, rrBand, ATR_PRESETS,
 } from "../lib/atrStop";
 
-export const metadata = {
-  title: "ATR 止损与头寸计算器 — Weacond",
-  description: "用 ATR 定止损距离与风险头寸：止损 = 入场 ± N·ATR，头寸 = 风险金额 / 止损距离。教育性参考。",
-  robots: { index: true, follow: true },
-};
 
 export default function AtrStopPage() {
   const { lang } = useLanguage();

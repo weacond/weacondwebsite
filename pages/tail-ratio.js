@@ -18,11 +18,6 @@ import {
   TAIL_PRESETS,
 } from "../lib/tailRatio";
 
-export const metadata = {
-  title: "尾部比率计算器 — Weacond",
-  description: "输入一串周期收益与上下分位，算尾部比率 Tail = 上分位 ÷ |下分位|（默认 95% ÷ |5%|）；刻画分布上行尾与下行尾之比，与 Omega 互补。教育性参考。",
-  robots: { index: true, follow: true },
-};
 
 const verdictColor = {
   excellent: "text-emerald-600",

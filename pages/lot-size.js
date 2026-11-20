@@ -10,11 +10,6 @@ import StructuredData from "../components/StructuredData";
 import { howToLd, breadcrumbLd } from "../lib/jsonLd";
 import Link from "next/link";
 import { lotSizeSummary, LOT_SIZE_PRESETS } from "../lib/lotSize";
-export const metadata = {
-  title: "手数 / 合约乘数 — Weacond",
-  description: "由风险定手数：风险金额/每手风险；名义价值、保证金、账户暴露。教育性参考，非投资建议。",
-  robots: { index: true, follow: true },
-};
 const zh = {
   title: "手数 / 合约乘数计算器",
   subtitle: "由风险定手数 = 风险金额 ÷ 每手风险；名义价值 = 手数×价格×乘数；保证金 = 名义/杠杆。教育性参考，非投资建议。",

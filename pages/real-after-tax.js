@@ -10,11 +10,6 @@ import StructuredData from "../components/StructuredData";
 import { howToLd, breadcrumbLd } from "../lib/jsonLd";
 import Link from "next/link";
 import { realAfterTaxSummary, REAL_AFTER_TAX_PRESETS } from "../lib/realAfterTax";
-export const metadata = {
-  title: "税后实际复利计算器 — Weacond",
-  description: "FV_real = PV×(1+r)^n×(1−tax)/(1+inflation)^n；税后实际年化；总损耗。教育性参考，非投资建议。",
-  robots: { index: true, follow: true },
-};
 function fmtMoney(x) {
   if (!Number.isFinite(x)) return "—";
   return Math.round(x).toLocaleString();

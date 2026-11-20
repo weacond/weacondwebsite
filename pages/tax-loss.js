@@ -14,11 +14,6 @@ import {
   harvestSummary, HARVEST_PRESETS,
 } from "../lib/taxLoss";
 
-export const metadata = {
-  title: "税务亏损收割计算器 — Weacond",
-  description: "当年税收节省=min(亏损,抵免上限)×税率，超限结转。教育性参考，非税务建议。",
-  robots: { index: true, follow: true },
-};
 
 function fmtMoney(x) {
   if (!Number.isFinite(x)) return "—";

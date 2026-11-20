@@ -9,11 +9,6 @@ import CalcLd from "../components/CalcLd";
 import StructuredData from "../components/StructuredData";
 import { howToLd, breadcrumbLd } from "../lib/jsonLd";
 import { slippageSummary, SLIPPAGE_PRESETS } from "../lib/slippage";
-export const metadata = {
-  title: "滑点 / 价差成本 — Weacond",
-  description: "往返成本=价差+2×滑点；占名义比；净回报=毛回报−成本。教育性参考，非投资建议。",
-  robots: { index: true, follow: true },
-};
 const zh = {
   title: "滑点 / 价差成本计算器",
   subtitle: "往返成本=价差+2×滑点；占名义比=成本/价格；净回报=毛回报−成本。教育性参考，非投资建议。",

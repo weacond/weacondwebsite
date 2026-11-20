@@ -9,11 +9,6 @@ import StructuredData from "../components/StructuredData";
 import { howToLd, breadcrumbLd } from "../lib/jsonLd";
 import { retracementLevels, extensionLevels } from "../lib/fibonacci";
 
-export const metadata = {
-  title: "斐波那契回撤/扩展 — Weacond",
-  description: "由趋势波段的高/低计算斐波那契回撤（0.236~1.0）与扩展（0.382/0.618/1.0/1.618）关键位，含方向解读。",
-  robots: { index: true, follow: true },
-};
 
 const zh = {
   title: "斐波那契回撤 / 扩展",

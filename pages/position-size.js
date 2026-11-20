@@ -13,11 +13,6 @@ import { positionSize, assessPosition } from "../lib/positionSize";
 import { riskReward, requiredReward } from "../lib/riskReward";
 import { kellyFraction } from "../lib/kelly";
 
-export const metadata = {
-  title: "头寸计算器 — Weacond",
-  description: "按每笔风险预算反推头寸大小：账户 × 风险% ÷ 止损距离。卖Put/趋势交易的仓位纪律。",
-  robots: { index: true, follow: true },
-};
 
 // 集中度判定配色（避免 Tailwind 动态类被 purge）
 const VERDICT_BADGE = {

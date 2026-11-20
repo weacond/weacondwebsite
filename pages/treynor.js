@@ -14,11 +14,6 @@ import FaqSection from "../components/FaqSection";
 import Link from "next/link";
 import { treynorSummary, TREYNOR_PRESETS } from "../lib/treynor";
 
-export const metadata = {
-  title: "Treynor 比率计算器 — Weacond",
-  description: "输入组合收益、无风险利率与 beta，算 Treynor 比率 = (年化收益 − 无风险) ÷ beta；衡量每承担一单位系统风险换来多少超额。教育性参考。",
-  robots: { index: true, follow: true },
-};
 
 const verdictColor = {
   excellent: "text-emerald-600",

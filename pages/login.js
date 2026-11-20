@@ -13,10 +13,6 @@ import Head from "next/head";
 import { useRouter } from "next/router";
 import { resolveOAuthProviders, OAUTH_PROVIDER_NAMES, oauthRedirectUri } from "../lib/oauth.js";
 
-export const metadata = {
-  title: "登录 — Weacond",
-  robots: { index: false },
-};
 
 export default function LoginPage() {
   const { lang } = useLanguage();

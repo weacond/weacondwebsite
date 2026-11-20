@@ -9,11 +9,6 @@ import CalcLd from "../components/CalcLd";
 import StructuredData from "../components/StructuredData";
 import { howToLd, breadcrumbLd } from "../lib/jsonLd";
 import { twrrSummary, TWRR_PRESETS } from "../lib/twrr";
-export const metadata = {
-  title: "时间加权收益率 TWRR 计算器 — Weacond",
-  description: "TWRR=Π(1+r)−1 几何链接、现金流中性；年化几何 vs 算术；波动拖累。教育性参考，非投资建议。",
-  robots: { index: true, follow: true },
-};
 const zh = {
   title: "时间加权收益率 (TWRR) 计算器",
   subtitle: "总收益 = Π(1+r)−1（几何链接，对现金流中性）；年化几何 vs 算术；波动拖累。教育性参考，非投资建议。",

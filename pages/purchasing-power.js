@@ -16,11 +16,6 @@ import {
   PP_PRESETS,
 } from "../lib/purchasingPower";
 
-export const metadata = {
-  title: "购买力 / 通胀计算器 — Weacond",
-  description: "通胀如何侵蚀货币：维持购买力所需名义金额、N 年后今日购买力、流失比、半衰期与 72 法则。教育性参考。",
-  robots: { index: true, follow: true },
-};
 
 export default function PurchasingPowerPage() {
   const { lang } = useLanguage();

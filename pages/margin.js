@@ -14,11 +14,6 @@ import {
   marginSummary, MARGIN_PRESETS,
 } from "../lib/margin";
 
-export const metadata = {
-  title: "杠杆融资成本 / 保证金利息计算器 — Weacond",
-  description: "融资成本=借入·利率·(天/365)，占本金比=成本/本金。教育性参考，非融资建议。",
-  robots: { index: true, follow: true },
-};
 
 function fmtMoney(x) {
   if (!Number.isFinite(x)) return "—";

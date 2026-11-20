@@ -16,11 +16,6 @@ import {
   DCF_PRESETS,
 } from "../lib/dcf";
 
-export const metadata = {
-  title: "DCF 估值（WACC 折现 + 终值）— Weacond",
-  description: "WACC 折现自由现金流 + 戈登永续终值：内在价值、每股价、上行空间与三情景。教育性参考。",
-  robots: { index: true, follow: true },
-};
 
 export default function DcfPage() {
   const { lang } = useLanguage();

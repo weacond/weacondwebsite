@@ -5,11 +5,6 @@ import { useState, useEffect } from "react";
 import { assessMacroState, correlationMatrix, classifyCorrelation, SAMPLE_MACRO_SERIES, marketRegime, getFactorSensitivity, MACRO_FACTORS } from "../lib/macro";
 import Head from "next/head";
 
-export const metadata = {
-  title: "宏观情绪 — Weacond",
-  description: "宏观状态识别、风险评分与资产配置建议",
-  robots: { index: true, follow: true },
-};
 
 // 默认（演示）宏观指标：VIX 可被真实行情覆盖；其余（利率/通胀/就业/信用利差）为演示占位，需 FRED 数据源
 const DEMO_INDICATORS = {

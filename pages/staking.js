@@ -12,11 +12,6 @@ import Link from "next/link";
 import {
   stakeSummary, STAKING_PRESETS,
 } from "../lib/staking";
-export const metadata = {
-  title: "加密质押收益 / 通胀侵蚀计算器 — Weacond",
-  description: "总奖励=P·((1+apy)^n−1)，净收益率=apy−通胀，通胀侵蚀后终值。教育性参考，非投资建议。",
-  robots: { index: true, follow: true },
-};
 function fmtNum(x) {
   if (!Number.isFinite(x)) return "—";
   return x.toLocaleString(undefined, { maximumFractionDigits: 2 });

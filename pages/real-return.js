@@ -14,11 +14,6 @@ import {
   realReturnSummary, REAL_PRESETS,
 } from "../lib/realReturn";
 
-export const metadata = {
-  title: "实际回报（剔除通胀）计算器 — Weacond",
-  description: "Fisher 方程：实际年化=(1+名义)/(1+通胀)−1；Bogle 魔数；购买力衰减。教育性参考。",
-  robots: { index: true, follow: true },
-};
 
 function fmtMoney(x) {
   if (!Number.isFinite(x)) return "—";

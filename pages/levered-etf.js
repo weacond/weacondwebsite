@@ -14,11 +14,6 @@ import {
   leveredEtfSummary, LEVERED_PRESETS,
 } from "../lib/leveredEtf";
 
-export const metadata = {
-  title: "杠杆 ETF 衰减计算器 — Weacond",
-  description: "杠杆后年化=L·μ−½·L·(L−1)·σ²；波动损耗/衰减。教育性参考，不构成投资建议。",
-  robots: { index: true, follow: true },
-};
 
 function fmtMoney(x) {
   if (!Number.isFinite(x)) return "—";

@@ -14,11 +14,6 @@ import {
   realEstateSummary, REAL_ESTATE_PRESETS,
 } from "../lib/realEstate";
 
-export const metadata = {
-  title: "房地产投资分析（资本化率 / 现金回报 / DSCR）— Weacond",
-  description: "NOI、资本化率、月供、现金流、现金回报率、DSCR、LTV 与按目标资本化率反推估值。教育性参考。",
-  robots: { index: true, follow: true },
-};
 
 export default function RealEstatePage() {
   const { lang } = useLanguage();

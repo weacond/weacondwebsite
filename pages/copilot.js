@@ -33,12 +33,6 @@ const COPILLOT_FAQ = [
   },
 ];
 
-export const metadata = {
-  title: "Local Portfolio Co-pilot — Weacond",
-  description:
-    "On-device AI co-pilot for your portfolio: deterministic risk diagnosis + grounded local LLM. Your holdings never leave your device. Educational, not investment advice.",
-  robots: { index: true, follow: true },
-};
 
 const MODELS = Object.entries(MODEL_METADATA).map(([id, m]) => ({
   id,

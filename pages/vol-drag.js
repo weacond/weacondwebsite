@@ -13,11 +13,6 @@ import {
   dragSummary, dragBand, VOL_DRAG_PRESETS,
 } from "../lib/volDrag";
 
-export const metadata = {
-  title: "波动拖累 / 几何 vs 算术收益 — Weacond",
-  description: "输入每期收益率，对比算术与几何（复合）收益，量化波动拖累与终值差异。教育性参考。",
-  robots: { index: true, follow: true },
-};
 
 export default function VolDragPage() {
   const { lang } = useLanguage();

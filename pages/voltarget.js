@@ -11,11 +11,6 @@ import { howToLd, breadcrumbLd } from "../lib/jsonLd";
 import Link from "next/link";
 import { positionForTarget, validVolTarget, volTargetInsight, VOL_PRESETS } from "../lib/volTarget";
 
-export const metadata = {
-  title: "波动率目标配置器 — Weacond",
-  description: "给定目标波动率与资产波动，算所需杠杆与头寸规模，把组合波动控制到目标。教育性参考。",
-  robots: { index: true, follow: true },
-};
 
 export default function VolTargetPage() {
   const { lang } = useLanguage();

@@ -14,11 +14,6 @@ import {
   fxSummary, FX_PRESETS,
 } from "../lib/fxPip";
 
-export const metadata = {
-  title: "FX 点值 / 名义头寸计算器 — Weacond",
-  description: "每点价值=pipSize×头寸/汇率，名义头寸=头寸×汇率。简化模型，教育性参考。",
-  robots: { index: true, follow: true },
-};
 
 function fmtMoney(x) {
   if (!Number.isFinite(x)) return "—";

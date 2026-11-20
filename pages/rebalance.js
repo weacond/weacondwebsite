@@ -14,11 +14,6 @@ import {
   rebalanceSummary, REBALANCE_PRESETS,
 } from "../lib/rebalance";
 
-export const metadata = {
-  title: "再平衡收益计算器 — Weacond",
-  description: "再平衡溢价 ≈ w₁w₂(σ₁²+σ₂²−2ρσ₁σ₂)；相对买入持有的额外收益。教育性参考。",
-  robots: { index: true, follow: true },
-};
 
 export default function RebalancePage() {
   const { lang } = useLanguage();
