@@ -12,6 +12,7 @@ import { useLanguage } from "../contexts/LanguageContext";
 import Head from "next/head";
 import Link from "next/link";
 import { RISK_LEVELS } from "../lib/marketplace.js";
+import { STRATEGY_REGISTRY } from "../lib/backtest.js";
 import MySubmissions from "../components/MySubmissions";
 
 // 422 机器码 → 人类文案（与 lib/marketplace.js buildStrategySubmission 的 error 对齐）
@@ -53,6 +54,10 @@ export default function SubmitPage() {
   const [trades, setTrades] = useState("");
   const [description, setDescription] = useState("");
 
+  // §8 可选执行模型：基于内置策略 + 参数（让投稿可被 /backtest 重跑）。"" = 纯文本投稿（向后兼容）。
+  const [baseStrategy, setBaseStrategy] = useState("");
+  const [baseParams, setBaseParams] = useState({});
+
   const [status, setStatus] = useState("idle"); // idle | submitting | ok | err | auth
   const [msg, setMsg] = useState("");
   const [refresh, setRefresh] = useState(0); // 每次成功投稿 +1 → 触发「我的投稿」重新拉取
@@ -84,6 +89,8 @@ export default function SubmitPage() {
       backtest,
       description: description.trim(),
     };
+    // 可选执行模型：选了「基于内置策略」→ 附可执行规范（服务端 buildStrategySubmission 校验/夹紧到注册表）
+    if (baseStrategy) payload.executable = { strategyKey: baseStrategy, params: baseParams };
 
     try {
       const r = await fetch("/api/marketplace", {
@@ -200,6 +207,51 @@ export default function SubmitPage() {
                 </div>
               </div>
 
+              {/* §8 可选执行模型：基于内置策略 + 参数（让投稿可被 /backtest 重跑）；不选则纯文本投稿（向后兼容） */}
+              <div className="border-t border-slate-100 pt-4">
+                <div className="text-xs font-semibold uppercase tracking-wide text-slate-400 mb-2">{L.baseTitle}</div>
+                <select
+                  id="sub-base"
+                  className={inputCls}
+                  value={baseStrategy}
+                  onChange={(e) => {
+                    const key = e.target.value;
+                    setBaseStrategy(key);
+                    // 选内置策略 → 参数默认填该策略注册表默认值（空选 → 清空）
+                    const def = {};
+                    if (key && STRATEGY_REGISTRY[key]?.params) {
+                      STRATEGY_REGISTRY[key].params.forEach((p) => (def[p.key] = p.default));
+                    }
+                    setBaseParams(def);
+                  }}
+                >
+                  <option value="">{L.baseNone}</option>
+                  {Object.entries(STRATEGY_REGISTRY).map(([key, def]) => (
+                    <option key={key} value={key}>{lang === "en" ? def.nameEn : def.name}</option>
+                  ))}
+                </select>
+                {baseStrategy && STRATEGY_REGISTRY[baseStrategy]?.params?.length > 0 && (
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 mt-3">
+                    {STRATEGY_REGISTRY[baseStrategy].params.map((p) => (
+                      <div key={p.key}>
+                        <label className={labelCls} htmlFor={`sub-base-${p.key}`}>{lang === "en" ? p.labelEn : p.label}</label>
+                        <input
+                          id={`sub-base-${p.key}`}
+                          type="number"
+                          min={p.min}
+                          max={p.max}
+                          step={p.step || 1}
+                          className={inputCls}
+                          value={baseParams[p.key] ?? p.default}
+                          onChange={(e) => setBaseParams((prev) => ({ ...prev, [p.key]: Number(e.target.value) }))}
+                        />
+                      </div>
+                    ))}
+                  </div>
+                )}
+                <p className="text-xs text-slate-400 mt-2">{L.baseHint}</p>
+              </div>
+
               <div>
                 <label className={labelCls} htmlFor="sub-desc">{L.description}</label>
                 <textarea id="sub-desc" className={inputCls} rows={3} value={description} onChange={(e) => setDescription(e.target.value)} placeholder={L.descPh} />
@@ -259,6 +311,9 @@ const zh = {
   trades: "交易笔数",
   description: "描述（可选）",
   descPh: "策略思路、适用行情、注意事项…",
+  baseTitle: "基于内置策略（可选）",
+  baseNone: "不基于内置策略（纯文本投稿）",
+  baseHint: "选内置策略并调参，审核通过后可在回测页一键复现；不选则为纯文本投稿。",
   submit: "提交审核",
   submitting: "提交中…",
   ok: "已收到！你的策略已进入审核队列，通过后会上架。",
@@ -288,6 +343,9 @@ const en = {
   trades: "Trades",
   description: "Description (optional)",
   descPh: "Idea, suitable markets, caveats…",
+  baseTitle: "Base on a built-in strategy (optional)",
+  baseNone: "None (text-only submission)",
+  baseHint: "Pick a built-in strategy and tune params so it can be reproduced in the backtest lab after approval. Skip for a text-only submission.",
   submit: "Submit for review",
   submitting: "Submitting…",
   ok: "Received! Your strategy is in the review queue and will be listed once approved.",

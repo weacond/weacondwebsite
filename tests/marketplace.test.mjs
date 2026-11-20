@@ -471,4 +471,49 @@ t("buildStrategySubmission：可执行规范只留注册表声明的参数（剔
   assert.equal(keys, "fast,slow", "只回 fast,slow；junk/evil 被剔除");
 });
 
+// ── listApprovedStrategies：执行模型 entitlement gate（仅免费暴露 executable）──
+t("listApprovedStrategies：免费策略暴露经校验/夹紧的 executable（可复现）", () => {
+  const rows = [
+    { id: 1, status: "approved", strategy_name: "free-ma", backtest: { sharpe: 1.5, maxDD: 10, winRate: 55, trades: 40, executable: { strategyKey: "ma_cross", params: { fast: 15, slow: 40 } } } },
+    { id: 2, status: "approved", strategy_name: "free-clamp", backtest: { sharpe: 1.2, executable: { strategyKey: "rsi", params: { period: 999, oversold: 30 } } } },
+  ];
+  const out = listApprovedStrategies(rows).strategies;
+  const by = Object.fromEntries(out.map((s) => [s.strategy_name, s]));
+  assert.equal(by["free-ma"].backtest.executable.strategyKey, "ma_cross");
+  assert.equal(by["free-ma"].backtest.executable.params.fast, 15);
+  assert.equal(by["free-clamp"].backtest.executable.params.period, 30, "免费行也夹紧：period 999 → 上界 30");
+});
+t("listApprovedStrategies：付费策略绝不暴露 executable（配方保密，须先购买）", () => {
+  const rows = [
+    { id: 1, status: "approved", strategy_name: "paid", price_cents: 1900, backtest: { sharpe: 2.0, executable: { strategyKey: "ma_cross", params: { fast: 10, slow: 30 } } } },
+  ];
+  const out = listApprovedStrategies(rows).strategies[0];
+  assert.equal(out.price_cents, 1900);
+  assert.equal(out.backtest.executable, undefined, "付费策略配方保密");
+  assert.deepEqual(out.backtest, { sharpe: 2.0, maxDD: null, winRate: null, trades: null }, "仍只露数字指标");
+});
+t("listApprovedStrategies：免费但 executable 非法（未知 key）→ 不暴露", () => {
+  const rows = [
+    { id: 1, status: "approved", strategy_name: "free-bad", backtest: { sharpe: 1.0, executable: { strategyKey: "nope_strategy", params: {} } } },
+  ];
+  const out = listApprovedStrategies(rows).strategies[0];
+  assert.equal(out.backtest.executable, undefined, "未知 key 绝不暴露");
+});
+t("listApprovedStrategies：免费但 executable 缺 key → 不暴露", () => {
+  const rows = [
+    { id: 1, status: "approved", strategy_name: "free-nokey", backtest: { sharpe: 1.0, executable: { params: { fast: 10 } } } },
+  ];
+  const out = listApprovedStrategies(rows).strategies[0];
+  assert.equal(out.backtest.executable, undefined, "无 strategyKey 不暴露");
+});
+
+t("listApprovedStrategies：0 分（零价）也视为免费 → 暴露 executable", () => {
+  const rows = [
+    { id: 1, status: "approved", strategy_name: "zero", price_cents: 0, backtest: { sharpe: 1.1, executable: { strategyKey: "rsi", params: { period: 14 } } } },
+  ];
+  const out = listApprovedStrategies(rows).strategies[0];
+  assert.equal(out.price_cents, 0);
+  assert.equal(out.backtest.executable.strategyKey, "rsi", "0 分 = 免费 = 可复现");
+});
+
 console.log(`\n  ${passed} tests passed`);

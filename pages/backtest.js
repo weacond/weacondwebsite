@@ -12,6 +12,7 @@ import { STRATEGY_REGISTRY, histogram, rsi, macd, stochastic, supertrend, cci, r
 import { PRESET_MARKETS, generateMockCandles, runFullBacktest } from "../lib/marketdata";
 import { riskProfileFromEquity, kellyFraction, fractionalKelly, riskBudget, probabilityOfRuin, maxDrawdownStats } from "../lib/risk.js";
 import { assessWinRate } from "../lib/winRateStats.js";
+import { buildExecutableRun } from "../lib/strategyExecution.js";
 
 export const metadata = {
   title: "策略回测 — Weacond",
@@ -90,6 +91,23 @@ export default function BacktestPage() {
   const [realSymbol, setRealSymbol] = useState(symbolFromQuery || "SPY");
   const [params, setParams] = useState({});
   const [config, setConfig] = useState({ initialCapital: 100000, commission: 0.001, slippage: 0.0005, maxPositionPct: 0.25 });
+  // §8 执行模型「重跑」入口：免费策略的 backtest.executable（经 entitlement gate 暴露 + 注册表校验）
+  // → 预填策略实验室，让用户在自选行情/周期上复现。付费策略无此字段（配方保密，须先购买）。
+  const [reproducedMsg, setReproducedMsg] = useState("");
+  const reproducibleSpec =
+    submittedStrategy?.backtest?.executable ?? submittedStrategy?.executable ?? null;
+  function handleReproduce() {
+    if (!reproducibleSpec) return;
+    const r = buildExecutableRun(reproducibleSpec); // 二次校验兜底：非法规范绝不预填
+    if (!r.ok) {
+      setReproducedMsg("");
+      return;
+    }
+    setStrategyKey(r.strategyKey);
+    setParams(r.params);
+    setPreset("SPY_2023");
+    setReproducedMsg(r.strategyKey);
+  }
   const [result, setResult] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -265,7 +283,11 @@ export default function BacktestPage() {
               </div>
               <p className="mt-1 text-xs text-amber-700">
                 {lang === "en"
-                  ? "Public backtest metrics as published by the creator (not re-run in this engine). Use the strategy lab on the left to run your own."
+                  ? reproducibleSpec
+                    ? "Public backtest metrics as published by the creator. Click “Reproduce in Backtest” to load this strategy into the lab and run it on your own market data."
+                    : "Public backtest metrics as published by the creator (not re-run in this engine). Use the strategy lab on the left to run your own."
+                  : reproducibleSpec
+                  ? "以下为创作者发布的公开回测绩效。点「在回测中复现」可将该策略载入左侧策略实验室，在你的自选行情/周期上重跑。"
                   : "以下为创作者发布的公开回测绩效（非本引擎实时重跑）。如需自行回测，用左侧策略实验室选择内置策略。"}
               </p>
               <dl className="mt-2 grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
@@ -274,6 +296,14 @@ export default function BacktestPage() {
                 <div><dt className="text-amber-600">{L.winRate}</dt><dd className="font-semibold">{submittedStrategy.winRate != null ? `${submittedStrategy.winRate}%` : "—"}</dd></div>
                 <div><dt className="text-amber-600">{lang === "en" ? "Trades" : "交易数"}</dt><dd className="font-semibold">{submittedStrategy.numTrades != null ? submittedStrategy.numTrades : "—"}</dd></div>
               </dl>
+              {reproducibleSpec && (
+                <button
+                  onClick={handleReproduce}
+                  className="mt-2 inline-block bg-amber-600 text-white px-3 py-1.5 rounded-md text-xs font-semibold hover:bg-amber-700 transition-colors"
+                >
+                  {lang === "en" ? "Reproduce in Backtest →" : "在回测中复现 →"}
+                </button>
+              )}
               <a href={`/strategies/${encodeURIComponent(String(submittedStrategy.id))}`} className="mt-2 inline-block text-xs text-amber-800 hover:underline">
                 {lang === "en" ? "View details & assumptions →" : "查看详情与假设 →"}
               </a>
@@ -283,6 +313,13 @@ export default function BacktestPage() {
             {/* 策略选择 */}
             <div className="bg-white rounded-xl p-6 shadow-sm border border-slate-100 md:col-span-1">
               <h3 className="font-semibold mb-4 text-sm uppercase tracking-wider text-slate-400">{L.strategy}</h3>
+              {reproducedMsg && (
+                <div className="mb-3 bg-green-50 border border-green-200 rounded-lg px-3 py-2 text-xs text-green-800">
+                  {lang === "en"
+                    ? `Loaded “${reproducedMsg}” from a submitted strategy — adjust params / market below and run.`
+                    : `已从投稿策略载入「${reproducedMsg}」—— 在下方调整参数/行情后运行。`}
+                </div>
+              )}
               <div className="space-y-2">
                 {strategies.map(([key, def]) => (
                   <button key={key} onClick={() => { setStrategyKey(key); const d = {}; def.params?.forEach((p) => (d[p.key] = p.default)); setParams(d); setPreset("SPY_2023"); }}
