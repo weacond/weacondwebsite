@@ -433,4 +433,42 @@ t("OWNED_SALE_TYPES：含 one_time/subscription，排除 refund", () => {
   assert.ok(!OWNED_SALE_TYPES.includes("refund"), "refund 非所有权");
 });
 
+// ── 执行模型嵌套 buildStrategySubmission（可选携带可执行规范，免迁移入 backtest jsonb）──
+t("buildStrategySubmission：合法可执行 → 嵌套校验/夹紧后的规范", () => {
+  const r = buildStrategySubmission({ ...validBody(), executable: { strategyKey: "ma_cross", params: { fast: 999, slow: 1 } } });
+  assert.equal(r.ok, true);
+  assert.equal(r.executable, "ma_cross");
+  assert.equal(r.record.backtest.executable.strategyKey, "ma_cross");
+  assert.equal(r.record.backtest.executable.params.fast, 60, "fast 999 夹到上界 60");
+  assert.equal(r.record.backtest.executable.params.slow, 10, "slow 1 夹到下界 10");
+});
+t("buildStrategySubmission：未知 key → 不附 executable（绝不放行未知策略）", () => {
+  const r = buildStrategySubmission({ ...validBody(), executable: { strategyKey: "nope_strategy", params: { fast: 20 } } });
+  assert.equal(r.ok, true, "投稿本身仍受理");
+  assert.equal(r.executable, null);
+  assert.equal(r.record.backtest.executable, undefined);
+});
+t("buildStrategySubmission：旧投稿（无可执行规范）→ 不附 executable（向后兼容）", () => {
+  const r = buildStrategySubmission(validBody());
+  assert.equal(r.ok, true);
+  assert.equal(r.executable, null);
+  assert.equal(r.record.backtest.executable, undefined);
+});
+t("buildStrategySubmission：非对象 executable 安全忽略", () => {
+  const r = buildStrategySubmission({ ...validBody(), executable: "not-an-object" });
+  assert.equal(r.ok, true);
+  assert.equal(r.executable, null);
+});
+t("buildStrategySubmission：兼容 top-level strategyKey + params", () => {
+  const r = buildStrategySubmission({ ...validBody(), strategyKey: "rsi", params: { period: 14, oversold: 30 } });
+  assert.equal(r.executable, "rsi");
+  assert.equal(r.record.backtest.executable.strategyKey, "rsi");
+  assert.equal(r.record.backtest.executable.params.oversold, 30);
+});
+t("buildStrategySubmission：可执行规范只留注册表声明的参数（剔除杂项）", () => {
+  const r = buildStrategySubmission({ ...validBody(), executable: { strategyKey: "ma_cross", params: { fast: 20, junk: 1, evil: "x" } } });
+  const keys = Object.keys(r.record.backtest.executable.params).sort().join(",");
+  assert.equal(keys, "fast,slow", "只回 fast,slow；junk/evil 被剔除");
+});
+
 console.log(`\n  ${passed} tests passed`);
