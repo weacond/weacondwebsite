@@ -78,6 +78,13 @@ git push origin main            # 触发 .github/workflows/deploy.yml
 
 > ⚠️ **CI 绿 ≠ 功能正常**：写密钥 / 同步 R2 / 冒烟这些运行时步骤都是 `continue-on-error`，CI 显示绿**不代表** Stripe/Supabase/R2 已生效。务必看日志确认「Set Cloudflare runtime secrets」成功 + §6 冒烟各路由 200，并真用测试卡下单一次。
 
+> ⚠️ **部署一律走 CI（`git push` → `deploy.yml` → Cloudflare Pages），不要本地 `npm run deploy`。**
+> 本地 `npm run deploy` 仍是 legacy `@cloudflare/next-on-pages` **v1（1.13.5）的 Worker 路径**
+> （`npx wrangler deploy .next-on-pages/cloudflare-workers`），与 CI 的 **Pages 部署**（`wrangler pages deploy`
+> + `wrangler.toml` 的 `pages_build_output_dir = ".vercel/output/static"`）**不一致**——本地跑它会把站部署成
+> Worker（Pages / Durable Object 语义都不对，正是「DO 可用」误解的温床）。权威部署路径只有 CI；本地要预览只用
+> `npm run build`，部署交给 CI。（彻底对齐需把 `@cloudflare/next-on-pages` 升到 v3+ 并改命令，属较大改动，暂留待办。）
+
 ## 6. 上线后冒烟测试
 - [ ] `/` `/ebooks` 渲染 25 本 + 套装
 - [ ] `/ebooks/the-nature-of-money` 预览 + 购买 + 下载 PDF（中/英）
