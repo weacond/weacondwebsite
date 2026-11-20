@@ -26,7 +26,8 @@
 // 然后 `node scripts/uploadR2.mjs` 上传内容、`git push` 触发 CI 发布。
 
 import { readFileSync, existsSync } from "node:fs";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 
 const ROOT = process.cwd();
 const DRY = process.argv.includes("--dry");
@@ -57,18 +58,10 @@ function fail(msg) {
   process.exit(1);
 }
 // 识别“未填 / 占位符 / 含非 ASCII”：避免把中文占位符当真实密钥发进 HTTP 头（会触发 ByteString 报错）
-const PLACEHOLDER = /your|xxxx|placeholder|todo|示例|粘贴|你的|sample|\$<|<\w+>|\[\w+\]/i;
-function looksUnset(v) {
+export const PLACEHOLDER = /your|xxxx|placeholder|todo|示例|粘贴|你的|sample|\$<|<\w+>|\[\w+\]/i;
+export function looksUnset(v) {
   return !v || PLACEHOLDER.test(v) || /[^\x00-\x7f]/.test(v);
 }
-if (!DRY && (looksUnset(ACCOUNT_ID) || looksUnset(TOKEN))) {
-  fail("CLOUDFLARE_ACCOUNT_ID / CLOUDFLARE_API_TOKEN 未填或仍是占位符（含中文）。\n" +
-    "  请在 .env.local 填真实值，或在 shell 里 export 后重试。\n" +
-    "  · API Token：Dashboard → My Profile → API Tokens → Create token（Edit Cloudflare Workers 模板，含 R2 写权限）\n" +
-    "  · 账号 ID：Dashboard 右上角 → Account ID\n" +
-    "  （想先看流程：node scripts/enableR2.mjs --dry）");
-}
-
 // 幂等：GET 已存在的桶名集合
 async function listBuckets() {
   const res = await fetch(`${API}/r2/buckets`, {
@@ -158,6 +151,15 @@ async function main() {
   console.log(`账号：${ACCOUNT_ID || "<未设置 CLOUDFLARE_ACCOUNT_ID>"}`);
   console.log(`公开桶：${PUBLIC_BUCKET}    私有桶：${PRIVATE_BUCKET}\n`);
 
+  // 非预演模式下：账号/Token 未填或仍是占位符（含中文）时直接拦截，避免把占位符发进 HTTP 头。
+  if (!DRY && (looksUnset(ACCOUNT_ID) || looksUnset(TOKEN))) {
+    fail("CLOUDFLARE_ACCOUNT_ID / CLOUDFLARE_API_TOKEN 未填或仍是占位符（含中文）。\n" +
+      "  请在 .env.local 填真实值，或在 shell 里 export 后重试。\n" +
+      "  · API Token：Dashboard → My Profile → API Tokens → Create token（Edit Cloudflare Workers 模板，含 R2 写权限）\n" +
+      "  · 账号 ID：Dashboard 右上角 → Account ID\n" +
+      "  （想先看流程：node scripts/enableR2.mjs --dry）");
+  }
+
   if (DRY) {
     console.log("将执行：");
     console.log(`  1) GET  列出已有桶，跳过已存在的`);
@@ -196,4 +198,6 @@ async function main() {
   console.log("  5) git push origin main 触发 CI 发布 + 同步 R2。");
 }
 
-main().catch((e) => fail(e.message));
+// CLI 入口（被 import 时不触发，便于单测其纯判定 looksUnset）
+const isMain = process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+if (isMain) main().catch((e) => fail(e.message));
