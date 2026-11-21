@@ -1,5 +1,8 @@
 /** @type {import('tailwindcss').Config} */
 module.exports = {
+  // 深色模式：以 <html class="dark"> 为开关（由 contexts/ThemeContext.js 管理，
+  // 默认跟随 prefers-color-scheme，可手动切换并持久化到 localStorage）。
+  darkMode: "class",
   content: [
     "./pages/**/*.{js,jsx}",
     "./components/**/*.{js,jsx}",

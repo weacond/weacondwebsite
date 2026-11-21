@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { useLanguage } from "../contexts/LanguageContext";
+import { useTheme } from "../contexts/ThemeContext";
 import { getToolBySlug, CATEGORIES } from "../lib/toolsIndex";
 
 const navItems = [
@@ -311,6 +312,7 @@ const labels = {
 
 export default function Navbar() {
   const { lang, setLang } = useLanguage();
+  const { resolved, toggle } = useTheme();
   const t = labels[lang] || labels.zh;
   const [menuOpen, setMenuOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
@@ -423,6 +425,27 @@ export default function Navbar() {
             <option value="zh">中文</option>
             <option value="en">English</option>
           </select>
+          <button type="button"
+            onClick={() => toggle()}
+            aria-pressed={resolved === "dark"}
+            aria-label={resolved === "dark"
+              ? (lang === "en" ? "Switch to light mode" : "切换到浅色模式")
+              : (lang === "en" ? "Switch to dark mode" : "切换到深色模式")}
+            title={resolved === "dark"
+              ? (lang === "en" ? "Light mode" : "浅色模式")
+              : (lang === "en" ? "Dark mode" : "深色模式")}
+            className="inline-flex items-center justify-center p-2 rounded-lg hover:bg-slate-100 text-slate-600 transition-colors"
+          >
+            {resolved === "dark" ? (
+              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.36 6.36l-.7-.7M6.34 6.34l-.7-.7M17.66 6.34l.7-.7M6.34 17.66l-.7.7M12 8a4 4 0 100 8 4 4 0 000-8z" />
+              </svg>
+            ) : (
+              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z" />
+              </svg>
+            )}
+          </button>
           <button type="button"
             className="lg:hidden inline-flex items-center justify-center p-2 rounded-lg hover:bg-slate-100"
             aria-label={menuOpen ? t.closeMenu : t.openMenu}

@@ -1,5 +1,6 @@
 import "../styles/globals.css";
 import { LanguageProvider } from "../contexts/LanguageContext";
+import { ThemeProvider } from "../contexts/ThemeContext";
 import ErrorBoundary from "../components/ErrorBoundary";
 import AccessibilityShell from "../components/AccessibilityShell";
 import CookieConsent from "../components/CookieConsent";
@@ -58,10 +59,19 @@ export default function App({ Component, pageProps }) {
 
 
   return (
-    <LanguageProvider>
+    <ThemeProvider>
+      <LanguageProvider>
       <AccessibilityShell />
       <CookieConsent />
       <Head>
+        {/* 防闪烁：React 挂载前同步按 localStorage / prefers-color-scheme 决定 .dark，
+            避免首帧先浅色后切深色的闪烁（SSR 首屏配色由本脚本兜底）。 */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html:
+              "(function(){try{var t=localStorage.getItem('weacond_theme')||'system';var d=t==='dark'||(t==='system'&&window.matchMedia&&window.matchMedia('(prefers-color-scheme:dark)').matches);if(d){document.documentElement.classList.add('dark');}}catch(e){}})();",
+          }}
+        />
         <link rel="manifest" href="/manifest.json" />
         <meta name="theme-color" content="#4f46e5" />
         <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -72,6 +82,7 @@ export default function App({ Component, pageProps }) {
       <ErrorBoundary>
         <Component {...pageProps} />
       </ErrorBoundary>
-    </LanguageProvider>
+      </LanguageProvider>
+    </ThemeProvider>
   );
 }

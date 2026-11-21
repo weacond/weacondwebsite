@@ -39,3 +39,34 @@ a { color: inherit; }
     scroll-behavior: auto !important;
   }
 }
+
+/* ── 深色模式 ──
+   由 <html class="dark">（contexts/ThemeContext.js 管理）驱动，默认跟随
+   prefers-color-scheme，可手动切换并持久化。
+   1) 语义变量在 :root 定义浅色、.dark 翻成深色；body 背景/文本自动跟随。
+   2) 下方「全局覆盖」把最常用的 Tailwind 浅色工具类翻成深色等价物，使绝大多数
+      页面整站变暗而无需逐页加 dark: 变体（少量未覆盖页面属后续增量）。
+   颜色取 Slate 深色板，与现有靛蓝主题协调。 */
+.dark {
+  --bg: #0b1120;
+  --fg: #e2e8f0;
+  --surface: #0f172a;
+  --muted: #94a3b8;
+  --border: #1e293b;
+  color: var(--fg);
+}
+.dark body { background: var(--bg); }
+
+/* 最常见浅色类 → 深色等价（Slate 板） */
+.dark .bg-white { background-color: #0f172a; }
+.dark .bg-slate-50 { background-color: #0b1120; }
+.dark .bg-slate-100 { background-color: #1e293b; }
+.dark .text-slate-900 { color: #f1f5f9; }
+.dark .text-slate-700 { color: #e2e8f0; }
+.dark .text-slate-600 { color: #cbd5e1; }
+.dark .text-slate-500 { color: #94a3b8; }
+.dark .border-slate-200 { border-color: #1e293b; }
+.dark .border-slate-100 { border-color: #1e293b; }
+/* 靛蓝强调色在深底上提亮，保证链接/按钮可读 */
+.dark .text-indigo-600, .dark .text-indigo-700 { color: #818cf8; }
+.dark .bg-indigo-50 { background-color: rgba(99, 102, 241, 0.15); }
