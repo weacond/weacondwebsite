@@ -7,6 +7,13 @@ import Navbar from "../components/Navbar";
 import Footer from "../components/Footer";
 import WatchlistButton from "../components/WatchlistButton";
 import { useWatchlist } from "../lib/watchlist";
+import { useAlerts } from "../lib/alerts";
+import {
+  isPushSupported,
+  subscribeToPush,
+  unsubscribePush,
+  getCurrentSubscription,
+} from "../lib/push";
 import { useLanguage } from "../contexts/LanguageContext";
 import { useState, useEffect } from "react";
 import Head from "next/head";
@@ -16,6 +23,47 @@ export default function WatchlistPage() {
   const { lang } = useLanguage();
   const L = lang === "en" ? en : zh;
   const { list, count, toggle } = useWatchlist();
+  useAlerts(); // 价格告警存储（本地持久化；后续可加逐行设价 UI）
+  // 推送通知状态：checking|unsupported|off|on|busy
+  const [pushState, setPushState] = useState("checking");
+  const vapidKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY || "";
+  useEffect(() => {
+    let alive = true;
+    (async () => {
+      if (!isPushSupported()) {
+        if (alive) setPushState("unsupported");
+        return;
+      }
+      try {
+        const sub = await getCurrentSubscription();
+        if (alive) setPushState(sub ? "on" : "off");
+      } catch {
+        if (alive) setPushState("off");
+      }
+    })();
+    return () => {
+      alive = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const enablePush = async () => {
+    setPushState("busy");
+    try {
+      await subscribeToPush(vapidKey);
+      setPushState("on");
+    } catch {
+      setPushState("off");
+    }
+  };
+  const disablePush = async () => {
+    setPushState("busy");
+    try {
+      await unsubscribePush();
+      setPushState("off");
+    } catch {
+      setPushState("on");
+    }
+  };
   const sorted = [...list].sort();
   const [prices, setPrices] = useState({});
   const [loadingPrices, setLoadingPrices] = useState(false);
@@ -180,6 +228,37 @@ export default function WatchlistPage() {
             </p>
           )}
           <p className="text-xs text-slate-400 mt-6 text-center">{L.note}</p>
+
+          {/* 推送通知卡 */}
+          <div className="mt-8 border-t border-slate-100 pt-6">
+            <div className="flex items-center justify-between gap-4">
+              <div>
+                <h2 className="text-lg font-semibold">{L.pushTitle}</h2>
+                <p className="text-xs text-slate-500 mt-1">{L.pushDesc}</p>
+              </div>
+              {pushState === "unsupported" ? (
+                <span className="text-xs text-slate-400 whitespace-nowrap">{L.pushUnsupported}</span>
+              ) : pushState === "on" ? (
+                <button
+                  type="button"
+                  onClick={disablePush}
+                  className="text-xs px-3 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 transition-colors whitespace-nowrap"
+                >
+                  {L.pushDisable}
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={enablePush}
+                  disabled={pushState === "busy" || pushState === "checking"}
+                  className="text-xs px-3 py-1.5 rounded-lg bg-indigo-600 text-white hover:bg-indigo-500 disabled:opacity-50 transition-colors whitespace-nowrap"
+                >
+                  {pushState === "busy" ? "…" : L.pushEnable}
+                </button>
+              )}
+            </div>
+            {pushState === "on" && <p className="text-xs text-green-600 mt-3">✓ {L.pushOn}</p>}
+          </div>
         </div>
       </section>
       <Footer />
@@ -201,6 +280,12 @@ const zh = {
   loadError: "行情加载失败，请重试",
   retry: "重试",
   note: "收藏保存在你的浏览器本地，不会上传服务器。",
+  pushTitle: "推送通知",
+  pushDesc: "开启后，你关注的标的突破/跌破设定价时，浏览器会提醒你。",
+  pushEnable: "开启推送",
+  pushDisable: "关闭推送",
+  pushOn: "推送已开启",
+  pushUnsupported: "当前浏览器不支持推送通知",
 };
 const en = {
   title: "My Watchlist",
@@ -216,4 +301,10 @@ const en = {
   loadError: "Failed to load prices, please retry",
   retry: "Retry",
   note: "Your watchlist is stored locally in your browser and never uploaded.",
+  pushTitle: "Push notifications",
+  pushDesc: "When a symbol you track crosses a set price, your browser will notify you.",
+  pushEnable: "Enable push",
+  pushDisable: "Disable push",
+  pushOn: "Push notifications are on",
+  pushUnsupported: "Your browser doesn't support push",
 };
