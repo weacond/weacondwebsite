@@ -17,6 +17,7 @@ export const config = { runtime: "edge" };
 import { toEdge, readJsonBody } from "../../lib/edge-res.js";
 import { makeLimiter, getClientIp, rateLimitResponse } from "../../lib/rateLimit.js";
 import { errorBody, logStructured } from "../../lib/errorEnvelope.js";
+import { getSupabaseServiceClient } from "../../lib/supabase.js";
 export default toEdge(handler);
 // 修复 Cloudflare edge 下 res.status().json() 的 500：包一层 toEdge，业务逻辑不变。
 
@@ -51,8 +52,44 @@ async function handler(req, res) {
     hasP256: !!(sub && sub.keys && sub.keys.p256),
   });
 
+  // best-effort 持久化到 push_subscriptions（供 pages/api/cron/alerts.js 取推送目标）。
+  // 纯增量 + 全防御：仅当订阅含 endpoint 时尝试；未配 SUPABASE_SERVICE_ROLE_KEY → 不落库仍 200（graceful）。
+  // 订阅密钥原样存 jsonb（不假设 p256dh/auth 键名）；PII（email 等）不入此通道。
+  let persisted = false;
+  let removed = false;
+  const supabase = getSupabaseServiceClient();
+  const endpoint = sub && sub.endpoint;
+  if (supabase && endpoint && typeof endpoint === "string") {
+    try {
+      if (action === "subscribe") {
+        const record = {
+          endpoint,
+          keys: sub.keys || null,
+          user_id: body.user_id || null,
+          ua_platform: body.ua_platform || null,
+          ua_family: body.ua_family || null,
+          updated_at: new Date().toISOString(),
+        };
+        // keys 为 NOT NULL：缺密钥则不入库（避免半残订阅），graceful 跳过
+        if (sub.keys) {
+          const { error } = await supabase
+            .from("push_subscriptions")
+            .upsert(record, { onConflict: "endpoint" });
+          persisted = !error;
+          if (error) console.error("push subscribe upsert error:", error.message);
+        }
+      } else {
+        const { error } = await supabase.from("push_subscriptions").delete().eq("endpoint", endpoint);
+        removed = !error;
+        if (error) console.error("push unsubscribe delete error:", error.message);
+      }
+    } catch (_e) {
+      // 诚实降级：落库/删除失败不影响 200 受理
+    }
+  }
+
   res.setHeader("Cache-Control", "no-store");
   res.setHeader("Robots", "noindex, nofollow");
-  // 200：仅回状态，不含订阅明文
-  res.status(200).json({ ok: true, action });
+  // 200：仅回状态 + 是否落库/删除 + dev 标志；绝不含订阅明文 / 密钥
+  res.status(200).json({ ok: true, action, persisted, removed, dev: !supabase });
 }

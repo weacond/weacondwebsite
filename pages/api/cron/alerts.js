@@ -26,6 +26,7 @@ import { toEdge, readJsonBody } from "../../../lib/edge-res.js";
 import { getSupabaseServiceClient } from "../../../lib/supabase.js";
 import { resolvePrices } from "../../../lib/priceResolver.js";
 import { runAlertEvaluation } from "../../../lib/alertDispatch.js";
+import { makeVapidSender } from "../../../lib/pushSender.js";
 export default toEdge(handler);
 // 修复 Cloudflare edge 下 res.status().json() 的 500：包一层 toEdge，业务逻辑不变。见 lib/edge-res.js。
 
@@ -75,16 +76,21 @@ async function loadAlertsAndSubs() {
   }
 }
 
-// VAPID 推送器：项目暂无 web-push 库，本适配器为 inert（恒 preview）。
-// TODO(接入时)：装 web-push（或 Workers 兼容实现），用 VAPID_PRIVATE_KEY 初始化，
-//   send(sub, payload) 即 web-push send(sub.endpoint, JSON.stringify(payload), {endpointKeys, vapid:{...}})。
-//   在此之前 runAlertEvaluation 收到 null send → 自动退化为 preview（不抛、不 500）。
+// VAPID 推送器：VAPID 已配则走 lib/pushSender.js 真实自门控发送器（规范 crypto，绝不发半成品）；
+// 未配 → 返回 null（runAlertEvaluation 自动退化为 preview）。密钥形态：PEM 直传；JSON 串解析为 JWK。
 function makeSender() {
   const cfg = env();
-  if (!cfg.vapidPrivateKey || !cfg.vapidSubject) return null; // 未配 VAPID → inert preview
-  // 占位：库接入前即使配了 VAPID 也不真正发送（避免发空/错内容）。
-  console.warn("[alerts-cron] VAPID configured but no sender wired yet — running in preview");
-  return null;
+  if (!cfg.vapidPrivateKey || !cfg.vapidSubject) return null;
+  let keyInput = cfg.vapidPrivateKey;
+  const trimmed = String(cfg.vapidPrivateKey).trim();
+  if (!trimmed.startsWith("-----")) {
+    try {
+      keyInput = JSON.parse(trimmed); // JWK 串
+    } catch (_e) {
+      keyInput = cfg.vapidPrivateKey; // 非 PEM 非合法 JSON，原样传（importVapidPrivateKey 会判 null）
+    }
+  }
+  return makeVapidSender(keyInput, cfg.vapidSubject);
 }
 
 async function handler(req, res) {
