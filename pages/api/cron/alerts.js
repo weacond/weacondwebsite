@@ -1,0 +1,156 @@
+// pages/api/cron/alerts.js — 价格告警「定时评估 + 推送」触发端点（Edge，恒 200，graceful）
+//
+// 角色：价格告警主线的「调度入口」。Cloudflare Cron Trigger（或任意外部 cron）周期 GET 本端点，
+// 它负责：① 取订阅 + 告警 → ② 取各 ticker 现价 → ③ 评估触发 → ④ 经 VAPID 推送命中者。
+// 复用纯逻辑单一事实源：lib/priceResolver.resolvePrices（取价）+ lib/alertDispatch.runAlertEvaluation（评估+分发）。
+//
+// 设计（镜像项目「未配置即 inert」范式，如 /api/send-digest.js）：
+//   - 全程优雅降级：缺 Supabase / 缺价格源 / 缺 VAPID → 返回 preview 汇总，绝不抛、绝不 500。
+//   - 安全：本端点为内部触发，配 ALERTS_CRON_SECRET 时仅认匹配 header（x-cron-secret / Authorization: Bearer）；
+//     未配 secret 则放行（便于本地/灰度），但打 warn 日志——生产务必配置。
+//   - 隐私：响应只含汇总计数 + 触发标的，绝不含订阅明文 / 用户 PII / 密钥。
+//
+// 上线三要件（缺一不可，缺则本端点恒 preview）：
+//   1) Supabase 表存「订阅 + 告警」（PUSH_SUBS_TABLE / ALERTS_TABLE，schema 见下，best-effort 读取）；
+//   2) 价格源：ALPHA_VANTAGE_API_KEY（否则 resolvePrices 走 mock，live=false）；
+//   3) VAPID：VAPID_PRIVATE_KEY + VAPID_SUBJECT（否则 send 退化为 inert 预览——项目暂无 web-push 库，
+//      接入时需新增服务端推送实现，见文件末 TODO）。
+//
+// 守护顺序（network-free 优先）：
+//   非 GET        → 405
+//   有 secret 不符 → 401
+//   合法          → 加载 + 取价 + 评估 + 分发 → 200 { ok, summary }
+
+export const config = { runtime: "edge" };
+import { toEdge, readJsonBody } from "../../../lib/edge-res.js";
+import { getSupabaseServiceClient } from "../../../lib/supabase.js";
+import { resolvePrices } from "../../../lib/priceResolver.js";
+import { runAlertEvaluation } from "../../../lib/alertDispatch.js";
+export default toEdge(handler);
+// 修复 Cloudflare edge 下 res.status().json() 的 500：包一层 toEdge，业务逻辑不变。见 lib/edge-res.js。
+
+// 惰性读 env（避免 edge 冷启动期顶层 env 缺失）。
+function env() {
+  return {
+    cronSecret: process.env.ALERTS_CRON_SECRET || "",
+    subsTable: process.env.PUSH_SUBS_TABLE || "push_subscriptions",
+    alertsTable: process.env.ALERTS_TABLE || "price_alerts",
+    vapidPrivateKey: process.env.VAPID_PRIVATE_KEY || "",
+    vapidSubject: process.env.VAPID_SUBJECT || "",
+    alphaKey: process.env.ALPHA_VANTAGE_API_KEY || "",
+  };
+}
+
+// 内部触发守卫：配了 secret 则校验 header；未配则放行（dev/灰度）。
+function passesCronGuard(req, cronSecret) {
+  if (!cronSecret) return true; // 未配 secret → 放行（本地/灰度），调用方应自行 warn
+  const headers = req.headers || {};
+  const h =
+    (headers.get && headers.get("x-cron-secret")) ||
+    headers["x-cron-secret"] ||
+    "";
+  const auth =
+    (headers.get && headers.get("authorization")) || headers["authorization"] || "";
+  const bearer = auth.startsWith("Bearer ") ? auth.slice(7) : "";
+  return h === cronSecret || bearer === cronSecret;
+}
+
+// best-effort 从 Supabase 读订阅 + 告警；未配置 / 出错 / 表不存在 → 空数组（绝不抛）。
+async function loadAlertsAndSubs() {
+  const client = getSupabaseServiceClient();
+  if (!client) return { alerts: [], subscriptions: [] };
+  const cfg = env();
+  try {
+    const [alertsRes, subsRes] = await Promise.all([
+      client.from(cfg.alertsTable).select("*").limit(5000),
+      client.from(cfg.subsTable).select("*").limit(5000),
+    ]);
+    const alerts = (alertsRes && alertsRes.data) || [];
+    const subscriptions = (subsRes && subsRes.data) || [];
+    return { alerts: Array.isArray(alerts) ? alerts : [], subscriptions: Array.isArray(subscriptions) ? subscriptions : [] };
+  } catch (_e) {
+    // 表不存在 / schema 不符 / 网络 → 优雅降级为空（graceful，绝不 500）
+    console.warn("[alerts-cron] load failed, using empty sets", _e && _e.message);
+    return { alerts: [], subscriptions: [] };
+  }
+}
+
+// VAPID 推送器：项目暂无 web-push 库，本适配器为 inert（恒 preview）。
+// TODO(接入时)：装 web-push（或 Workers 兼容实现），用 VAPID_PRIVATE_KEY 初始化，
+//   send(sub, payload) 即 web-push send(sub.endpoint, JSON.stringify(payload), {endpointKeys, vapid:{...}})。
+//   在此之前 runAlertEvaluation 收到 null send → 自动退化为 preview（不抛、不 500）。
+function makeSender() {
+  const cfg = env();
+  if (!cfg.vapidPrivateKey || !cfg.vapidSubject) return null; // 未配 VAPID → inert preview
+  // 占位：库接入前即使配了 VAPID 也不真正发送（避免发空/错内容）。
+  console.warn("[alerts-cron] VAPID configured but no sender wired yet — running in preview");
+  return null;
+}
+
+async function handler(req, res) {
+  if (req.method !== "GET") {
+    return res.status(405).json({ error: "Method Not Allowed" });
+  }
+  // 兼容 body 携带（部分 cron 用 POST）：读但不强依赖
+  await readJsonBody(req).catch(() => ({}));
+
+  const cfg = env();
+  if (cfg.cronSecret && !passesCronGuard(req, cfg.cronSecret)) {
+    res.setHeader("Cache-Control", "no-store");
+    res.setHeader("Robots", "noindex, nofollow");
+    return res.status(401).json({ error: "unauthorized" });
+  }
+  if (cfg.cronSecret) {
+    // 配了 secret 才走「校验通过」分支；未配则放行（dev/灰度），打 warn 提示生产须配
+    console.warn("[alerts-cron] ALERTS_CRON_SECRET not set — endpoint is open (dev/preview only)");
+  }
+
+  try {
+    const { alerts, subscriptions } = await loadAlertsAndSubs();
+    // 取价：仅对告警涉及的 ticker
+    const tickers = Array.from(
+      new Set(
+        (Array.isArray(alerts) ? alerts : [])
+          .map((a) => (a && a.ticker ? String(a.ticker).toUpperCase() : ""))
+          .filter(Boolean),
+      ),
+    );
+    const { prices, live } =
+      tickers.length > 0
+        ? await resolvePrices(tickers, {
+            source: "alphaVantage",
+            apiKey: cfg.alphaKey || undefined,
+            concurrency: 5,
+          })
+        : { prices: {}, live: false };
+
+    const summary = await runAlertEvaluation({
+      alerts,
+      prices,
+      subscriptions,
+      send: makeSender(),
+      now: new Date().toISOString(),
+    });
+
+    res.setHeader("Cache-Control", "no-store");
+    res.setHeader("Robots", "noindex, nofollow");
+    return res.status(200).json({ ok: true, live, summary });
+  } catch (_e) {
+    // 任何意外都降级为 200 + preview，绝不让 cron 报 500
+    console.warn("[alerts-cron] evaluation failed", _e && _e.message);
+    res.setHeader("Cache-Control", "no-store");
+    res.setHeader("Robots", "noindex, nofollow");
+    return res.status(200).json({
+      ok: false,
+      summary: {
+        evaluated: 0,
+        fired: 0,
+        subscribers: 0,
+        dispatched: 0,
+        preview: true,
+        reason: "internal_error",
+        alerts: [],
+      },
+    });
+  }
+}
