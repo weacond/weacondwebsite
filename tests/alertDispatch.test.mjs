@@ -1,0 +1,172 @@
+// tests/alertDispatch.test.mjs — 价格告警「评估 + 推送分发」主线纯逻辑
+// 无网络 / 无 DOM：send 注入为假实现，prices/alerts/subscriptions 全为内存对象。
+// 覆盖：载荷构造（中英）、触发判定（above/below/大小写/缺价/未激活）、
+//       编排降级（nothing_fired / no_sender / no_subscribers / 真实分发 / 单条失败不阻断）。
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import {
+  buildAlertPushPayload,
+  selectFiredAlerts,
+  runAlertEvaluation,
+} from "../lib/alertDispatch.js";
+
+// ── buildAlertPushPayload ─────────────────────────────────────────────────
+test("buildAlertPushPayload: 中文默认标题/正文 + data 字段", () => {
+  const p = buildAlertPushPayload({ ticker: "spy", direction: "above", price: 500 }, 512, { now: "T0" });
+  assert.equal(p.data.type, "price_alert");
+  assert.equal(p.data.ticker, "SPY"); // 归一化大写
+  assert.equal(p.data.direction, "above");
+  assert.equal(p.data.threshold, 500);
+  assert.equal(p.data.price, 512);
+  assert.equal(p.data.firedAt, "T0");
+  assert.match(p.title, /SPY/);
+  assert.match(p.title, /突破/);
+  assert.match(p.body, /现价/);
+});
+
+test("buildAlertPushPayload: 英文 lang + below 方向", () => {
+  const p = buildAlertPushPayload({ ticker: "NVDA", direction: "below", price: 800 }, 780, { lang: "en", now: "T1" });
+  assert.equal(p.data.direction, "below");
+  assert.match(p.title, /NVDA/);
+  assert.match(p.title, /below/);
+  assert.match(p.body, /Now 780/);
+});
+
+// ── selectFiredAlerts ─────────────────────────────────────────────────────
+test("selectFiredAlerts: above 命中(≥) / below 命中(≤) / 未命中", () => {
+  const alerts = [
+    { ticker: "AAA", direction: "above", price: 10 },
+    { ticker: "BBB", direction: "below", price: 10 },
+    { ticker: "CCC", direction: "above", price: 999 },
+  ];
+  const prices = { AAA: 10, BBB: 10, CCC: 1 };
+  const fired = selectFiredAlerts(alerts, prices, { now: "T" });
+  assert.equal(fired.length, 2);
+  assert.deepEqual(fired.map((f) => f.alert.ticker).sort(), ["AAA", "BBB"]);
+  assert.equal(fired[0].payload.data.firedAt, "T");
+});
+
+test("selectFiredAlerts: ticker 大小写不敏感 + 缺价/非有限数 跳过", () => {
+  const alerts = [
+    { ticker: "spy", direction: "above", price: 10 },
+    { ticker: "ZZZ", direction: "above", price: 10 },
+    { ticker: "QQQ", direction: "above", price: 10 },
+  ];
+  const prices = { SPY: 11, QQQ: "not-a-number" };
+  const fired = selectFiredAlerts(alerts, prices);
+  assert.equal(fired.length, 1);
+  assert.equal(fired[0].alert.ticker, "spy"); // 原始对象透传
+  assert.equal(fired[0].payload.data.ticker, "SPY"); // 载荷归一化大写
+});
+
+test("selectFiredAlerts: 未激活告警不参与(active:false)", () => {
+  const fired = selectFiredAlerts([{ ticker: "X", direction: "above", price: 10, active: false }], { X: 99 });
+  assert.equal(fired.length, 0);
+});
+
+test("selectFiredAlerts: 空/非法入参 → 空数组", () => {
+  assert.deepEqual(selectFiredAlerts(null, null), []);
+  assert.deepEqual(selectFiredAlerts([], {}), []);
+});
+
+// ── runAlertEvaluation ────────────────────────────────────────────────────
+test("runAlertEvaluation: 无触发 → preview, reason=nothing_fired", async () => {
+  const s = await runAlertEvaluation({
+    alerts: [{ ticker: "X", direction: "above", price: 100 }],
+    prices: { X: 1 },
+    send: async () => 1,
+  });
+  assert.equal(s.fired, 0);
+  assert.equal(s.dispatched, 0);
+  assert.equal(s.preview, true);
+  assert.equal(s.reason, "nothing_fired");
+});
+
+test("runAlertEvaluation: 有触发但无 send → preview, reason=no_sender", async () => {
+  const s = await runAlertEvaluation({
+    alerts: [{ ticker: "X", direction: "above", price: 10 }],
+    prices: { X: 11 },
+    subscriptions: [{ endpoint: "e1" }],
+  });
+  assert.equal(s.fired, 1);
+  assert.equal(s.dispatched, 0);
+  assert.equal(s.preview, true);
+  assert.equal(s.reason, "no_sender");
+});
+
+test("runAlertEvaluation: 有触发+有 send 但无订阅 → preview, reason=no_subscribers", async () => {
+  const s = await runAlertEvaluation({
+    alerts: [{ ticker: "X", direction: "above", price: 10 }],
+    prices: { X: 11 },
+    subscriptions: [],
+    send: async () => 1,
+  });
+  assert.equal(s.reason, "no_subscribers");
+  assert.equal(s.preview, true);
+});
+
+test("runAlertEvaluation: 真实分发 → dispatched = 触发数 × 订阅数, preview=false", async () => {
+  const seen = [];
+  const s = await runAlertEvaluation({
+    alerts: [
+      { ticker: "AAA", direction: "above", price: 10 },
+      { ticker: "BBB", direction: "below", price: 100 },
+    ],
+    prices: { AAA: 11, BBB: 99 },
+    subscriptions: [{ endpoint: "e1" }, { endpoint: "e2" }],
+    send: async (sub, payload, info) => {
+      seen.push({ sub, ticker: payload.data.ticker, info });
+      return 1;
+    },
+    now: "NOW",
+  });
+  assert.equal(s.fired, 2);
+  assert.equal(s.subscribers, 2);
+  assert.equal(s.dispatched, 4);
+  assert.equal(s.preview, false);
+  assert.equal(s.reason, null);
+  assert.equal(seen.length, 4);
+  assert.ok(seen.every((x) => x.info.now === "NOW"));
+  assert.ok(seen.some((x) => x.ticker === "AAA"));
+  assert.ok(seen.some((x) => x.ticker === "BBB"));
+});
+
+test("runAlertEvaluation: 单条 send 抛错 → 不阻断其余（graceful）", async () => {
+  let call = 0;
+  const s = await runAlertEvaluation({
+    alerts: [{ ticker: "X", direction: "above", price: 10 }],
+    prices: { X: 11 },
+    subscriptions: [{ endpoint: "ok1" }, { endpoint: "boom" }, { endpoint: "ok2" }],
+    send: async (sub) => {
+      call += 1;
+      if (sub.endpoint === "boom") throw new Error("boom");
+      return 1;
+    },
+  });
+  assert.equal(s.dispatched, 2);
+  assert.equal(call, 3);
+  assert.equal(s.preview, false);
+});
+
+test("runAlertEvaluation: 全部 send 失败 → dispatched=0, preview=true", async () => {
+  const s = await runAlertEvaluation({
+    alerts: [{ ticker: "X", direction: "above", price: 10 }],
+    prices: { X: 11 },
+    subscriptions: [{ endpoint: "e1" }],
+    send: async () => {
+      throw new Error("down");
+    },
+  });
+  assert.equal(s.dispatched, 0);
+  assert.equal(s.preview, true);
+  assert.equal(s.fired, 1);
+});
+
+test("runAlertEvaluation: 完全空入参 → 安全降级", async () => {
+  const s = await runAlertEvaluation({});
+  assert.equal(s.evaluated, 0);
+  assert.equal(s.fired, 0);
+  assert.equal(s.dispatched, 0);
+  assert.equal(s.preview, true);
+  assert.equal(s.reason, "nothing_fired");
+});
