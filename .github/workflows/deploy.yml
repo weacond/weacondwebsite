@@ -259,7 +259,7 @@ jobs:
           BASE="https://${URL}"
           echo "Smoke base: $BASE"
           ok=1
-          for path in "/api/health" "/" "/api/marketdata?symbol=SPY" "/api/marketdata?fred=DFF" "/macro" "/paper" "/signals" "/watchlist" "/backtest"; do
+          for path in "/api/health" "/" "/api/marketdata?symbol=SPY" "/api/marketdata?fred=DFF" "/api/launch-check" "/macro" "/paper" "/signals" "/watchlist" "/backtest"; do
             code=$(curl -s -o /dev/null -w "%{http_code}" --max-time 30 "$BASE$path")
             echo "  $path -> $code"
             if [ "$code" != "200" ]; then ok=0; fi
@@ -269,6 +269,12 @@ jobs:
             exit 1
           fi
           echo "✓ 全部关键路由 200"
+          # 打印上线就绪度报告：/api/launch-check 始终 200（设计如此，供监控/脚本判断），
+          # 不进 200 门禁、绝不回传密钥值；仅把「哪些核心服务已配/还缺 + 下一步去哪配」打到 CI 日志，
+          # 让每次 main push 都能直接看到上线就绪度，而非事后去本地跑 checkDeploy。
+          echo "--- 上线就绪度报告 /api/launch-check ---"
+          curl -s --max-time 30 "$BASE/api/launch-check" || echo "(launch-check 取不到，跳过)"
+          echo
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
