@@ -81,6 +81,30 @@ jobs:
           R2_API_TOKEN: ${{ secrets.R2_API_TOKEN }}
           R2_PUBLIC_URL: ${{ secrets.R2_PUBLIC_URL }}
 
+  # Job 0.7: 依赖安全体检（npm audit）— 非阻断监控门
+  # 沿用本项目 soft-gate 哲学（continue-on-error）：打印审计摘要、绝不阻断上线。
+  # 说明：当前 next@14.2.35 被 npm audit 标注的多为【本项目未用】的 App Router/RSC/中间件/
+  # 图片优化类公告，或 next-on-pages 构建期传递依赖（@vercel/*、wrangler、miniflare、esbuild、
+  # sharp——不进生产运行时）。14.2.35 是 next-on-pages 1.13.x 栈支持的 14.2.x 末尾，已消除原
+  # P0 两个 Next.js 公告（GHSA-7gfc 授权绕过 / GHSA-xv57 图片注入）。真正的全面修复需 Next 15/16 +
+  # next-on-pages 大版本升级，另立任务；此门用于「持续可见」+ 未来真修时第一时间告警。
+  audit:
+    needs: [test]
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: 'npm'
+      - run: npm ci
+      - name: npm audit（非阻断）
+        run: |
+          echo "=== npm audit 摘要 ==="
+          npm audit 2>&1 | tail -40 || echo "(npm audit 报告了问题，非阻断，见上方输出)"
+          echo "✅ 依赖安全体检已打印（非阻断门，不阻止上线）。"
+
   # Job 1: 构建 + 部署到 Cloudflare Pages
   deploy-worker:
     needs: [test, r2-gate]

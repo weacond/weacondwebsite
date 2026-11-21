@@ -1,0 +1,19 @@
+# Dependabot：自动开「依赖更新 PR」（不自动合并，需人工审 + CI 绿）。
+# 与 CI 的 npm audit（非阻断门）形成「持续可见 + 自动提醒」闭环：
+#   - npm：每周一扫，发现新版/安全修复即开 PR。
+#   - github-actions：保持 CI 自身 action 依赖更新（防 actions/checkout 等被弃用）。
+# 注：本仓用 next-on-pages 1.13.x，Next 锁在 14.2.x；大版本（Next 15/16）升级需同步
+#     升级 next-on-pages，属单独任务，故 npm 用 semver-only、不自动跟 major。
+version: 2
+updates:
+  - package-ecosystem: "npm"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    open-limit: 10
+    versioning-strategy: "semver-only"
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    open-limit: 5
