@@ -257,3 +257,55 @@ test("runAlertEvaluation: cooldownMs 缺省(0) → 不节流，fired 全部分�
   assert.equal(s.dispatched, 2);
   assert.equal(s.preview, false);
 });
+
+// ── 410 死订阅收集（厂商回 410 Gone → 收进 expiredSubscriptions，去重 + 隐私安全）──────────
+test("runAlertEvaluation: send 回 410 → 收进 expiredSubscriptions（去重 + 隐私：绝不含 keys）", async () => {
+  const subs = [
+    { id: "sub-1", endpoint: "https://p/1", keys: { p256dh: "A", auth: "B" } },
+    { id: "sub-2", endpoint: "https://p/2", keys: { p256dh: "C", auth: "D" } },
+    { endpoint: "https://p/3" }, // 无 id → 回退按 endpoint 收集
+  ];
+  const s = await runAlertEvaluation({
+    alerts: [{ ticker: "X", direction: "above", price: 10 }],
+    prices: { X: 11 },
+    subscriptions: subs,
+    // sub-2 成功(201)；sub-1 / sub-3 回 410
+    send: async (sub) => (sub.endpoint.endsWith("/2") ? { ok: true, status: 201 } : { ok: false, status: 410, skipped: true }),
+  });
+  assert.equal(s.dispatched, 1, "仅 201 计入 dispatched（410 不计入）");
+  assert.equal(s.preview, false, "有成功投递 → 非预览");
+  assert.equal(s.expiredSubscriptions.length, 2, "sub-1(id) + sub-3(endpoint) 两条死订阅");
+  assert.ok(s.expiredSubscriptions.some((x) => x.id === "sub-1"), "按 id 收集");
+  assert.ok(s.expiredSubscriptions.some((x) => x.endpoint === "https://p/3" && x.id == null), "无 id 回退 endpoint");
+  for (const e of s.expiredSubscriptions) {
+    assert.equal(e.keys, undefined, "expiredSubscriptions 绝不携带订阅 keys 会话密钥");
+  }
+});
+
+test("runAlertEvaluation: 同一订阅多条告警都回 410 → expiredSubscriptions 去重为一条", async () => {
+  const s = await runAlertEvaluation({
+    alerts: [
+      { ticker: "AAA", direction: "above", price: 10 },
+      { ticker: "BBB", direction: "above", price: 10 },
+    ],
+    prices: { AAA: 11, BBB: 11 },
+    subscriptions: [{ id: "sub-x", endpoint: "https://p/x" }],
+    send: async () => ({ ok: false, status: 410, skipped: true }),
+  });
+  assert.equal(s.fired, 2, "两条都触发");
+  assert.equal(s.dispatched, 0, "都 410 → 无成功投递");
+  assert.equal(s.expiredSubscriptions.length, 1, "同一订阅跨多条告警去重为 1 条");
+  assert.equal(s.expiredSubscriptions[0].id, "sub-x");
+});
+
+test("runAlertEvaluation: 无 410 → expiredSubscriptions 为空数组（零回归）", async () => {
+  const s = await runAlertEvaluation({
+    alerts: [{ ticker: "X", direction: "above", price: 10 }],
+    prices: { X: 11 },
+    subscriptions: [{ id: "sub-1", endpoint: "https://p/1" }],
+    send: async () => ({ ok: true, status: 201 }),
+  });
+  assert.deepEqual(s.expiredSubscriptions, []);
+  assert.equal(s.dispatched, 1);
+});
+

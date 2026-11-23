@@ -18,6 +18,8 @@
 //      注：crypto 路径已实现 + 自门控，但端到端送达需在 staging 用真实订阅端点验证后再放量。
 //   4) 节流（可选）：ALERTS_COOLDOWN_MS（同一告警两次推送最小间隔 ms；缺省 0 = 不节流，行为不变）。
 //      有实际分发时 cron best-effort 回写 last_fired，使下一轮在窗口内被 shouldFireNow 跳过（防轰炸）。
+//   5) 死订阅清理：sendWebPush 对 410 Gone（订阅过期/被取消）标记 skipped；runAlertEvaluation 收集进
+//      summary.expiredSubscriptions，cron best-effort 删除，避免每轮重试同一死端点（缺 Supabase 则跳过）。
 //
 // 守护顺序（network-free 优先）：
 //   非 GET        → 405
@@ -117,6 +119,28 @@ async function markFired(firedEntries, nowIso, alertsTable) {
   }
 }
 
+// 清理 410 死订阅：best-effort 逐条删（优先按 id，回退按 endpoint），缺 client / 单条失败 → 静默跳过。
+// 入参为 summary.expiredSubscriptions（仅 { id?, endpoint }，绝不含订阅 keys 会话密钥）。
+// 镜像 markFired 的 graceful 范式：绝不阻断 cron 200、绝不 500。导出供 tests/cronAlerts 直测。
+export async function deleteExpiredSubscriptions(expired, subsTable) {
+  const client = getSupabaseServiceClient();
+  if (!client) return;
+  for (const e of expired || []) {
+    if (!e) continue;
+    const id = e.id != null ? e.id : null;
+    const endpoint = e.endpoint != null ? e.endpoint : null;
+    if (id == null && endpoint == null) continue; // 既无 id 又无 endpoint → 无从定位，跳过
+    try {
+      let q = client.from(subsTable).delete();
+      if (id != null) q = q.eq("id", String(id));
+      else q = q.eq("endpoint", String(endpoint));
+      await q;
+    } catch (_e) {
+      /* best-effort：单条删除失败不影响其余死订阅的清理，也不影响 cron 200 */
+    }
+  }
+}
+
 async function handler(req, res) {
   if (req.method !== "GET") {
     return res.status(405).json({ error: "Method Not Allowed" });
@@ -173,6 +197,12 @@ async function handler(req, res) {
     // 缺 Supabase / 写入失败 → .catch 静默跳过（绝不阻断 cron、绝不 500）。
     if (summary.dispatched > 0 && cfg.cooldownMs > 0) {
       await markFired(summary.alerts, nowIso, cfg.alertsTable).catch(() => {});
+    }
+
+    // 清理 410 死订阅：厂商回 410 Gone（订阅过期/被取消）时，best-effort 删掉死订阅，避免下轮 cron
+    // 反复重试同一过期端点。缺 Supabase / 删除失败 → 静默跳过（绝不阻断 cron 200）。
+    if (summary.expiredSubscriptions && summary.expiredSubscriptions.length > 0) {
+      await deleteExpiredSubscriptions(summary.expiredSubscriptions, cfg.subsTable).catch(() => {});
     }
 
     res.setHeader("Cache-Control", "no-store");

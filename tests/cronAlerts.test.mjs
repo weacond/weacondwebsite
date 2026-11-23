@@ -10,7 +10,8 @@
 //     验证新增的 markFired/cooldown 接线不破坏既有 200 路径。节流纯逻辑另见 tests/alertDispatch.test.mjs。
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import handler from "../pages/api/cron/alerts.js";
+import handler, { deleteExpiredSubscriptions } from "../pages/api/cron/alerts.js";
+import { __setTestServiceClient } from "../lib/supabase.js";
 
 function makeRes() {
   const res = {
@@ -106,4 +107,53 @@ test("cron/alerts: 无 secret + 无后端配置 → 200 + preview（inert，绝�
   assert.equal(res.body.summary.reason, "nothing_fired");
   assert.equal(res.body.summary.dispatched, 0, "无实际分发");
   assert.equal(res.body.summary.throttled, 0, "新增 throttled 字段默认为 0");
+});
+
+// ── 410 死订阅清理（deleteExpiredSubscriptions，best-effort 逐条删）───────────────────
+// 注入假 service client 记录 delete 调用；生产恒无注入 → getSupabaseServiceClient 走原逻辑（零改变）。
+function makeFakeClient(record) {
+  return {
+    from() {
+      return {
+        delete() {
+          return {
+            eq(col, val) {
+              record.push({ [col]: val });
+              return Promise.resolve({ [col]: val });
+            },
+          };
+        },
+      };
+    },
+  };
+}
+
+test("deleteExpiredSubscriptions: 有 client → 按 id 优先 / endpoint 回退逐条删（null/空跳过）", async () => {
+  const record = [];
+  __setTestServiceClient(makeFakeClient(record));
+  try {
+    await deleteExpiredSubscriptions([{ id: "sub-1" }, { endpoint: "https://p/3" }, null, {}], "push_subscriptions");
+    assert.equal(record.length, 2, "仅 sub-1(id) + p/3(endpoint)；null / {} 跳过");
+    assert.deepEqual(record[0], { id: "sub-1" }, "有 id 优先按 id 删");
+    assert.deepEqual(record[1], { endpoint: "https://p/3" }, "无 id 回退按 endpoint 删");
+  } finally {
+    __setTestServiceClient(null);
+  }
+});
+
+test("deleteExpiredSubscriptions: 无 client → 静默跳过（绝不抛）", async () => {
+  __setTestServiceClient(null);
+  await deleteExpiredSubscriptions([{ id: "x" }], "push_subscriptions"); // 不抛即通过
+});
+
+test("deleteExpiredSubscriptions: 空列表 / null → 不触达 client（绝不抛）", async () => {
+  const record = [];
+  __setTestServiceClient(makeFakeClient(record));
+  try {
+    await deleteExpiredSubscriptions([], "push_subscriptions");
+    await deleteExpiredSubscriptions(null, "push_subscriptions");
+    assert.equal(record.length, 0, "无死订阅 → 一条都不删");
+  } finally {
+    __setTestServiceClient(null);
+  }
 });
