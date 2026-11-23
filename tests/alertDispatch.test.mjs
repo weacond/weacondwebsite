@@ -7,6 +7,8 @@ import assert from "node:assert/strict";
 import {
   buildAlertPushPayload,
   selectFiredAlerts,
+  lastFiredMs,
+  shouldFireNow,
   runAlertEvaluation,
 } from "../lib/alertDispatch.js";
 
@@ -169,4 +171,89 @@ test("runAlertEvaluation: 完全空入参 → 安全降级", async () => {
   assert.equal(s.dispatched, 0);
   assert.equal(s.preview, true);
   assert.equal(s.reason, "nothing_fired");
+});
+
+// ── 节流（复用 schema last_fired；cooldownMs 默认 0 = 不节流，行为不变）───────────────
+test("lastFiredMs: snake/camel/数字/ISO 解析 + 非法 → null", () => {
+  assert.equal(lastFiredMs({ last_fired: 1000 }), 1000, "snake 数字");
+  assert.equal(lastFiredMs({ lastFired: 2000 }), 2000, "camel 数字");
+  assert.equal(lastFiredMs({ last_fired: "1970-01-01T00:00:10.000Z" }), 10000, "ISO 串");
+  assert.equal(lastFiredMs({ lastFired: "1970-01-01T00:00:02.000Z" }), 2000, "camel 优先于 snake");
+  assert.equal(lastFiredMs({}), null, "无字段 → null");
+  assert.equal(lastFiredMs({ last_fired: "not-a-date" }), null, "非法串 → null");
+  assert.equal(lastFiredMs(null), null, "null 入参 → null");
+});
+
+test("shouldFireNow: cooldownMs<=0 恒 true（不节流，默认）", () => {
+  assert.equal(shouldFireNow({ last_fired: 0 }, 5, 0), true);
+  assert.equal(shouldFireNow({ last_fired: 0 }, 5, -10), true);
+  assert.equal(shouldFireNow({ last_fired: 0 }, 5, undefined), true);
+});
+
+test("shouldFireNow: 从未触发(lastFired null) → true", () => {
+  assert.equal(shouldFireNow({}, 100, 1000), true);
+});
+
+test("shouldFireNow: 距上次 < cooldown → false（被节流）", () => {
+  assert.equal(shouldFireNow({ last_fired: 100 }, 500, 1000), false, "500ms 间隔 < 1000ms 窗口");
+});
+
+test("shouldFireNow: 距上次 >= cooldown → true（放行）", () => {
+  assert.equal(shouldFireNow({ last_fired: 100 }, 1100, 1000), true, "1000ms 间隔 == 窗口");
+  assert.equal(shouldFireNow({ last_fired: 100 }, 2000, 1000), true, "超窗口");
+});
+
+test("runAlertEvaluation: cooldownMs 节流 → 部分 throttled，仅 eligible 分发", async () => {
+  const nowMs = 2000;
+  const seen = [];
+  const s = await runAlertEvaluation({
+    alerts: [
+      { ticker: "AAA", direction: "above", price: 10, last_fired: 0 }, // 2000-0=2000 >= 1000 → 放行
+      { ticker: "BBB", direction: "below", price: 100, last_fired: 1500 }, // 2000-1500=500 < 1000 → 节流
+    ],
+    prices: { AAA: 11, BBB: 99 },
+    subscriptions: [{ endpoint: "e1" }],
+    send: async (_sub, payload) => {
+      seen.push(payload.data.ticker);
+      return 1;
+    },
+    nowMs,
+    cooldownMs: 1000,
+  });
+  assert.equal(s.fired, 2, "价格命中仍计 2");
+  assert.equal(s.throttled, 1, "BBB 被节流");
+  assert.equal(s.dispatched, 1, "仅 AAA 实际分发 × 1 订阅");
+  assert.equal(s.preview, false);
+  assert.equal(s.reason, null);
+  assert.deepEqual(seen, ["AAA"], "只有放行的 AAA 被推送");
+});
+
+test("runAlertEvaluation: 全部被节流 → reason=throttled_all, preview=true, dispatched=0", async () => {
+  const s = await runAlertEvaluation({
+    alerts: [{ ticker: "X", direction: "above", price: 10, last_fired: 1500 }], // 2000-1500=500 < 1000
+    prices: { X: 11 },
+    subscriptions: [{ endpoint: "e1" }],
+    send: async () => 1,
+    nowMs: 2000,
+    cooldownMs: 1000,
+  });
+  assert.equal(s.fired, 1);
+  assert.equal(s.throttled, 1);
+  assert.equal(s.dispatched, 0);
+  assert.equal(s.preview, true);
+  assert.equal(s.reason, "throttled_all");
+});
+
+test("runAlertEvaluation: cooldownMs 缺省(0) → 不节流，fired 全部分发（零回归）", async () => {
+  const s = await runAlertEvaluation({
+    alerts: [{ ticker: "X", direction: "above", price: 10, last_fired: 1500 }],
+    prices: { X: 11 },
+    subscriptions: [{ endpoint: "e1" }, { endpoint: "e2" }],
+    send: async () => 1,
+    nowMs: 2000,
+    // 不设 cooldownMs → 默认 0，即便 last_fired 很近也照常分发
+  });
+  assert.equal(s.throttled, 0);
+  assert.equal(s.dispatched, 2);
+  assert.equal(s.preview, false);
 });

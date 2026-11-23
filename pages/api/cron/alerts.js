@@ -16,6 +16,8 @@
 //   3) VAPID：VAPID_PRIVATE_KEY + VAPID_SUBJECT（否则 send 退化为 inert 预览）。
 //      已接 lib/pushSender.js（VAPID + ECDH-ES + A256GCM 自门控发送器）；密钥形态 PEM 或 JWK 串皆可。
 //      注：crypto 路径已实现 + 自门控，但端到端送达需在 staging 用真实订阅端点验证后再放量。
+//   4) 节流（可选）：ALERTS_COOLDOWN_MS（同一告警两次推送最小间隔 ms；缺省 0 = 不节流，行为不变）。
+//      有实际分发时 cron best-effort 回写 last_fired，使下一轮在窗口内被 shouldFireNow 跳过（防轰炸）。
 //
 // 守护顺序（network-free 优先）：
 //   非 GET        → 405
@@ -40,6 +42,8 @@ function env() {
     vapidPrivateKey: process.env.VAPID_PRIVATE_KEY || "",
     vapidSubject: process.env.VAPID_SUBJECT || "",
     alphaKey: process.env.ALPHA_VANTAGE_API_KEY || "",
+    // 节流：同一告警两次推送最小间隔 ms；<=0（默认）= 不节流（行为不变）。建议 1800000(30min) 防轰炸。
+    cooldownMs: Number(process.env.ALERTS_COOLDOWN_MS) > 0 ? Number(process.env.ALERTS_COOLDOWN_MS) : 0,
   };
 }
 
@@ -94,6 +98,25 @@ function makeSender() {
   return makeVapidSender(keyInput, cfg.vapidSubject);
 }
 
+// 节流回写：把本轮触发标的的 last_fired 更新为 nowIso（best-effort，绝不抛、绝不阻断 cron）。
+// 逐条 (ticker, direction) 更新匹配行；缺 client / 写入失败 → 静默跳过（graceful，镜像全局「绝不 500」）。
+async function markFired(firedEntries, nowIso, alertsTable) {
+  const client = getSupabaseServiceClient();
+  if (!client) return;
+  for (const f of firedEntries || []) {
+    if (!f || !f.ticker || !f.direction) continue;
+    try {
+      await client
+        .from(alertsTable)
+        .update({ last_fired: nowIso })
+        .eq("ticker", String(f.ticker).toUpperCase())
+        .eq("direction", String(f.direction));
+    } catch (_e) {
+      /* best-effort：回写失败不影响本轮已成功的推送，也不影响 cron 200 */
+    }
+  }
+}
+
 async function handler(req, res) {
   if (req.method !== "GET") {
     return res.status(405).json({ error: "Method Not Allowed" });
@@ -131,13 +154,26 @@ async function handler(req, res) {
           })
         : { prices: {}, live: false };
 
+    // 同一时刻一致地喂给评估（节流需要 nowMs 与 nowIso 同源）
+    const nowMs = Date.now();
+    const nowIso = new Date(nowMs).toISOString();
+
     const summary = await runAlertEvaluation({
       alerts,
       prices,
       subscriptions,
       send: makeSender(),
-      now: new Date().toISOString(),
+      now: nowIso,
+      nowMs,
+      cooldownMs: cfg.cooldownMs, // <=0（默认）= 不节流，行为不变
     });
+
+    // 节流回写：本轮有实际分发时，best-effort 把触发标的的 last_fired 更新为 nowIso，
+    // 使下一轮在 cooldownMs 窗口内被 shouldFireNow 跳过（复用 schema 的 last_fired 列，防轰炸）。
+    // 缺 Supabase / 写入失败 → .catch 静默跳过（绝不阻断 cron、绝不 500）。
+    if (summary.dispatched > 0 && cfg.cooldownMs > 0) {
+      await markFired(summary.alerts, nowIso, cfg.alertsTable).catch(() => {});
+    }
 
     res.setHeader("Cache-Control", "no-store");
     res.setHeader("Robots", "noindex, nofollow");

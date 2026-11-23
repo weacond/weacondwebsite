@@ -41,7 +41,7 @@ create table if not exists price_alerts (
   active      boolean not null default true,
   created_at  timestamptz not null default now(),
   updated_at  timestamptz not null default now(),
-  last_fired  timestamptz,              -- 最近一次触发时刻（去重/节流用，避免重复轰炸）
+  last_fired  timestamptz,              -- 最近一次触发时刻；cron 按 ALERTS_COOLDOWN_MS 节流（shouldFireNow 读它、markFired 回写它，防轰炸）
   -- 同一用户同一标的同方向只保留最新一条；upsert onConflict=(user_id,ticker,direction) 幂等（见 pages/api/alerts.js）
   unique (user_id, ticker, direction)
 );

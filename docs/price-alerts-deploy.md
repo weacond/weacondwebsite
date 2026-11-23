@@ -63,6 +63,7 @@ npm run build      # 构建通过
 | `NEXT_PUBLIC_VAPID_PUBLIC_KEY` + `NEXT_PUBLIC_USE_WEB_PUSH` | 前端 | 是 | 浏览器订阅（缺则无法订阅） |
 | `ALERTS_CRON_SECRET` | 服务端 | 生产必 | cron 安全守卫（缺则端点开放） |
 | `ALERTS_TABLE` / `PUSH_SUBS_TABLE` | 服务端 | 可选 | 表名覆盖（默认 `price_alerts` / `push_subscriptions`） |
+| `ALERTS_COOLDOWN_MS` | 服务端 | 可选 | 同一告警两次推送最小间隔 ms；`0`=不节流（默认，行为不变），建议 `1800000`(30 分钟) 防轰炸。触发后 cron best-effort 回写 `last_fired` |
 
 ## 优雅降级矩阵
 
