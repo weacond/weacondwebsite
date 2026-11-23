@@ -23,7 +23,7 @@ export default function WatchlistPage() {
   const { lang } = useLanguage();
   const L = lang === "en" ? en : zh;
   const { list, count, toggle } = useWatchlist();
-  useAlerts(); // 价格告警存储（本地持久化；后续可加逐行设价 UI）
+  const { list: alertList, add: addAlert, remove: removeAlert } = useAlerts(); // 价格告警（本地持久化 + best-effort 落库）
   // 推送通知状态：checking|unsupported|off|on|busy
   const [pushState, setPushState] = useState("checking");
   const vapidKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY || "";
@@ -69,6 +69,23 @@ export default function WatchlistPage() {
   const [loadingPrices, setLoadingPrices] = useState(false);
   const [pricesLive, setPricesLive] = useState(null);
   const [loadError, setLoadError] = useState(false);
+
+  // 价格告警表单 state（标的来自收藏列表；突破/跌破 + 触发价）
+  const [alertTicker, setAlertTicker] = useState("");
+  const [alertDir, setAlertDir] = useState("above");
+  const [alertPrice, setAlertPrice] = useState("");
+  const [alertMsg, setAlertMsg] = useState("");
+  const setAlert = () => {
+    const p = Number(alertPrice);
+    const t = (alertTicker || (sorted[0] || "")).toUpperCase();
+    if (!t || !Number.isFinite(p) || p <= 0) {
+      setAlertMsg(lang === "en" ? "Pick a symbol and a positive price." : "请选择标的并输入正价格。");
+      return;
+    }
+    addAlert({ ticker: t, direction: alertDir, price: p }); // 本地 + best-effort 落库
+    setAlertMsg("");
+    setAlertPrice("");
+  };
 
   // 为每个收藏标的拉最新行情（/api/marketdata）；无 key 时接口返回演示数据并标 live:false
   const loadPrices = async () => {
@@ -259,6 +276,90 @@ export default function WatchlistPage() {
             </div>
             {pushState === "on" && <p className="text-xs text-green-600 mt-3">✓ {L.pushOn}</p>}
           </div>
+
+          {/* 价格告警卡：为收藏标的设突破/跌破价；触发时推送（本地 + best-effort 落库） */}
+          {count > 0 && (
+            <div className="mt-8 border-t border-slate-100 pt-6">
+              <div className="flex items-center justify-between gap-4 mb-3">
+                <div>
+                  <h2 className="text-lg font-semibold">{L.alertTitle}</h2>
+                  <p className="text-xs text-slate-500 mt-1">{L.alertDesc}</p>
+                </div>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <select
+                  value={alertTicker}
+                  onChange={(e) => setAlertTicker(e.target.value)}
+                  className="text-xs border border-slate-200 rounded-lg px-2 py-1.5 bg-white"
+                >
+                  <option value="">{L.alertSymbol}</option>
+                  {sorted.map((t) => (
+                    <option key={t} value={t}>
+                      {t}
+                    </option>
+                  ))}
+                </select>
+                <div className="flex gap-1">
+                  <button
+                    type="button"
+                    onClick={() => setAlertDir("above")}
+                    className={`text-xs px-3 py-1.5 rounded-lg transition-colors ${alertDir === "above" ? "bg-red-600 text-white" : "bg-slate-100 text-slate-700 hover:bg-slate-200"}`}
+                  >
+                    {L.alertAbove}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setAlertDir("below")}
+                    className={`text-xs px-3 py-1.5 rounded-lg transition-colors ${alertDir === "below" ? "bg-green-600 text-white" : "bg-slate-100 text-slate-700 hover:bg-slate-200"}`}
+                  >
+                    {L.alertBelow}
+                  </button>
+                </div>
+                <input
+                  type="number"
+                  inputMode="decimal"
+                  min="0"
+                  value={alertPrice}
+                  onChange={(e) => setAlertPrice(e.target.value)}
+                  placeholder={L.alertPrice}
+                  className="text-xs border border-slate-200 rounded-lg px-2 py-1.5 w-28"
+                />
+                <button
+                  type="button"
+                  onClick={setAlert}
+                  className="text-xs px-3 py-1.5 rounded-lg bg-indigo-600 text-white hover:bg-indigo-500 transition-colors whitespace-nowrap"
+                >
+                  {L.alertSet}
+                </button>
+              </div>
+              {alertMsg && <p className="text-xs text-amber-600 mt-2">{alertMsg}</p>}
+              <p className={`text-xs mt-2 ${pushState === "on" ? "text-green-600" : "text-amber-600"}`}>
+                {pushState === "on" ? L.alertLive : L.alertOffline}
+              </p>
+              {alertList.length > 0 ? (
+                <ul className="mt-3 space-y-2">
+                  {alertList.map((a) => (
+                    <li key={a.id} className="flex items-center justify-between bg-slate-50 rounded-lg px-3 py-2">
+                      <span className="text-xs text-slate-700">
+                        <span className="font-semibold">{a.ticker}</span>{" "}
+                        {a.direction === "above" ? L.alertAbove : L.alertBelow} ${Number(a.price).toFixed(2)}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => removeAlert(a.id)}
+                        className="text-xs text-slate-400 hover:text-red-500 transition-colors"
+                        title={L.remove}
+                      >
+                        ✕
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="text-xs text-slate-400 mt-3">{L.alertNone}</p>
+              )}
+            </div>
+          )}
         </div>
       </section>
       <Footer />
@@ -286,6 +387,16 @@ const zh = {
   pushDisable: "关闭推送",
   pushOn: "推送已开启",
   pushUnsupported: "当前浏览器不支持推送通知",
+  alertTitle: "价格告警",
+  alertDesc: "为收藏标的设突破/跌破价，触发时推送提醒你。",
+  alertSymbol: "选择标的",
+  alertAbove: "突破",
+  alertBelow: "跌破",
+  alertPrice: "触发价",
+  alertSet: "设价",
+  alertLive: "已开启推送，触发时会提醒你",
+  alertOffline: "开启推送后，触发时才能收到提醒",
+  alertNone: "暂无告警，设一个突破/跌破价吧",
 };
 const en = {
   title: "My Watchlist",
@@ -307,4 +418,14 @@ const en = {
   pushDisable: "Disable push",
   pushOn: "Push notifications are on",
   pushUnsupported: "Your browser doesn't support push",
+  alertTitle: "Price alerts",
+  alertDesc: "Set a break-up / break-down price for a symbol; we'll push you when it's hit.",
+  alertSymbol: "Symbol",
+  alertAbove: "Above",
+  alertBelow: "Below",
+  alertPrice: "Price",
+  alertSet: "Set",
+  alertLive: "Push is on — you'll be notified when it triggers",
+  alertOffline: "Enable push to be notified when it triggers",
+  alertNone: "No alerts yet — set a break-up / break-down price",
 };
