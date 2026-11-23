@@ -13,8 +13,9 @@
 // 上线三要件（缺一不可，缺则本端点恒 preview）：
 //   1) Supabase 表存「订阅 + 告警」（PUSH_SUBS_TABLE / ALERTS_TABLE，schema 见下，best-effort 读取）；
 //   2) 价格源：ALPHA_VANTAGE_API_KEY（否则 resolvePrices 走 mock，live=false）；
-//   3) VAPID：VAPID_PRIVATE_KEY + VAPID_SUBJECT（否则 send 退化为 inert 预览——项目暂无 web-push 库，
-//      接入时需新增服务端推送实现，见文件末 TODO）。
+//   3) VAPID：VAPID_PRIVATE_KEY + VAPID_SUBJECT（否则 send 退化为 inert 预览）。
+//      已接 lib/pushSender.js（VAPID + ECDH-ES + A256GCM 自门控发送器）；密钥形态 PEM 或 JWK 串皆可。
+//      注：crypto 路径已实现 + 自门控，但端到端送达需在 staging 用真实订阅端点验证后再放量。
 //
 // 守护顺序（network-free 优先）：
 //   非 GET        → 405
