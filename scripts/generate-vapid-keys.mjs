@@ -14,6 +14,21 @@ function toUrlBase64(bytes) {
   return Buffer.from(bin, "binary").toString("base64").replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 }
 
+// 把密钥配到哪里的"下一步"指引（纯函数；与 .github/workflows/deploy.yml 的 secrets 白名单对齐，
+// 避免"生成完不知道往哪填"）。供脚本打印 + 测试断言。
+export function nextSteps() {
+  return [
+    "下一步：把这 3 段配到位（与 deploy.yml 的 secrets 白名单对齐，CI 会自动写入 Cloudflare 运行时）：",
+    "  ① VAPID_SUBJECT（改成 mailto:alerts@你的域名）+ VAPID_PRIVATE_KEY → 服务端运行时密钥：",
+    "     放进 GitHub Secrets（CI 自动写入 CF 运行时）；本地开发放 .env.local。",
+    "  ② NEXT_PUBLIC_VAPID_PUBLIC_KEY → 构建期 env（必须烘焙进客户端 bundle，不能只靠 CF 运行时 secret）：",
+    "     同样放进 GitHub Secrets；本地开发放 .env.local。",
+    "  ③ 把 NEXT_PUBLIC_USE_WEB_PUSH 设为 true（否则前端不启用推送）。",
+    "  验证：node scripts/verifyAlertsPipeline.mjs --url https://<域名> --token $ALERTS_CRON_SECRET 应报 ✅/🟢",
+    "     （即 npm run verify:alerts -- --url https://<域名> --token $ALERTS_CRON_SECRET）。",
+  ].join("\n");
+}
+
 async function main() {
   const subtle = webcrypto.subtle;
   // 生成 P-256 密钥对
@@ -55,9 +70,14 @@ async function main() {
   console.log("");
   console.log("# 公钥 JWK（备用）：");
   console.log(pubJwkStr);
+  console.log("");
+  console.log(nextSteps());
 }
 
-main().catch((e) => {
-  console.error("生成失败：", e);
-  process.exit(1);
-});
+// 作为脚本直接运行时才生成密钥 + 打印；被 import（测试）时不自动生成，避免污染测试输出 / 误生成密钥。
+if (process.env.MOCK_TEST !== "true") {
+  main().catch((e) => {
+    console.error("生成失败：", e);
+    process.exit(1);
+  });
+}
