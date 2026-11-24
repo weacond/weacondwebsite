@@ -15,7 +15,9 @@
     "enable:r2": "node scripts/enableR2.mjs",
     "check:r2": "node scripts/enableR2.mjs --check",
     "verify:alerts": "node scripts/verifyAlertsPipeline.mjs",
-    "preflight:alerts": "node scripts/preflightAlerts.mjs"
+    "preflight:alerts": "node scripts/preflightAlerts.mjs",
+    "gen:icons": "node scripts/genPwaIcons.mjs",
+    "check:pwa": "node scripts/checkPwa.mjs"
   },
   "dependencies": {
     "@mlc-ai/web-llm": "^0.2.87",
