@@ -1,0 +1,93 @@
+// pages/api/news-alerts.js — 突发新闻告警落库（POST 创建/删除 → Supabase news_alerts；GET 列本用户告警）
+//
+// 镜像 pages/api/alerts.js（价格告警落库），区别：
+//   - 创建/删除键为 signature（= ticker + 排序关键词），支持「仅关键词」告警（无 ticker）。
+//   - 规范化经 lib/newsAlerts.createNewsAlert / newsSignature（单一事实源，避免重复逻辑）。
+//
+// 设计（镜像 /api/alerts.js、/api/push 范式）：
+//   - 405 非 GET/POST；422 非法入参；绝不 500（缺表/缺密钥/无 Supabase → 优雅返回，best-effort 不阻断）。
+//   - 隐私：GET 只列「本用户」告警；无身份 → 空列表（绝不向匿名泄露他人告警）。
+//   - 用户身份：body.email / body.userId 或 x-user-email / x-user-id header（前端按 session 解析后传入）。
+import { getSupabaseServiceClient } from "../../lib/supabase.js";
+import { createNewsAlert, newsSignature } from "../../lib/newsAlerts.js";
+
+// 轻量服务端用户解析（镜像 /api/alerts.js resolveUser）。
+function resolveUser(body, req) {
+  const fromBody = (body && (body.userId || body.email)) || null;
+  if (fromBody) return String(fromBody).trim() || null;
+  const hdr = (req && req.headers) ? (req.headers["x-user-email"] || req.headers["x-user-id"]) : null;
+  return hdr ? String(hdr).trim() || null : null;
+}
+
+export default async function handler(req, res) {
+  const TABLE = process.env.NEWS_ALERTS_TABLE || "news_alerts";
+  const { method } = req;
+  if (method !== "GET" && method !== "POST") {
+    res.setHeader("Allow", "GET, POST");
+    return res.status(405).json({ ok: false, error: "method_not_allowed" });
+  }
+
+  // GET：列本用户告警（无身份 → 空，绝不泄露他人）。
+  if (method === "GET") {
+    const user = resolveUser({}, req);
+    if (!user) return res.status(200).json({ ok: true, alerts: [], user: false });
+    try {
+      const client = getSupabaseServiceClient();
+      if (!client) return res.status(200).json({ ok: true, alerts: [], dev: true });
+      const { data } = await client.from(TABLE).select("*").eq("user_id", user).eq("active", true);
+      return res.status(200).json({ ok: true, alerts: Array.isArray(data) ? data : [], user: true });
+    } catch (_e) {
+      return res.status(200).json({ ok: true, alerts: [], dev: true });
+    }
+  }
+
+  // POST：创建 / 删除。
+  let body;
+  try {
+    body = JSON.parse(req.body || "{}");
+  } catch (_e) {
+    return res.status(422).json({ ok: false, error: "bad_json" });
+  }
+  const action = String((body && body.action) || "").toLowerCase();
+  if (action !== "create" && action !== "delete") {
+    return res.status(422).json({ ok: false, error: "action_must_be_create_or_delete" });
+  }
+
+  const user = resolveUser(body, req);
+
+  if (action === "create") {
+    const alert = createNewsAlert(body.alert || body);
+    if (!alert) return res.status(422).json({ ok: false, error: "invalid_alert" });
+    const signature = newsSignature(alert);
+    try {
+      const client = getSupabaseServiceClient();
+      if (!client) return res.status(200).json({ ok: true, stored: false, alert, signature, dev: true });
+      const { error } = await client
+        .from(TABLE)
+        .upsert({ ...alert, user_id: user, signature }, { onConflict: "user_id,signature" });
+      if (error) console.error("[news-alerts-api] upsert 失败：", error.message);
+      return res.status(200).json({ ok: true, stored: !error, alert, signature });
+    } catch (_e) {
+      return res.status(200).json({ ok: true, stored: false, alert, signature, dev: true });
+    }
+  }
+
+  // 删除：优先按 id 定位；否则按 signature（+ user_id，若有）定位。
+  try {
+    const client = getSupabaseServiceClient();
+    if (!client) return res.status(200).json({ ok: true, removed: false, dev: true });
+    const q = client.from(TABLE);
+    const id = body.id != null ? String(body.id) : null;
+    if (id) q.eq("id", id);
+    else {
+      const signature = newsSignature(body.alert || body);
+      if (signature) q.eq("signature", signature);
+      if (user) q.eq("user_id", user);
+    }
+    const { error } = await q.delete();
+    if (error) console.error("[news-alerts-api] delete 失败：", error.message);
+    return res.status(200).json({ ok: true, removed: !error });
+  } catch (_e) {
+    return res.status(200).json({ ok: true, removed: false, dev: true });
+  }
+}
