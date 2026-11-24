@@ -7,7 +7,7 @@
 ## 0. 一键自检（无需任何配置就能跑）
 
 ```bash
-npm test           # 全量测试全绿（1942；含 schema 契约守卫 tests/priceAlertsSchema.test.mjs）
+npm test           # 全量测试全绿（1959；含 schema 契约守卫 tests/priceAlertsSchema.test.mjs）
 npm run build      # 构建通过
 ```
 
@@ -56,6 +56,8 @@ npm run build      # 构建通过
 
 ## 5. 端到端验证（放量前必做）
 
+0. **先探线上 health**：`npm run verify:alerts -- --url https://<你的 pages.dev 域名>`（`--json` 机读 / `--dry` 只打印 URL / `--require-live` 供 CI 门禁）——
+   应报 ✅ live（或 🟢 inert-preview：管线通但暂无订阅/告警）；报 🔴 则按脚本提示补 env / 跑迁移 / 建 Cron Trigger。
 1. staging 域名上，浏览器开一个会触发的价（如某标的 above 一个略低于现价的阈值）。
 2. 浏览器授权通知 + 已订阅（`/api/push` 落库）。
 3. 手动跑一次 cron（或等下次触发），看 `/api/cron/alerts` 响应 `summary`：`fired>0` 且 `dispatched>0`、`preview:false`。
@@ -99,3 +101,5 @@ npm run build      # 构建通过
 - `lib/pushSender.js`（VAPID + ECDH-ES + A256GCM 自门控发送器）
 - `tests/priceAlertsSchema.test.mjs`（schema↔代码契约守卫）
 - `supabase/price_alerts.sql`（建表）
+- `scripts/verifyAlertsPipeline.mjs`（线上探针：打 `/api/cron/alerts/health` 报就绪结论；`npm run verify:alerts`）
+- `tests/verifyAlertsPipeline.test.mjs`（探针纯判定单测）

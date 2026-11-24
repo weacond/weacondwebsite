@@ -13,7 +13,8 @@
     "deploy": "npx @cloudflare/next-on-pages --init && npx wrangler deploy .next-on-pages/cloudflare-workers",
     "check:deploy": "node scripts/checkDeploy.mjs",
     "enable:r2": "node scripts/enableR2.mjs",
-    "check:r2": "node scripts/enableR2.mjs --check"
+    "check:r2": "node scripts/enableR2.mjs --check",
+    "verify:alerts": "node scripts/verifyAlertsPipeline.mjs"
   },
   "dependencies": {
     "@mlc-ai/web-llm": "^0.2.87",

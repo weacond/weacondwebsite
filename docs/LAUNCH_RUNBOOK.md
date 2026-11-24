@@ -88,7 +88,7 @@
 - [ ] **Cloudflare 面板建 Cron Trigger**：`GET https://<域名>/api/cron/alerts?token=<ALERTS_CRON_SECRET>`，周期如 `*/5 * * * *`。
   - ⚠️ **token 必须用 `?token=` query，不能用 header `x-cron-secret`**——CF Cron 设不了自定义 header，
     用 header 会每次 401、静默不推（这是「CF 上 cron 永不触发」的根因，已由 `lib/cronGuard.js` 修好、文档已同步）。
-- [ ] 验证：`GET https://<域名>/api/cron/alerts/health` 应 `ok:true`；放量前用真实订阅验通通知到达。
+- [ ] 验证：`npm run verify:alerts -- --url https://<域名>`（线上探针）应报 ✅/🟢；或 `GET https://<域名>/api/cron/alerts/health` 应 `ok:true`；放量前用真实订阅验通通知到达。
 
 ---
 
