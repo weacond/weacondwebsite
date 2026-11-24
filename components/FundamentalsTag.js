@@ -5,6 +5,7 @@
 import { useEffect, useState } from "react";
 import { useLanguage } from "../contexts/LanguageContext";
 import { summarizeFundamentals } from "../lib/fundamentals";
+import StaleBadge from "./StaleBadge";
 
 // 模块级缓存：同一 symbol 只请求一次，避免重复打 API
 const cache = new Map();
@@ -12,6 +13,8 @@ const cache = new Map();
 export default function FundamentalsTag({ symbol }) {
   const { lang } = useLanguage();
   const [fund, setFund] = useState(() => (symbol && cache.get(symbol)) || null);
+  const [stale, setStale] = useState(false);
+  const [staleAt, setStaleAt] = useState(null);
 
   useEffect(() => {
     if (!symbol || symbol === "—" || cache.get(symbol)) {
@@ -20,11 +23,19 @@ export default function FundamentalsTag({ symbol }) {
     }
     let cancelled = false;
     fetch(`/api/marketdata?symbol=${encodeURIComponent(symbol)}&includeFundamentals=true`)
-      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`))))
-      .then((data) => {
+      .then((res) => {
+        const isStale = res.headers.get("x-sw-stale") === "1";
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return res.json().then((data) => ({ data, isStale }));
+      })
+      .then(({ data, isStale }) => {
         const entry = data && data.fundamentals ? data.fundamentals : null;
         if (entry) cache.set(symbol, entry);
-        if (!cancelled) setFund(entry);
+        if (!cancelled) {
+          setStale(isStale);
+          setStaleAt(isStale ? Date.now() : null);
+          setFund(entry);
+        }
       })
       .catch(() => {
         if (!cancelled) setFund(null);
@@ -46,12 +57,15 @@ export default function FundamentalsTag({ symbol }) {
     >
       <div className="flex items-center justify-between mb-2">
         <span className="text-sm font-semibold">{summary.symbol}</span>
-        <span
-          className={`px-1.5 py-0.5 rounded text-[10px] ${summary.live ? "bg-green-100 text-green-700" : "bg-amber-100 text-amber-700"}`}
-          title={summary.live ? L.liveTitle : L.demoTitle}
-        >
-          {summary.live ? L.live : L.demo}
-        </span>
+        <div className="flex items-center gap-1.5">
+          <span
+            className={`px-1.5 py-0.5 rounded text-[10px] ${summary.live ? "bg-green-100 text-green-700" : "bg-amber-100 text-amber-700"}`}
+            title={summary.live ? L.liveTitle : L.demoTitle}
+          >
+            {summary.live ? L.live : L.demo}
+          </span>
+          <StaleBadge stale={stale} at={staleAt} lang={lang} />
+        </div>
       </div>
       <dl className="grid grid-cols-2 sm:grid-cols-3 gap-x-4 gap-y-1.5 text-xs">
         {summary.items.map((it) => (

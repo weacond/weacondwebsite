@@ -9,6 +9,7 @@ import Head from "next/head";
 import CalcLd from "../components/CalcLd";
 import StructuredData from "../components/StructuredData";
 import { howToLd, breadcrumbLd } from "../lib/jsonLd";
+import StaleBadge from "../components/StaleBadge";
 import { useState, useEffect, useMemo } from "react";
 
 // 预置标的 + 默认现货（数据拉取失败时回退，诚实标注 demo）
@@ -32,6 +33,8 @@ export default function OptionsPage() {
   const [r, setR] = useState(0.04);
   const [spot, setSpot] = useState(PRESET_SYMBOLS[0].spot);
   const [spotSource, setSpotSource] = useState("demo"); // "live" | "demo"
+  const [spotStale, setSpotStale] = useState(false); // 现货来自 SW 缓存（离线/回退）时为 true
+  const [spotStaleAt, setSpotStaleAt] = useState(null);
   const [loading, setLoading] = useState(false);
 
   // 拉取现货价（最近收盘价）；失败则回退到预置 demo 值
@@ -42,11 +45,19 @@ export default function OptionsPage() {
       const preset = PRESET_SYMBOLS.find((s) => s.ticker === symbol);
       setSpot(preset ? preset.spot : 100);
       setSpotSource("demo");
+      setSpotStale(false); // 演示兜底不是缓存，绝不标「缓存」
+      setSpotStaleAt(null);
     };
     fetch(`/api/marketdata?symbol=${encodeURIComponent(symbol)}`)
-      .then((res) => (res.ok ? res.json() : Promise.reject(new Error("bad"))))
-      .then((data) => {
+      .then((res) => {
+        const isStale = res.headers.get("x-sw-stale") === "1";
+        if (!res.ok) throw new Error("bad");
+        return res.json().then((data) => ({ data, isStale }));
+      })
+      .then(({ data, isStale }) => {
         if (cancelled) return;
+        setSpotStale(isStale);
+        setSpotStaleAt(isStale ? Date.now() : null);
         const candles = data?.candles;
         const last = Array.isArray(candles) && candles.length ? candles[candles.length - 1]?.close : null;
         if (typeof last === "number" && last > 0) {
@@ -135,9 +146,13 @@ export default function OptionsPage() {
               <span className="block text-slate-500 mb-1">{L.spot}</span>
               <div className="flex items-baseline gap-2 h-[38px]">
                 <span className="text-lg font-bold tabular-nums">${spot.toFixed(2)}</span>
-                <span className={`text-xs px-1.5 py-0.5 rounded ${spotSource === "live" ? "bg-green-100 text-green-700" : "bg-slate-100 text-slate-500"}`}>
-                  {loading ? L.loading : spotSource === "live" ? L.live : L.demo}
-                </span>
+                {spotStale ? (
+                  <StaleBadge stale at={spotStaleAt} lang={lang} />
+                ) : (
+                  <span className={`text-xs px-1.5 py-0.5 rounded ${spotSource === "live" ? "bg-green-100 text-green-700" : "bg-slate-100 text-slate-500"}`}>
+                    {loading ? L.loading : spotSource === "live" ? L.live : L.demo}
+                  </span>
+                )}
               </div>
             </div>
           </div>

@@ -12,6 +12,7 @@ import { useLanguage } from "../contexts/LanguageContext";
 import Head from "next/head";
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import StaleBadge from "../components/StaleBadge";
 
 
 // 标的池 + 各引擎估算输入（技术面在客户端用真实行情重算；基本面/期权为估算，待期权链数据接入）
@@ -62,6 +63,8 @@ export default function SignalsPage() {
   const [signals, setSignals] = useState(SIGNALS);
   const [dataLive, setDataLive] = useState(false);
   const [techLoading, setTechLoading] = useState(true);
+  const [dataStale, setDataStale] = useState(false); // 任一标的行情来自 SW 缓存（离线/回退）
+  const [staleAt, setStaleAt] = useState(null);
 
   // 记录"已查看信号"，供仪表盘 3 天任务 Day0 读取（localStorage 持久，跨页）
   useEffect(() => {
@@ -77,12 +80,13 @@ export default function SignalsPage() {
         try {
           const res = await fetch(`/api/marketdata?symbol=${encodeURIComponent(u.ticker)}&interval=Daily&months=6`);
           if (!res.ok) return null;
+          const stale = res.headers.get("x-sw-stale") === "1";
           const data = await res.json();
           const candles = data.candles || [];
           if (candles.length < 30) return null;
           const cs = signalConsensus(candles);
           const technicalScore = Math.max(0, Math.min(1, 0.5 + (cs.direction / 4) * (cs.agreement / 100) * 0.8));
-          return { ticker: u.ticker, technicalScore, live: !!data.live };
+          return { ticker: u.ticker, technicalScore, live: !!data.live, stale };
         } catch {
           return null;
         }
@@ -90,8 +94,18 @@ export default function SignalsPage() {
       if (cancelled) return;
       const techMap = {};
       let anyLive = false;
-      results.filter(Boolean).forEach((r) => { techMap[r.ticker] = r.technicalScore; if (r.live) anyLive = true; });
-      if (Object.keys(techMap).length === 0) { setTechLoading(false); return; } // 全部失败 → 保留估算
+      let anyStale = false;
+      results.filter(Boolean).forEach((r) => {
+        techMap[r.ticker] = r.technicalScore;
+        if (r.live) anyLive = true;
+        if (r.stale) anyStale = true;
+      });
+      if (Object.keys(techMap).length === 0) {
+        setTechLoading(false);
+        setDataStale(false);
+        setStaleAt(null);
+        return;
+      } // 全部失败 → 保留估算
       const rebuilt = UNIVERSE.map((u) => {
         const s = computeSignalScore(
           { fundamental: 0.35, technical: 0.3, volatility: 0.35 },
@@ -101,6 +115,8 @@ export default function SignalsPage() {
       }).sort((a, b) => b.score - a.score);
       setSignals(rebuilt);
       setDataLive(anyLive);
+      setDataStale(anyStale);
+      setStaleAt(anyStale ? Date.now() : null);
       setTechLoading(false);
     }
     loadTech();
@@ -119,9 +135,15 @@ export default function SignalsPage() {
               <h1 className="text-3xl font-bold">{L.title}</h1>
               <p className="text-slate-500 text-sm mt-1">{L.subtitle}</p>
             </div>
-            <span className={`text-xs px-3 py-1 rounded-full ${dataLive ? "bg-green-100 text-green-700" : "bg-amber-100 text-amber-700"}`}>
-              {techLoading ? L.techLoading : dataLive ? L.liveLabel : L.demoLabel}
-            </span>
+            {techLoading ? (
+              <span className="text-xs px-3 py-1 rounded-full bg-amber-100 text-amber-700">{L.techLoading}</span>
+            ) : dataStale ? (
+              <StaleBadge stale at={staleAt} lang={lang} />
+            ) : (
+              <span className={`text-xs px-3 py-1 rounded-full ${dataLive ? "bg-green-100 text-green-700" : "bg-amber-100 text-amber-700"}`}>
+                {dataLive ? L.liveLabel : L.demoLabel}
+              </span>
+            )}
           </div>
 
           {/* 信号卡片（引擎计算 → SignalCard 渲染 → 串联回测/AI；技术面随真实行情刷新） */}
