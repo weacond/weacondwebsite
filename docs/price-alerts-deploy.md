@@ -7,7 +7,7 @@
 ## 0. 一键自检（无需任何配置就能跑）
 
 ```bash
-npm test           # 1889 测试全绿（含 schema 契约守卫 tests/priceAlertsSchema.test.mjs）
+npm test           # 全量测试全绿（1942；含 schema 契约守卫 tests/priceAlertsSchema.test.mjs）
 npm run build      # 构建通过
 ```
 
@@ -36,12 +36,23 @@ npm run build      # 构建通过
 - **去哪**：https://www.alphavantage.co/support/#api-key 申请免费 key。
 - **填**：`ALPHA_VANTAGE_API_KEY`（仅服务端）。缺则 `resolvePrices` 走 mock（`live:false`），不触发推送。
 
-## 4. 配 Cron 触发器（Cloudflare）
+## 4. 配 Cron 触发器（Cloudflare）——⚠️ 关键：token 用 query，不能用 header
 
-- **去哪**：Cloudflare 面板 → 你的 Pages 项目 → **Settings → Cron Triggers**。
-- **做什么**：新增 `GET https://<你的域名>/api/cron/alerts`，周期自定（如 `*/5 * * * *`）。
-- **安全**：填 `ALERTS_CRON_SECRET`（服务端 env），Cron 请求带 header `x-cron-secret: <该值>`。
+> **根因**：Cloudflare Cron Trigger **不能给定时请求设自定义 HTTP header**（多数托管 cron 同）。
+> 故 token 必须放进**调度 URL**。端点（`lib/cronGuard.js`）已同时认两类来源：
+> header `x-cron-secret` / `Authorization: Bearer`（外部 cron / cURL 用）+ query `?token=` / `?x-cron-secret=`（CF cron 用）。
+
+- **去哪**：Cloudflare 面板 → 你的 **Pages 项目** → **Settings → Cron Triggers**。
+  （Pages 的 cron trigger 仅在面板建/删；无 wrangler / API 写入通道，故不做自动化脚本。）
+- **做什么**：新增 **`GET https://<你的域名>/api/cron/alerts?token=<你的 ALERTS_CRON_SECRET>`**，周期自定（如 `*/5 * * * *`）。
+  - 例：`GET https://weacondwebsite.pages.dev/api/cron/alerts?token=a1b2c3d4e5...`
+  - `?token=` 与 `?x-cron-secret=` 等价（端点都认），任选其一。
+- **安全（先做这步）**：先把 `ALERTS_CRON_SECRET` 填进服务端 env（放 GitHub Secret，CI 会自动写入 CF 运行时）；
+  再把同一个值作为 `?token=` 填进上面的 Cron URL。二者必须一致。
   留空 = 端点开放（仅本地/灰度，会打 warn 日志；**生产务必配**）。
+- **为什么不能用 header**：CF Cron 设不了 `x-cron-secret` header → 每次触发都 401 → **静默不推**（这正是「CF 上 cron 永不触发」的根因，已由 `lib/cronGuard.js` 修好，文档此处同步更正）。
+- **验证**：建好后 `GET https://<你的域名>/api/cron/alerts/health` 应 `ok:true`（配齐 supabase + vapid + priceSource 后）；
+  或等下次触发，看 `/api/cron/alerts` 的 `summary`：`fired>0` 且 `dispatched>0`、`preview:false`。
 
 ## 5. 端到端验证（放量前必做）
 
@@ -61,7 +72,7 @@ npm run build      # 构建通过
 | `ALPHA_VANTAGE_API_KEY` | 服务端 | 是 | 取价（缺则 mock，live:false） |
 | `VAPID_PRIVATE_KEY` + `VAPID_SUBJECT` | 服务端 | 是 | VAPID 推送（缺则 preview） |
 | `NEXT_PUBLIC_VAPID_PUBLIC_KEY` + `NEXT_PUBLIC_USE_WEB_PUSH` | 前端 | 是 | 浏览器订阅（缺则无法订阅） |
-| `ALERTS_CRON_SECRET` | 服务端 | 生产必 | cron 安全守卫（缺则端点开放） |
+| `ALERTS_CRON_SECRET` | 服务端 | 生产必 | cron 安全守卫；**CF Cron 须经 `?token=` 携带**（header 用不了），缺则端点开放 |
 | `ALERTS_TABLE` / `PUSH_SUBS_TABLE` | 服务端 | 可选 | 表名覆盖（默认 `price_alerts` / `push_subscriptions`） |
 | `ALERTS_COOLDOWN_MS` | 服务端 | 可选 | 同一告警两次推送最小间隔 ms；`0`=不节流（默认，行为不变），建议 `1800000`(30 分钟) 防轰炸。触发后 cron best-effort 回写 `last_fired` |
 
@@ -80,7 +91,9 @@ npm run build      # 构建通过
 - `lib/alertsClient.js`（best-effort 同步到 `/api/alerts`）
 - `pages/api/alerts.js`（CRUD + 按 user 隔离）
 - `pages/api/push.js`（订阅落库）
-- `pages/api/cron/alerts.js`（调度入口：取订阅+告警 → 取价 → 评估 → 分发）
+- `pages/api/cron/alerts.js`（调度入口：取订阅+告警 → 取价 → 评估 → 分发；守卫见 `lib/cronGuard.js`）
+- `pages/api/cron/alerts/health.js`（运维探针：管线是否配好/在册，恒 200、隐私安全）
+- `lib/cronGuard.js`（触发守卫单一事实源：header `x-cron-secret`/`Bearer` + query `?token=`/`?x-cron-secret=`；CF Cron 只能走 query）
 - `lib/priceResolver.js`（ticker→现价，逐标的失败不阻断）
 - `lib/alertDispatch.js`（评估+分发主线，纯逻辑+注入适配器）
 - `lib/pushSender.js`（VAPID + ECDH-ES + A256GCM 自门控发送器）

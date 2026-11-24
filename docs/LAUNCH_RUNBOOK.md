@@ -34,16 +34,20 @@
 - [ ] 填 `.env.local`：`STRIPE_SECRET_KEY` / `STRIPE_WEBHOOK_SECRET` / `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY`
 - [ ] 测试卡 `4242 4242 4242 4242` 走通一次 → 确认 `purchases` 表写入
 
-### 4. GitHub Secrets（**全部 11 个放这里；CI 自动把 6 个运行时密钥写入 CF**）
-> 在仓库 **Settings → Secrets and variables → Actions** 配（`deploy.yml` 引用的全部 11 个）：
+### 4. GitHub Secrets（**全部 17 个放这里；CI 自动把 10 个运行时密钥写入 CF**）
+> 在仓库 **Settings → Secrets and variables → Actions** 配（`deploy.yml` 引用的全部 17 个）：
 - [ ] `CF_ACCOUNT_ID` + `CLOUDFLARE_API_TOKEN`（需 *Cloudflare Workers Scripts:Write* + *Pages:Read/Write* + R2 权限）
 - [ ] `R2_ACCOUNT_ID` / `R2_API_TOKEN` / `R2_PUBLIC_URL`
 - [ ] `NEXT_PUBLIC_SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_ANON_KEY`
 - [ ] `STRIPE_SECRET_KEY` / `STRIPE_WEBHOOK_SECRET` / `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY`
 - [ ] `SUPABASE_SERVICE_ROLE_KEY`
+- [ ] **价格告警 / Web Push（6 个，P2 增强；缺则告警静默降级，不影响卖书）**：
+      `VAPID_PRIVATE_KEY` / `VAPID_SUBJECT`（生成：`node scripts/generate-vapid-keys.mjs`，私钥 JWK 或 PEM 皆可）/
+      `NEXT_PUBLIC_VAPID_PUBLIC_KEY` / `NEXT_PUBLIC_USE_WEB_PUSH=true` /
+      `ALPHA_VANTAGE_API_KEY`（免费 5 次/分）/ `ALERTS_CRON_SECRET`（如 `openssl rand -hex 32`）
 
 **env 放哪（关键，别放错）**：
-- **GitHub Secrets**：上面 11 个（CI 源）。其中 `STRIPE_SECRET_KEY / STRIPE_WEBHOOK_SECRET / SUPABASE_SERVICE_ROLE_KEY / R2_ACCOUNT_ID / R2_API_TOKEN / R2_PUBLIC_URL` 这 **6 个运行时密钥，CI 第 2 步 `wrangler-action secrets:` 会自动写入 Cloudflare Pages**——你**不用**手动进 CF Dashboard。
+- **GitHub Secrets**：上面 17 个（CI 源）。其中 `STRIPE_SECRET_KEY / STRIPE_WEBHOOK_SECRET / SUPABASE_SERVICE_ROLE_KEY / R2_ACCOUNT_ID / R2_API_TOKEN / R2_PUBLIC_URL / VAPID_PRIVATE_KEY / VAPID_SUBJECT / ALPHA_VANTAGE_API_KEY / ALERTS_CRON_SECRET` 这 **10 个运行时密钥，CI 第 2 步 `wrangler-action secrets:` 会自动写入 Cloudflare Pages**——你**不用**手动进 CF Dashboard。
 - **`.env.local`**：仅本地 `npm run dev`，填上面全套。
 - **Cloudflare Dashboard**：你**不用手动设**——CI 已代为写入运行时密钥。
 
@@ -74,9 +78,23 @@
 
 ---
 
+## P2.5 — 价格告警 + Web Push 管线（可选；但「CF 上 cron 不触发」的根因就藏在这里）
+
+> 详细步骤见 `docs/price-alerts-deploy.md`。要点（缺则告警静默降级，**不影响卖书**）：
+- [ ] 配齐 6 个告警密钥（见 §4）：`VAPID_PRIVATE_KEY` / `VAPID_SUBJECT`（生成 `node scripts/generate-vapid-keys.mjs`，私钥 JWK 或 PEM 皆可）/
+      `NEXT_PUBLIC_VAPID_PUBLIC_KEY` / `NEXT_PUBLIC_USE_WEB_PUSH=true` / `ALPHA_VANTAGE_API_KEY`（免费 5 次/分）/
+      `ALERTS_CRON_SECRET`（如 `openssl rand -hex 32`）。
+- [ ] 跑 Supabase 迁移 `supabase/price_alerts.sql`（建 `push_subscriptions` + `price_alerts`）。
+- [ ] **Cloudflare 面板建 Cron Trigger**：`GET https://<域名>/api/cron/alerts?token=<ALERTS_CRON_SECRET>`，周期如 `*/5 * * * *`。
+  - ⚠️ **token 必须用 `?token=` query，不能用 header `x-cron-secret`**——CF Cron 设不了自定义 header，
+    用 header 会每次 401、静默不推（这是「CF 上 cron 永不触发」的根因，已由 `lib/cronGuard.js` 修好、文档已同步）。
+- [ ] 验证：`GET https://<域名>/api/cron/alerts/health` 应 `ok:true`；放量前用真实订阅验通通知到达。
+
+---
+
 ## 上线流程（按序）+ 重大坑
 1. 本地 `npm run check:deploy` → 应 **🟢 0 阻断**
-2. **确认 11 个密钥都在 GitHub Secrets**（坑：CI 绿 ≠ 密钥已写入）
+2. **确认 17 个密钥都在 GitHub Secrets**（坑：CI 绿 ≠ 密钥已写入；详见 §4 清单，含 6 个告警密钥）
 3. `git push origin main` → 触发 `deploy.yml`（build → **Pages 部署** → 写运行时密钥 → 同步 R2 → 冒烟）
 4. **看 CI 日志**：确认「Set Cloudflare runtime secrets」步成功 + `smoke` 步各路由 200；再跑 DEPLOY.md §6 冒烟
 5. 真验证：用测试卡下单 + 真取一本电子书（确认支付/取书链路通）
