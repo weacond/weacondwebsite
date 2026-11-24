@@ -47,6 +47,7 @@ function clearEnv() {
   delete process.env.ALPHA_VANTAGE_API_KEY;
   delete process.env.ALERTS_TABLE;
   delete process.env.PUSH_SUBS_TABLE;
+  delete process.env.ALERTS_COOLDOWN_MS;
 }
 
 // 假 service client：from(table).select("*").limit(N) → { data: Array(len), error: null }
@@ -90,7 +91,7 @@ test("computeAlertsHealth: 全缺 → ok:false + missing=[supabase,vapid,priceSo
   const h = computeAlertsHealth({});
   assert.equal(h.ok, false);
   assert.deepEqual(h.missing, ["supabase", "vapid", "priceSource"]);
-  assert.equal(h.warnings.length, 4, "supabase/vapid/priceSource/cronSecret 各一条");
+  assert.equal(h.warnings.length, 5, "supabase/vapid/priceSource/cronSecret/cooldown 各一条");
   assert.deepEqual(h.counts, { alerts: 0, subscriptions: 0 });
 });
 
@@ -104,6 +105,40 @@ test("computeAlertsHealth: vapid 半配（仅 key 无 subject）→ vapid 检查
 test("computeAlertsHealth: 计数归一（负数/非数字/小数 → 0；正常取整）", () => {
   assert.deepEqual(computeAlertsHealth({ alertsCount: -5, subscriptionsCount: "abc" }).counts, { alerts: 0, subscriptions: 0 });
   assert.deepEqual(computeAlertsHealth({ alertsCount: 12.9, subscriptionsCount: 0 }).counts, { alerts: 12, subscriptions: 0 });
+});
+
+test("computeAlertsHealth: 全配好 + cooldownMs>0 → checks.cooldown=true 且无 cooldown warning", () => {
+  const h = computeAlertsHealth({
+    supabase: true,
+    vapidPrivateKey: "pk",
+    vapidSubject: "mailto:a@b.com",
+    priceSource: "k",
+    cronSecret: "s",
+    cooldownMs: 1800000,
+    alertsCount: 3,
+    subscriptionsCount: 7,
+  });
+  assert.equal(h.checks.cooldown, true, "cooldownMs>0 → cooldown 检查 true");
+  assert.equal(h.ok, true);
+  assert.deepEqual(h.missing, []);
+  assert.ok(!h.warnings.some((w) => w.startsWith("cooldown")), "设了 cooldown → 无 cooldown warning");
+});
+
+test("computeAlertsHealth: 全配好但 cooldownMs 缺省/0 → checks.cooldown=false + 一条 warning，但 ok 仍 true（advisory 不置 ok:false）", () => {
+  const h = computeAlertsHealth({
+    supabase: true,
+    vapidPrivateKey: "pk",
+    vapidSubject: "mailto:a@b.com",
+    priceSource: "k",
+    cronSecret: "s",
+    alertsCount: 0,
+    subscriptionsCount: 0,
+  });
+  assert.equal(h.checks.cooldown, false, "缺省 cooldownMs → cooldown 检查 false");
+  assert.equal(h.ok, true, "cooldown 是 advisory，不置 ok:false");
+  assert.deepEqual(h.missing, [], "cooldown 不进 missing（仅 critical 三件进）");
+  assert.equal(h.warnings.length, 1, "仅 cooldown 一条 advisory warning");
+  assert.ok(h.warnings[0].startsWith("cooldown"), "advisory 指向 cooldown");
 });
 
 // ── handler ────────────────────────────────────────────────────────────────────────

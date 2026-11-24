@@ -6,7 +6,7 @@
 //   故需一个能打到【部署后 URL】的探针（本地 `npm test` 只验证逻辑，验不到线上密钥/部署）。
 //
 // health 端点（pages/api/cron/alerts/health.js）返回（隐私安全，绝不回显邮箱/密钥；schema 见 tests/cronAlertsHealth.test.mjs）：
-//   { ok, service:"alerts-cron", checks:{supabase,vapid,priceSource,cronSecret}, missing[], warnings[], counts:{alerts,subscriptions} }
+//   { ok, service:"alerts-cron", checks:{supabase,vapid,priceSource,cronSecret,cooldown}, missing[], warnings[], counts:{alerts,subscriptions} }
 // 端点带同款 cron 守卫：配了 ALERTS_CRON_SECRET 时须带 ?token=（CF Cron 唯一通道；本脚本读 --token / ALERTS_CRON_SECRET 自动带上）。
 // 本脚本据此给出人话结论 + 下一步动作；缺啥就点名（missing[]），绝不回显任何密钥值（token 仅进探测 URL，不回显）。
 //
@@ -135,7 +135,7 @@ function renderHuman(url, data, verdict, token) {
   if (checks) {
     const mark = (b) => (b ? "✓" : "✗");
     lines.push(
-      "   检查：supabase=" + mark(checks.supabase) + "  vapid=" + mark(checks.vapid) + "  priceSource=" + mark(checks.priceSource) + "  cronSecret=" + mark(checks.cronSecret),
+      "   检查：supabase=" + mark(checks.supabase) + "  vapid=" + mark(checks.vapid) + "  priceSource=" + mark(checks.priceSource) + "  cronSecret=" + mark(checks.cronSecret) + "  cooldown=" + mark(checks.cooldown),
     );
   }
   lines.push("   在册：alerts=" + counts.alerts + "  subs=" + counts.subscriptions);

@@ -88,6 +88,7 @@
 - [ ] **Cloudflare 面板建 Cron Trigger**：`GET https://<域名>/api/cron/alerts?token=<ALERTS_CRON_SECRET>`，周期如 `*/5 * * * *`。
   - ⚠️ **token 必须用 `?token=` query，不能用 header `x-cron-secret`**——CF Cron 设不了自定义 header，
     用 header 会每次 401、静默不推（这是「CF 上 cron 永不触发」的根因，已由 `lib/cronGuard.js` 修好、文档已同步）。
+- [ ] **设节流防轰炸**：`ALERTS_COOLDOWN_MS` 建议 `1800000`（30 分钟）——否则同一条仍触发的告警每个 cron 周期重复推送。缺省 `0`=不节流；`/health` 的 `checks.cooldown` 与 `verify:alerts` 探针会显示是否开启。
 - [ ] 验证：`npm run verify:alerts -- --url https://<域名> --token $ALERTS_CRON_SECRET`（线上探针；端点带同款 cron 守卫，配了 secret 须带 `--token`）应报 ✅/🟢；或 `GET https://<域名>/api/cron/alerts/health?token=<secret>` 应 `ok:true`；放量前用真实订阅验通通知到达。
 
 ---

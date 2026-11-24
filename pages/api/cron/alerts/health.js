@@ -38,6 +38,9 @@ function env() {
     vapidPrivateKey: process.env.VAPID_PRIVATE_KEY || "",
     vapidSubject: process.env.VAPID_SUBJECT || "",
     alphaKey: process.env.ALPHA_VANTAGE_API_KEY || "",
+    // 节流：同一告警两次推送最小间隔 ms；<=0（默认）= 不节流。建议 1800000(30min) 防轰炸
+    // （仍触发的告警每轮重复推送）。仅进 advisory 检查（warn，不置 ok:false；0 是合法默认）。
+    cooldownMs: Number(process.env.ALERTS_COOLDOWN_MS) > 0 ? Number(process.env.ALERTS_COOLDOWN_MS) : 0,
   };
 }
 
@@ -54,6 +57,8 @@ export function computeAlertsHealth(input) {
     vapid: !!(c.vapidPrivateKey && c.vapidSubject),
     priceSource: !!c.priceSource,
     cronSecret: !!c.cronSecret,
+    // 节流 advisory（同 cronSecret：warn 不置 ok:false）：cooldownMs>0 才视为开启；缺省 0=不节流。
+    cooldown: Number(c.cooldownMs) > 0,
   };
   const missing = ["supabase", "vapid", "priceSource"].filter((k) => !checks[k]);
   const warnings = [];
@@ -63,6 +68,8 @@ export function computeAlertsHealth(input) {
     warnings.push("priceSource: 无 ALPHA_VANTAGE_API_KEY，取价降级 mock（告警将基于演示数据触发）");
   if (!checks.cronSecret)
     warnings.push("cronSecret: ALERTS_CRON_SECRET 未配置，/api/cron/alerts 处于开放（仅 dev/灰度可接受）");
+  if (!checks.cooldown)
+    warnings.push("cooldown: ALERTS_COOLDOWN_MS 未配置(=0)，仍触发的告警每轮重复推送（轰炸风险；建议 1800000=30min）");
   const toInt = (v) => (Number(v) > 0 ? Math.floor(Number(v)) : 0);
   return {
     ok: missing.length === 0,
@@ -118,6 +125,7 @@ async function handler(req, res) {
       vapidSubject: cfg.vapidSubject,
       priceSource: cfg.alphaKey,
       cronSecret: cfg.cronSecret,
+      cooldownMs: cfg.cooldownMs,
       alertsCount: counts.alerts,
       subscriptionsCount: counts.subscriptions,
     });
@@ -132,7 +140,7 @@ async function handler(req, res) {
     return res.status(200).json({
       ok: false,
       service: "alerts-cron",
-      checks: { supabase: false, vapid: false, priceSource: false, cronSecret: false },
+      checks: { supabase: false, vapid: false, priceSource: false, cronSecret: false, cooldown: false },
       missing: ["supabase", "vapid", "priceSource"],
       warnings: ["internal_error"],
       counts: { alerts: 0, subscriptions: 0 },
