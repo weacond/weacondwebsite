@@ -127,3 +127,9 @@ npm run preflight:alerts   # 本地一致性预检（无需网络/密钥）：�
 - `scripts/generate-vapid-keys.mjs`（生成 P-256 VAPID 密钥对）
 - `scripts/verifyAlertsPipeline.mjs`（线上探针：打 `/api/cron/alerts/health` 报就绪结论；`npm run verify:alerts`）
 - `tests/verifyAlertsPipeline.test.mjs`（探针纯判定单测）
+
+## 附：平台迁移备忘（暂不动）
+
+- `next-on-pages` 目前是 early/beta 适配器，未来 Cloudflare 可能转向官方支持的 **OpenNext**（`@opennextjs/cloudflare`）作为 Next 适配层。
+- 若真要迁移，改动点集中在：`.github/workflows/deploy.yml` 的部署命令 + `wrangler.toml`，并**复核本手册所有 `/api` 路由在 OpenNext 适配器下的等价实现**（本手册 §3/§4 的 cron 触发逻辑、§4 的守卫契约需重新验证）。
+- **当前无需任何动作**：现链路（next-on-pages）运行正常，迁移属未来维护项，非上线前置条件。参考 Cloudflare 官方 next-on-pages / OpenNext 文档。
