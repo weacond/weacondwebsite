@@ -1,0 +1,39 @@
+# CI Preflight — 告警管线「交叉一致性」非阻塞审计
+# ─────────────────────────────────────────────────────────────
+# 目的：每次 push 到 main（= 部署时刻）顺手跑一次 `npm run preflight:alerts`，
+#       在部署前/中把「看似配齐但功能不通」的静默失败打进日志，例如：
+#         🔴 use_web_push_but_vapid_missing  （推开启却缺 VAPID → 静默失效）
+#         🔴 use_web_push_but_vapid_mismatch （公私钥不成对）
+#         🔴 use_web_push_but_vapid_subject_invalid
+#       这是本地 `preflight:alerts` 的 CI 镜像，纯日志审计。
+#
+# 为什么「非阻塞」：单人项目，绝不因「还没配齐 6 个 Secrets」卡住 main 部署。
+#   在 A 步（配 6 secrets）完成前，本 job 会打印 🔴/🟡 属预期——可无视或本 job 删除。
+#   要删：GitHub → 本仓库 → Settings → Actions → 删 `ci-preflight` 工作流，或直接删本文件。
+#
+# 不读 .env.local（CI 没有）：preflight 在 CI 落到 process.env，故 6 个 Secrets 经 env 注入。
+# 见 docs/price-alerts-deploy.md「运维 / 预检脚本」、docs/launch-checklist.md。
+name: CI Preflight
+on:
+  push:
+    branches: [main]
+
+jobs:
+  alerts-preflight:
+    name: 告警预检（非阻塞审计）
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: 跑 preflight:alerts（只报不卡；🔴/🟡 在配齐前属预期）
+        env:
+          VAPID_PRIVATE_KEY: ${{ secrets.VAPID_PRIVATE_KEY }}
+          VAPID_SUBJECT: ${{ secrets.VAPID_SUBJECT }}
+          NEXT_PUBLIC_VAPID_PUBLIC_KEY: ${{ secrets.NEXT_PUBLIC_VAPID_PUBLIC_KEY }}
+          ALERTS_CRON_SECRET: ${{ secrets.ALERTS_CRON_SECRET }}
+          ALPHA_VANTAGE_API_KEY: ${{ secrets.ALPHA_VANTAGE_API_KEY }}
+          NEXT_PUBLIC_USE_WEB_PUSH: ${{ secrets.NEXT_PUBLIC_USE_WEB_PUSH }}
+        run: npm run preflight:alerts
