@@ -39,8 +39,7 @@ private/
 .vscode/
 .idea/
 
-# PWA
-public/sw.js
+# PWA（sw.js 是手写源文件，必须入库/部署；仅忽略 workbox 生成物，若日后启用）
 public/workbox-*.js
 
 # Docker
