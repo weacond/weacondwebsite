@@ -84,6 +84,7 @@
 - [ ] 配齐 6 个告警密钥（见 §4）：`VAPID_PRIVATE_KEY` / `VAPID_SUBJECT`（生成 `node scripts/generate-vapid-keys.mjs`，私钥 JWK 或 PEM 皆可）/
       `NEXT_PUBLIC_VAPID_PUBLIC_KEY` / `NEXT_PUBLIC_USE_WEB_PUSH=true` / `ALPHA_VANTAGE_API_KEY`（免费 5 次/分）/
       `ALERTS_CRON_SECRET`（如 `openssl rand -hex 32`）。
+- [ ] **本地一致性预检**：`npm run preflight:alerts`（只读本地 `.env.local`，无网络、不泄密）——抓「看似配齐但功能实际不通」的静默失败，如 `NEXT_PUBLIC_USE_WEB_PUSH=true` 却缺 VAPID 私钥/公钥、`VAPID_SUBJECT` 非 `mailto:`、公私钥不成对。🔴 阻断项必补；⚠️ warn 项（cron 密钥 / Alpha Vantage / cooldown 未设）按需处理。
 - [ ] 跑 Supabase 迁移 `supabase/price_alerts.sql`（建 `push_subscriptions` + `price_alerts`）。
 - [ ] **Cloudflare 面板建 Cron Trigger**：`GET https://<域名>/api/cron/alerts?token=<ALERTS_CRON_SECRET>`，周期如 `*/5 * * * *`。
   - ⚠️ **token 必须用 `?token=` query，不能用 header `x-cron-secret`**——CF Cron 设不了自定义 header，
