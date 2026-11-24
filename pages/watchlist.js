@@ -8,6 +8,7 @@ import Footer from "../components/Footer";
 import WatchlistButton from "../components/WatchlistButton";
 import { useWatchlist } from "../lib/watchlist";
 import { useAlerts } from "../lib/alerts";
+import { useNewsAlerts } from "../lib/useNewsAlerts";
 import {
   isPushSupported,
   subscribeToPush,
@@ -24,6 +25,7 @@ export default function WatchlistPage() {
   const L = lang === "en" ? en : zh;
   const { list, count, toggle } = useWatchlist();
   const { list: alertList, add: addAlert, remove: removeAlert } = useAlerts(); // 价格告警（本地持久化 + best-effort 落库）
+  const { list: newsAlertList, add: addNewsAlert, remove: removeNewsAlert } = useNewsAlerts(); // 突发新闻告警（本地持久化 + best-effort 落库；服务端 cron 触发推送）
   // 推送通知状态：checking|unsupported|off|on|busy
   const [pushState, setPushState] = useState("checking");
   const vapidKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY || "";
@@ -85,6 +87,23 @@ export default function WatchlistPage() {
     addAlert({ ticker: t, direction: alertDir, price: p }); // 本地 + best-effort 落库
     setAlertMsg("");
     setAlertPrice("");
+  };
+
+  // 突发新闻告警表单 state（标的可选；关键词可多个，空格 / 逗号分隔）；与价格告警共用一张卡，由 alertMode 切换
+  const [alertMode, setAlertMode] = useState("price"); // "price" | "news"
+  const [newsTicker, setNewsTicker] = useState("");
+  const [newsKeywords, setNewsKeywords] = useState("");
+  const [newsMsg, setNewsMsg] = useState("");
+  const setNewsAlert = () => {
+    const t = (newsTicker || "").toUpperCase();
+    const kws = (newsKeywords || "").split(/[,\s]+/).map((s) => s.trim()).filter(Boolean);
+    if (!t && kws.length === 0) {
+      setNewsMsg(lang === "en" ? "Enter a symbol or at least one keyword." : "请输入标的或至少一个关键词。");
+      return;
+    }
+    addNewsAlert({ ticker: t || undefined, keywords: kws }); // 本地 + best-effort 落库
+    setNewsMsg("");
+    setNewsKeywords("");
   };
 
   // 为每个收藏标的拉最新行情（/api/marketdata）；无 key 时接口返回演示数据并标 live:false
@@ -277,15 +296,38 @@ export default function WatchlistPage() {
             {pushState === "on" && <p className="text-xs text-green-600 mt-3">✓ {L.pushOn}</p>}
           </div>
 
-          {/* 价格告警卡：为收藏标的设突破/跌破价；触发时推送（本地 + best-effort 落库） */}
+          {/* 告警卡：价格告警 / 突发新闻 切换（本地 + best-effort 落库；触发时推送） */}
           {count > 0 && (
             <div className="mt-8 border-t border-slate-100 pt-6">
               <div className="flex items-center justify-between gap-4 mb-3">
                 <div>
-                  <h2 className="text-lg font-semibold">{L.alertTitle}</h2>
-                  <p className="text-xs text-slate-500 mt-1">{L.alertDesc}</p>
+                  <h2 className="text-lg font-semibold">
+                    {alertMode === "news" ? L.newsAlertTitle : L.alertTitle}
+                  </h2>
+                  <p className="text-xs text-slate-500 mt-1">
+                    {alertMode === "news" ? L.newsAlertDesc : L.alertDesc}
+                  </p>
+                </div>
+                <div className="flex gap-1">
+                  <button
+                    type="button"
+                    onClick={() => setAlertMode("price")}
+                    className={`text-xs px-3 py-1.5 rounded-lg transition-colors ${alertMode === "price" ? "bg-indigo-600 text-white" : "bg-slate-100 text-slate-700 hover:bg-slate-200"}`}
+                  >
+                    {L.alertModePrice}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setAlertMode("news")}
+                    className={`text-xs px-3 py-1.5 rounded-lg transition-colors ${alertMode === "news" ? "bg-rose-600 text-white" : "bg-slate-100 text-slate-700 hover:bg-slate-200"}`}
+                  >
+                    {L.alertModeNews}
+                  </button>
                 </div>
               </div>
+
+              {alertMode === "price" ? (
+                <>
               <div className="flex flex-wrap items-center gap-2">
                 <select
                   value={alertTicker}
@@ -358,6 +400,69 @@ export default function WatchlistPage() {
               ) : (
                 <p className="text-xs text-slate-400 mt-3">{L.alertNone}</p>
               )}
+                </>
+              ) : (
+                <>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <select
+                      value={newsTicker}
+                      onChange={(e) => setNewsTicker(e.target.value)}
+                      className="text-xs border border-slate-200 rounded-lg px-2 py-1.5 bg-white"
+                    >
+                      <option value="">{L.newsTickerOptional}</option>
+                      {sorted.map((t) => (
+                        <option key={t} value={t}>
+                          {t}
+                        </option>
+                      ))}
+                    </select>
+                    <input
+                      type="text"
+                      value={newsKeywords}
+                      onChange={(e) => setNewsKeywords(e.target.value)}
+                      placeholder={L.newsKeywords}
+                      className="text-xs border border-slate-200 rounded-lg px-2 py-1.5 flex-1 min-w-[160px]"
+                    />
+                    <button
+                      type="button"
+                      onClick={setNewsAlert}
+                      className="text-xs px-3 py-1.5 rounded-lg bg-rose-600 text-white hover:bg-rose-500 transition-colors whitespace-nowrap"
+                    >
+                      {L.newsSet}
+                    </button>
+                  </div>
+                  {newsMsg && <p className="text-xs text-amber-600 mt-2">{newsMsg}</p>}
+                  <p className={`text-xs mt-2 ${pushState === "on" ? "text-green-600" : "text-amber-600"}`}>
+                    {pushState === "on" ? L.newsLive : L.newsOffline}
+                  </p>
+                  {newsAlertList.length > 0 ? (
+                    <ul className="mt-3 space-y-2">
+                      {newsAlertList.map((a) => (
+                        <li key={a.id} className="flex items-center justify-between bg-slate-50 rounded-lg px-3 py-2">
+                          <span className="text-xs text-slate-700">
+                            {a.ticker ? <span className="font-semibold mr-1">{a.ticker}</span> : null}
+                            {(a.keywords || []).map((k) => (
+                              <span key={k} className="ml-1 inline-block bg-rose-100 text-rose-700 rounded px-1.5 py-0.5">
+                                {k}
+                              </span>
+                            ))}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => removeNewsAlert(a.id)}
+                            className="text-xs text-slate-400 hover:text-red-500 transition-colors"
+                            title={L.remove}
+                          >
+                            ✕
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p className="text-xs text-slate-400 mt-3">{L.newsNone}</p>
+                  )}
+                </>
+              )}
             </div>
           )}
         </div>
@@ -397,6 +502,16 @@ const zh = {
   alertLive: "已开启推送，触发时会提醒你",
   alertOffline: "开启推送后，触发时才能收到提醒",
   alertNone: "暂无告警，设一个突破/跌破价吧",
+  alertModePrice: "价格告警",
+  alertModeNews: "突发新闻",
+  newsAlertTitle: "突发新闻告警",
+  newsAlertDesc: "设标的或关键词，相关新闻标题出现时推送提醒你。",
+  newsTickerOptional: "可选标的",
+  newsKeywords: "关键词（空格 / 逗号分隔）",
+  newsSet: "设新闻告警",
+  newsLive: "已开启推送，命中标题时会提醒你",
+  newsOffline: "开启推送后，命中标题时才能收到提醒",
+  newsNone: "暂无新闻告警，设一个关键词或标的吧",
 };
 const en = {
   title: "My Watchlist",
@@ -428,4 +543,14 @@ const en = {
   alertLive: "Push is on — you'll be notified when it triggers",
   alertOffline: "Enable push to be notified when it triggers",
   alertNone: "No alerts yet — set a break-up / break-down price",
+  alertModePrice: "Price alerts",
+  alertModeNews: "Breaking news",
+  newsAlertTitle: "Breaking-news alerts",
+  newsAlertDesc: "Set a symbol or keywords; you'll be notified when related headlines appear.",
+  newsTickerOptional: "Optional symbol",
+  newsKeywords: "Keywords (space / comma separated)",
+  newsSet: "Add news alert",
+  newsLive: "Push is on — you'll be notified when matching headlines appear",
+  newsOffline: "Enable push to be notified when matching headlines appear",
+  newsNone: "No news alerts yet — add a keyword or symbol",
 };
