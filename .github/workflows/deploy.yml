@@ -312,6 +312,17 @@ jobs:
           echo "--- 上线就绪度报告 /api/launch-check ---"
           curl -s --max-time 30 "$BASE/api/launch-check" || echo "(launch-check 取不到，跳过)"
           echo
+          # 告警管线健康探针 /api/cron/alerts/health（与主触发端点同款 cron 守卫：
+          # 配了 ALERTS_CRON_SECRET 时须带 ?token=，即 Cloudflare Cron 的唯一通道；token 由 GitHub 自动脱敏，绝不明文落日志）。
+          # 打印 health JSON（ok/counts/missing）：ok:true 且有 counts = live；ok:true 但 counts 全 0 = inert-preview（正常无活儿）；
+          # ok:false = 缺 critical env（见 missing[]）。端点恒 200（优雅降级），故非 200 多为探不到/未部署，仅告警不阻断。
+          # 本地等价物：node scripts/verifyAlertsPipeline.mjs --url "$BASE" --token "$ALERTS_CRON_SECRET"（npm run verify:alerts）。
+          HEALTH="$BASE/api/cron/alerts/health"
+          if [ -n "$ALERTS_CRON_SECRET" ]; then HEALTH="$HEALTH?token=$ALERTS_CRON_SECRET"; fi
+          echo "--- 告警管线健康 /api/cron/alerts/health ---"
+          curl -s --max-time 30 "$HEALTH" || echo "(health 取不到，跳过)"
+          echo
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
+          ALERTS_CRON_SECRET: ${{ secrets.ALERTS_CRON_SECRET }}

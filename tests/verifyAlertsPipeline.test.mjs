@@ -1,9 +1,10 @@
 // tests/verifyAlertsPipeline.test.mjs — 价格告警管线「线上探针」的纯判定单测（不触网、不读密钥）。
-// 覆盖 healthUrl / resolveProbeUrl / verdictFromHealth / exitCodeFor 四个纯函数。
+// 覆盖 healthUrl / withToken / resolveProbeUrl / verdictFromHealth / exitCodeFor 五个纯函数。
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   healthUrl,
+  withToken,
   resolveProbeUrl,
   verdictFromHealth,
   exitCodeFor,
@@ -37,6 +38,20 @@ test("healthUrl 空 / 非字符串 / 非法 URL 抛错", () => {
   assert.throws(() => healthUrl("not a url"));
 });
 
+// ---- withToken：有 token 才追加 ?token=（CF Cron 唯一通道），无则原样返回；绝不回显值 ----
+test("withToken 有 token → 追加 ?token=", () => {
+  assert.equal(withToken("https://x.dev/api/cron/alerts/health", "s3cr3t"), "https://x.dev/api/cron/alerts/health?token=s3cr3t");
+});
+test("withToken 无 token（空串/null/undefined）→ 原样返回", () => {
+  const u = "https://x.dev/api/cron/alerts/health";
+  assert.equal(withToken(u, ""), u);
+  assert.equal(withToken(u, null), u);
+  assert.equal(withToken(u, undefined), u);
+});
+test("withToken 已有 query 时用 & 拼接并保留原参数", () => {
+  assert.equal(withToken("https://x.dev/api/cron/alerts/health?dry=1", "k"), "https://x.dev/api/cron/alerts/health?dry=1&token=k");
+});
+
 // ---- resolveProbeUrl：--url > 位置 URL > env 回退 > null ----
 test("resolveProbeUrl 优先 --url 标志", () => {
   assert.equal(
@@ -62,26 +77,42 @@ test("resolveProbeUrl 三者皆无 → null", () => {
   assert.equal(resolveProbeUrl({ argv: ["--dry"], env: {} }), null);
 });
 
-// ---- verdictFromHealth：把 health 响应归约成人话结论 ----
-test("verdictFromHealth live = 配齐且有在册", () => {
-  const v = verdictFromHealth({ ok: true, configured: true, live: true, missing: [] });
+// ---- verdictFromHealth：按 health 端点真实 schema（ok/counts/missing/warnings）归约 ----
+test("verdictFromHealth live = 配齐(ok:true) 且有在册(counts>0)", () => {
+  const v = verdictFromHealth({ ok: true, missing: [], counts: { alerts: 3, subscriptions: 7 } });
   assert.equal(v.level, "live");
   assert.equal(v.ok, true);
 });
-test("verdictFromHealth inert = 配好但无在册订阅/告警（正常无活儿）", () => {
-  const v = verdictFromHealth({ ok: true, configured: false, live: true, missing: [] });
+test("verdictFromHealth inert = 配齐(ok:true) 但无在册(counts 全 0)", () => {
+  const v = verdictFromHealth({ ok: true, missing: [], counts: { alerts: 0, subscriptions: 0 } });
   assert.equal(v.level, "inert-preview");
   assert.equal(v.ok, true);
 });
-test("verdictFromHealth configured-not-live = 有在册但缺 env 仍 preview", () => {
-  const v = verdictFromHealth({ ok: true, configured: true, live: false, missing: ["vapid", "priceSource"] });
+test("verdictFromHealth configured-not-live = 有在册但 ok:false（缺 critical env，仍 preview）", () => {
+  const v = verdictFromHealth({ ok: false, missing: ["vapid", "priceSource"], counts: { alerts: 5, subscriptions: 2 } });
   assert.equal(v.level, "configured-not-live");
+  assert.equal(v.ok, false);
   assert.deepEqual(v.missing, ["vapid", "priceSource"]);
 });
-test("verdictFromHealth ok:false / 非对象 → unhealthy", () => {
-  assert.equal(verdictFromHealth({ ok: false, error: "HTTP 500" }).level, "unhealthy");
+test("verdictFromHealth internal_error → unhealthy", () => {
+  const v = verdictFromHealth({ ok: false, warnings: ["internal_error"], counts: { alerts: 0, subscriptions: 0 } });
+  assert.equal(v.level, "unhealthy");
+  assert.equal(v.ok, false);
+  assert.equal(v.error, "internal_error");
+});
+test("verdictFromHealth ok:false 且无在册（最差态）→ unhealthy + 带 missing", () => {
+  const v = verdictFromHealth({ ok: false, missing: ["supabase", "vapid", "priceSource"], counts: { alerts: 0, subscriptions: 0 } });
+  assert.equal(v.level, "unhealthy");
+  assert.deepEqual(v.missing, ["supabase", "vapid", "priceSource"]);
+});
+test("verdictFromHealth 非对象 / 非 JSON → unhealthy", () => {
   assert.equal(verdictFromHealth(null).level, "unhealthy");
   assert.equal(verdictFromHealth("nope").level, "unhealthy");
+});
+test("verdictFromHealth ok:false + HTTP 错误（main 的 non-200 路径）→ unhealthy", () => {
+  const v = verdictFromHealth({ ok: false, error: "HTTP 401", status: 401 });
+  assert.equal(v.level, "unhealthy");
+  assert.equal(v.error, "HTTP 401");
 });
 
 // ---- exitCodeFor：退出码映射 ----

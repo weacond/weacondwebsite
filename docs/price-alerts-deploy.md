@@ -51,12 +51,12 @@ npm run build      # 构建通过
   再把同一个值作为 `?token=` 填进上面的 Cron URL。二者必须一致。
   留空 = 端点开放（仅本地/灰度，会打 warn 日志；**生产务必配**）。
 - **为什么不能用 header**：CF Cron 设不了 `x-cron-secret` header → 每次触发都 401 → **静默不推**（这正是「CF 上 cron 永不触发」的根因，已由 `lib/cronGuard.js` 修好，文档此处同步更正）。
-- **验证**：建好后 `GET https://<你的域名>/api/cron/alerts/health` 应 `ok:true`（配齐 supabase + vapid + priceSource 后）；
+- **验证**：建好后 `GET https://<你的域名>/api/cron/alerts/health?token=<ALERTS_CRON_SECRET>` 应 `ok:true`（配齐 supabase + vapid + priceSource 后；端点带同款 cron 守卫，配了 secret 须带 `?token=`，即 CF Cron 通道）；
   或等下次触发，看 `/api/cron/alerts` 的 `summary`：`fired>0` 且 `dispatched>0`、`preview:false`。
 
 ## 5. 端到端验证（放量前必做）
 
-0. **先探线上 health**：`npm run verify:alerts -- --url https://<你的 pages.dev 域名>`（`--json` 机读 / `--dry` 只打印 URL / `--require-live` 供 CI 门禁）——
+0. **先探线上 health**：`npm run verify:alerts -- --url https://<你的 pages.dev 域名> --token $ALERTS_CRON_SECRET`（端点带同款 cron 守卫，配了 secret 须带 `--token`；`--json` 机读 / `--dry` 只打印 URL / `--require-live` 供 CI 门禁）——
    应报 ✅ live（或 🟢 inert-preview：管线通但暂无订阅/告警）；报 🔴 则按脚本提示补 env / 跑迁移 / 建 Cron Trigger。
 1. staging 域名上，浏览器开一个会触发的价（如某标的 above 一个略低于现价的阈值）。
 2. 浏览器授权通知 + 已订阅（`/api/push` 落库）。
