@@ -7,8 +7,9 @@
 ## 0. 一键自检（无需任何配置就能跑）
 
 ```bash
-npm test           # 全量测试全绿（1959；含 schema 契约守卫 tests/priceAlertsSchema.test.mjs）
-npm run build      # 构建通过
+npm test              # 全量测试全绿（含 schema 契约守卫 + 告警管线全模块：cronGuard/alerts/alertDispatch/pushSender/priceResolver/health/alertsClient/preflight）
+npm run build         # 构建通过
+npm run preflight:alerts   # 本地一致性预检（无需网络/密钥）：抓「看似配齐但功能不通」的静默失败；无配置时仅 ⚠️ warn（cron 密钥/Alpha Vantage/cooldown 未设），退出码 0
 ```
 
 未配 Supabase / 价格源 / VAPID 时，`/api/cron/alerts` 仍返回 `200 { ok:true, live:false, summary:{…preview:true} }`——
@@ -101,5 +102,12 @@ npm run build      # 构建通过
 - `lib/pushSender.js`（VAPID + ECDH-ES + A256GCM 自门控发送器）
 - `tests/priceAlertsSchema.test.mjs`（schema↔代码契约守卫）
 - `supabase/price_alerts.sql`（建表）
+
+## 运维 / 预检脚本
+
+- `scripts/preflightAlerts.mjs`（`npm run preflight:alerts`：本地**交叉一致性**预检，无网络/不泄密；抓「看似配齐但功能不通」的静默失败，如 `USE_WEB_PUSH=true` 却缺 VAPID 三件套）
+- `scripts/verifyAlertsPipeline.mjs`（`npm run verify:alerts`：线上探针打 `/api/cron/alerts/health`，`--require-live` 供 CI 门禁）
+- `scripts/checkSecrets.mjs`（CI 是否把 6 个告警密钥配进 Actions）
+- `scripts/generate-vapid-keys.mjs`（生成 P-256 VAPID 密钥对）
 - `scripts/verifyAlertsPipeline.mjs`（线上探针：打 `/api/cron/alerts/health` 报就绪结论；`npm run verify:alerts`）
 - `tests/verifyAlertsPipeline.test.mjs`（探针纯判定单测）
