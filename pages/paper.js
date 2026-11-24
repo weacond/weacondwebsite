@@ -4,6 +4,7 @@ import { useState, useEffect, useMemo } from "react";
 import Navbar from "../components/Navbar";
 import { useLanguage } from "../contexts/LanguageContext";
 import { usePaper, markPositions } from "../lib/paper";
+import StaleBadge from "../components/StaleBadge";
 import Head from "next/head";
 import Link from "next/link";
 import { useRouter } from "next/router";
@@ -21,6 +22,10 @@ export default function PaperPage() {
   const [wlPrices, setWlPrices] = useState({});
   const [wlLive, setWlLive] = useState(null);
   const [lastMarked, setLastMarked] = useState(null);
+  const [markStale, setMarkStale] = useState(false); // 持仓盯市：任一现价来自 SW 缓存
+  const [markStaleAt, setMarkStaleAt] = useState(null);
+  const [wlStale, setWlStale] = useState(false); // 观察列表：任一现价来自 SW 缓存
+  const [wlStaleAt, setWlStaleAt] = useState(null);
 
   // 盯市：用 /api/marketdata 最新价更新各持仓现价，浮动盈亏随之真实化（无 key 时为演示价）
   const refreshPrices = async () => {
@@ -32,20 +37,24 @@ export default function PaperPage() {
         try {
           const res = await fetch(`/api/marketdata?symbol=${encodeURIComponent(t)}&interval=Daily&months=1`);
           if (!res.ok) return null;
+          const stale = res.headers.get("x-sw-stale") === "1";
           const data = await res.json();
           const c = data.candles || [];
           const last = c[c.length - 1];
           if (!last || !last.close) return null;
-          return { ticker: t, price: Number(last.close), live: !!data.live };
+          return { ticker: t, price: Number(last.close), live: !!data.live, stale };
         } catch {
           return null;
         }
       }));
       const map = {};
       let anyLive = false;
-      results.filter(Boolean).forEach((r) => { map[r.ticker] = r.price; if (r.live) anyLive = true; });
+      let anyStale = false;
+      results.filter(Boolean).forEach((r) => { map[r.ticker] = r.price; if (r.live) anyLive = true; if (r.stale) anyStale = true; });
       markPositions(map);
       setMarkLive(anyLive);
+      setMarkStale(anyStale);
+      setMarkStaleAt(anyStale ? Date.now() : null);
       if (Object.keys(map).length > 0) setLastMarked(new Date().toLocaleTimeString());
     } finally {
       setMarking(false);
@@ -63,22 +72,26 @@ export default function PaperPage() {
         try {
           const res = await fetch(`/api/marketdata?symbol=${encodeURIComponent(t)}&interval=Daily&months=1`);
           if (!res.ok) return null;
+          const stale = res.headers.get("x-sw-stale") === "1";
           const data = await res.json();
           const c = data.candles || [];
           const last = c[c.length - 1];
           if (!last || !last.close) return null;
           const first = c[0];
           const change = first && first.close ? ((last.close - first.close) / first.close) * 100 : null;
-          return { ticker: t, price: Number(last.close), change, live: !!data.live };
+          return { ticker: t, price: Number(last.close), change, live: !!data.live, stale };
         } catch {
           return null;
         }
       }));
       const map = {};
       let anyLive = false;
-      results.filter(Boolean).forEach((r) => { map[r.ticker] = r; if (r.live) anyLive = true; });
+      let anyStale = false;
+      results.filter(Boolean).forEach((r) => { map[r.ticker] = r; if (r.live) anyLive = true; if (r.stale) anyStale = true; });
       setWlPrices(map);
       setWlLive(anyLive);
+      setWlStale(anyStale);
+      setWlStaleAt(anyStale ? Date.now() : null);
     } catch {
       /* 静默，网格保留占位 */
     }
@@ -212,6 +225,7 @@ export default function PaperPage() {
                   <h3 className="font-semibold">{L.currentPositions}</h3>
                   <div className="flex items-center gap-3">
                     {lastMarked && <span className="text-xs text-slate-400">{L.lastUpdated} {lastMarked}</span>}
+                    <StaleBadge stale={markStale} at={markStaleAt} lang={lang} />
                     <button type="button" onClick={refreshPrices} disabled={marking}
                       className="text-xs bg-slate-100 text-slate-700 px-3 py-1 rounded-full hover:bg-slate-200 disabled:opacity-50 transition-colors">
                       {marking ? L.marking : L.refreshPrice}
@@ -328,9 +342,12 @@ export default function PaperPage() {
                 })}
               </div>
               {wlLive !== null && (
-                <p className={`text-xs mt-3 ${wlLive ? "text-green-600" : "text-amber-600"}`}>
-                  {wlLive ? L.markLiveNote : L.markDemoNote}
-                </p>
+                <div className="flex items-center gap-2 mt-3">
+                  <p className={`text-xs ${wlLive ? "text-green-600" : "text-amber-600"}`}>
+                    {wlLive ? L.markLiveNote : L.markDemoNote}
+                  </p>
+                  <StaleBadge stale={wlStale} at={wlStaleAt} lang={lang} />
+                </div>
               )}
             </div>
           )}
