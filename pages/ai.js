@@ -15,6 +15,7 @@ import {
   DEFAULT_MODEL,
 } from "../lib/ai";
 import { buildGroundedSystemPrompt, appendSources, looksUncertain } from "../lib/aiRag";
+import PrivacyProof from "../components/PrivacyProof";
 import StructuredData from "../components/StructuredData";
 import { webApplicationLd, faqLd } from "../lib/jsonLd";
 
@@ -170,6 +171,7 @@ export default function AIPage() {
           <div className={`mb-6 p-4 rounded-xl border text-sm ${webgpuSupported ? "bg-green-50 border-green-200 text-green-800" : "bg-amber-50 border-amber-200 text-amber-800"}`}>
             {webgpuSupported ? L.gpuSupported : L.gpuNotSupported}
           </div>
+          <PrivacyProof lang={lang} />
           {status !== "ready" ? (
             <div className="bg-white rounded-xl p-6 shadow-sm border border-slate-100 mb-6">
               <h3 className="font-semibold mb-4">{L.selectModel}</h3>
