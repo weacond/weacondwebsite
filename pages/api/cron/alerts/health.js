@@ -8,7 +8,7 @@
 // 设计（镜像项目「未配置即 inert + 绝不 500 + 隐私」范式）：
 //   - 恒 200：任何异常都降级为诚实 health（绝不 500，镜像主端点 catch→200）。
 //   - 隐私：响应只含布尔检查 + 计数 + 缺失项 + 人读告警；绝不含 VAPID 密钥 / 订阅 endpoint / 用户 PII。
-//   - 守卫：与主端点同款——配了 ALERTS_CRON_SECRET 则需匹配 header（x-cron-secret / Bearer），
+//   - 守卫：与主端点同款（见 lib/cronGuard.js）——配了 ALERTS_CRON_SECRET 则需匹配 header 或 query token，
 //     未配则放行（dev/灰度）。健康数据低敏（仅布尔 + 计数），但保持同款守卫以求一致。
 //
 // 检查项：
@@ -24,6 +24,8 @@
 export const config = { runtime: "edge" };
 import { toEdge } from "../../../../lib/edge-res.js";
 import { getSupabaseServiceClient } from "../../../../lib/supabase.js";
+// 内部触发守卫（header + query-token，单一事实源；与 cron/alerts.js 共用 lib/cronGuard.js）。
+import { passesCronGuard } from "../../../../lib/cronGuard.js";
 export default toEdge(handler);
 // 修复 Cloudflare edge 下 res.status().json() 的 500：包一层 toEdge，业务逻辑不变。见 lib/edge-res.js。
 
@@ -39,16 +41,8 @@ function env() {
   };
 }
 
-// 内部触发守卫（与 pages/api/cron/alerts.js 的 passesCronGuard 同口径；此处内联以避免把整条分发管线
-// 的依赖拉进健康端点的模块图，保持探针轻量、独立）。
-function passesCronGuard(req, cronSecret) {
-  if (!cronSecret) return true; // 未配 secret → 放行（dev/灰度），调用方应自行 warn
-  const headers = req.headers || {};
-  const h = (headers.get && headers.get("x-cron-secret")) || headers["x-cron-secret"] || "";
-  const auth = (headers.get && headers.get("authorization")) || headers["authorization"] || "";
-  const bearer = auth.startsWith("Bearer ") ? auth.slice(7) : "";
-  return h === cronSecret || bearer === cronSecret;
-}
+// 内部触发守卫：见 lib/cronGuard.js（header + query-token 三来源；单一事实源，与主端点共用）。
+// 探针低敏（仅布尔 + 计数），但保持同款守卫以求一致；Cloudflare Cron 走 query token。
 
 // 纯：由各检查输入算健康对象（无 IO、无 PII，可单测）。
 // critical = [supabase, vapid, priceSource]：缺任一 → ok=false（管线无法真正投递）。

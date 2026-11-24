@@ -96,6 +96,38 @@ test("cron/alerts: Bearer 形式 secret 也认 → 200", async () => {
   }
 });
 
+test("cron/alerts: query ?token= 也认（Cloudflare Cron 唯一通道，无 header）→ 200", async () => {
+  clearEnv();
+  process.env.ALERTS_CRON_SECRET = "s3cr3t";
+  try {
+    const res = makeRes();
+    await handler(
+      { method: "GET", headers: makeHeaders(), url: "https://weacondwebsite.pages.dev/api/cron/alerts?token=s3cr3t" },
+      res,
+    );
+    assert.equal(res.statusCode, 200, "?token= 匹配 → 放行");
+    assert.equal(res.body.ok, true);
+  } finally {
+    delete process.env.ALERTS_CRON_SECRET;
+  }
+});
+
+test("cron/alerts: query ?token= 错 → 401", async () => {
+  clearEnv();
+  process.env.ALERTS_CRON_SECRET = "s3cr3t";
+  try {
+    const res = makeRes();
+    await handler(
+      { method: "GET", headers: makeHeaders(), url: "https://weacondwebsite.pages.dev/api/cron/alerts?token=wrong" },
+      res,
+    );
+    assert.equal(res.statusCode, 401, "?token= 错 → 拒绝");
+    assert.equal(res.body.error, "unauthorized");
+  } finally {
+    delete process.env.ALERTS_CRON_SECRET;
+  }
+});
+
 test("cron/alerts: 无 secret + 无后端配置 → 200 + preview（inert，绝不 500；新接线不破坏 200）", async () => {
   clearEnv();
   const res = makeRes();

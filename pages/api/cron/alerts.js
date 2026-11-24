@@ -6,8 +6,9 @@
 //
 // 设计（镜像项目「未配置即 inert」范式，如 /api/send-digest.js）：
 //   - 全程优雅降级：缺 Supabase / 缺价格源 / 缺 VAPID → 返回 preview 汇总，绝不抛、绝不 500。
-//   - 安全：本端点为内部触发，配 ALERTS_CRON_SECRET 时仅认匹配 header（x-cron-secret / Authorization: Bearer）；
-//     未配 secret 则放行（便于本地/灰度），但打 warn 日志——生产务必配置。
+//   - 安全：本端点为内部触发，配 ALERTS_CRON_SECRET 时任一来源匹配即放行——header（x-cron-secret /
+//     Authorization: Bearer，外部 cron 可设）或 query（?token= / ?x-cron-secret=，Cloudflare Cron 唯一通道）；
+//     未配 secret 则放行（便于本地/灰度），但打 warn 日志——生产务必配置（守卫见 lib/cronGuard.js）。
 //   - 隐私：响应只含汇总计数 + 触发标的，绝不含订阅明文 / 用户 PII / 密钥。
 //
 // 上线三要件（缺一不可，缺则本端点恒 preview）：
@@ -32,6 +33,8 @@ import { getSupabaseServiceClient } from "../../../lib/supabase.js";
 import { resolvePrices } from "../../../lib/priceResolver.js";
 import { runAlertEvaluation } from "../../../lib/alertDispatch.js";
 import { makeVapidSender } from "../../../lib/pushSender.js";
+// 内部触发守卫（header + query-token，单一事实源；Cloudflare Cron 只能走 query，见 lib/cronGuard.js）。
+import { passesCronGuard } from "../../../lib/cronGuard.js";
 export default toEdge(handler);
 // 修复 Cloudflare edge 下 res.status().json() 的 500：包一层 toEdge，业务逻辑不变。见 lib/edge-res.js。
 
@@ -49,19 +52,9 @@ function env() {
   };
 }
 
-// 内部触发守卫：配了 secret 则校验 header；未配则放行（dev/灰度）。
-function passesCronGuard(req, cronSecret) {
-  if (!cronSecret) return true; // 未配 secret → 放行（本地/灰度），调用方应自行 warn
-  const headers = req.headers || {};
-  const h =
-    (headers.get && headers.get("x-cron-secret")) ||
-    headers["x-cron-secret"] ||
-    "";
-  const auth =
-    (headers.get && headers.get("authorization")) || headers["authorization"] || "";
-  const bearer = auth.startsWith("Bearer ") ? auth.slice(7) : "";
-  return h === cronSecret || bearer === cronSecret;
-}
+// 内部触发守卫：见 lib/cronGuard.js（header + query-token 三来源；单一事实源，与健康端点共用）。
+// Cloudflare Cron Trigger 不能设 header，配了 ALERTS_CRON_SECRET 时定时触发须用
+// ?token=<secret> 或 ?x-cron-secret=<secret> 携带（见 lib/cronGuard.js）。
 
 // best-effort 从 Supabase 读订阅 + 告警；未配置 / 出错 / 表不存在 → 空数组（绝不抛）。
 async function loadAlertsAndSubs() {

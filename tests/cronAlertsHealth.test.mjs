@@ -144,6 +144,42 @@ test("health: 配了 secret 但 header 不符 → 401", async () => {
   }
 });
 
+test("health: 配了 secret + query ?token= 匹配（Cloudflare Cron 唯一通道，无 header）→ 200（graceful，无 client）", async () => {
+  clearEnv();
+  process.env.ALERTS_CRON_SECRET = "s3cr3t";
+  __setTestServiceClient(null);
+  try {
+    const res = makeRes();
+    await handler(
+      { method: "GET", headers: makeHeaders(), url: "https://weacondwebsite.pages.dev/api/cron/alerts/health?token=s3cr3t" },
+      res,
+    );
+    assert.equal(res.statusCode, 200, "?token= 匹配 → 放行（即便无 client 仍 200）");
+    assert.equal(res.body.ok, false, "无配置 → ok:false（graceful）");
+  } finally {
+    clearEnv();
+    __setTestServiceClient(null);
+  }
+});
+
+test("health: 配了 secret + query ?token= 错 → 401", async () => {
+  clearEnv();
+  process.env.ALERTS_CRON_SECRET = "s3cr3t";
+  __setTestServiceClient(null);
+  try {
+    const res = makeRes();
+    await handler(
+      { method: "GET", headers: makeHeaders(), url: "https://weacondwebsite.pages.dev/api/cron/alerts/health?token=wrong" },
+      res,
+    );
+    assert.equal(res.statusCode, 401, "?token= 错 → 拒绝");
+    assert.equal(res.body.error, "unauthorized");
+  } finally {
+    clearEnv();
+    __setTestServiceClient(null);
+  }
+});
+
 test("health: 全配好 + 有 client → 200 + ok:true + counts 来自 client", async () => {
   clearEnv();
   process.env.ALERTS_CRON_SECRET = "s3cr3t";
