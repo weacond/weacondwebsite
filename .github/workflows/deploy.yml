@@ -80,6 +80,14 @@ jobs:
           R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
           R2_API_TOKEN: ${{ secrets.R2_API_TOKEN }}
           R2_PUBLIC_URL: ${{ secrets.R2_PUBLIC_URL }}
+          # Web Push / 价格告警密钥：checkSecrets 的 DEFAULT_LIST 已含这 6 个；不注入则脚本永远误报"缺失"
+          # （它只能读进程 env，故 GitHub 已配也会被报缺）。与 deploy-worker 的 secrets 白名单同源。
+          VAPID_PRIVATE_KEY: ${{ secrets.VAPID_PRIVATE_KEY }}
+          VAPID_SUBJECT: ${{ secrets.VAPID_SUBJECT }}
+          ALPHA_VANTAGE_API_KEY: ${{ secrets.ALPHA_VANTAGE_API_KEY }}
+          ALERTS_CRON_SECRET: ${{ secrets.ALERTS_CRON_SECRET }}
+          NEXT_PUBLIC_VAPID_PUBLIC_KEY: ${{ secrets.NEXT_PUBLIC_VAPID_PUBLIC_KEY }}
+          NEXT_PUBLIC_USE_WEB_PUSH: ${{ secrets.NEXT_PUBLIC_USE_WEB_PUSH }}
 
   # Job 0.7: 依赖安全体检（npm audit）— 非阻断监控门
   # 沿用本项目 soft-gate 哲学（continue-on-error）：打印审计摘要、绝不阻断上线。
