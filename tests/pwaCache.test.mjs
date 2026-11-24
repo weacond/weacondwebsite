@@ -11,6 +11,7 @@ import {
   resolveSource,
   isFresh,
   staleMeta,
+  describeStaleness,
 } from "../lib/pwa.js";
 
 test("isMarketData：识别 /api/marketdata 与 /api/signals，不误伤其他", () => {
@@ -68,4 +69,34 @@ test("staleMeta：无 entry.t → stale:true, ageMs:null（无法计时）", () 
 
 test("SIGNAL_TTL_MS 为正数（短 TTL）", () => {
   assert.ok(SIGNAL_TTL_MS > 0);
+});
+
+// ── describeStaleness：把新鲜度映射成 UI 文案 ──
+test("describeStaleness：stale=true → 离线·缓存值（zh），source=cache", () => {
+  const r = describeStaleness({ stale: true, i18n: "zh" });
+  assert.equal(r.source, "cache");
+  assert.equal(r.stale, true);
+  assert.equal(r.label, "离线·缓存值");
+  assert.ok(r.title.includes("离线"));
+});
+
+test("describeStaleness：en 离线文案", () => {
+  const r = describeStaleness({ stale: true, i18n: "en" });
+  assert.equal(r.label, "offline · cached");
+  assert.ok(r.title.includes("Offline"));
+});
+
+test("describeStaleness：实时无 fetchedAt → 仅标「实时/live」", () => {
+  assert.equal(describeStaleness({ stale: false, i18n: "zh" }).label, "实时");
+  assert.equal(describeStaleness({ stale: false, i18n: "en" }).label, "live");
+});
+
+test("describeStaleness：实时 + fetchedAt → 相对文案（刚刚 / X 秒前）", () => {
+  assert.equal(describeStaleness({ stale: false, fetchedAt: 1000, now: 1000 + 1000, i18n: "zh" }).label, "刚刚");
+  assert.equal(describeStaleness({ stale: false, fetchedAt: 1000, now: 1000 + 5000, i18n: "zh" }).label, "5 秒前");
+  assert.equal(describeStaleness({ stale: false, fetchedAt: 1000, now: 1000 + 5000, i18n: "en" }).label, "5s ago");
+});
+
+test("describeStaleness：fetchedAt 在未来 → 不出现负数（clamp 到「刚刚」）", () => {
+  assert.equal(describeStaleness({ stale: false, fetchedAt: 5000, now: 1000, i18n: "zh" }).label, "刚刚");
 });
