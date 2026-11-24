@@ -87,3 +87,14 @@ test("隐私：message 只含变量名，绝不回显密钥值", () => {
   assert.ok(issues.length > 0, "缺公钥应至少报 webpush_no_public_key");
   for (const it of issues) assert.ok(!it.message.includes(secretVal), "message 不得含密钥值");
 });
+
+test("静默误配：USE_WEB_PUSH 非 'true' 的非空值 → warn（不阻断）；'true'/'TRUE'/空/未设 → 不报", () => {
+  assert.ok(codes({ ...VALID, NEXT_PUBLIC_USE_WEB_PUSH: "1" }).includes("webpush_toggle_not_true"), "1 应触发 toggle_not_true");
+  assert.ok(codes({ ...VALID, NEXT_PUBLIC_USE_WEB_PUSH: "enabled" }).includes("webpush_toggle_not_true"), "enabled 应触发");
+  assert.equal(codes({ ...VALID, NEXT_PUBLIC_USE_WEB_PUSH: "TRUE" }).includes("webpush_toggle_not_true"), false, "大小写不敏感：TRUE 视为已启用，不报");
+  assert.equal(codes(VALID).includes("webpush_toggle_not_true"), false, "字面量 true 不报");
+  assert.equal(codes({}).includes("webpush_toggle_not_true"), false, "未设不报");
+  // 非 'true' 的值即便 VAPID 齐备也只 warn、绝不阻断（功能本就视为关闭）
+  const env = { ...VALID, NEXT_PUBLIC_USE_WEB_PUSH: "1" };
+  assert.equal(preflightVerdict(env).blockers, 0, "误配 toggle 非 'true' 不应产生阻断项");
+});

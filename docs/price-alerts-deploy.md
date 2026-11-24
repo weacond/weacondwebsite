@@ -37,23 +37,39 @@ npm run preflight:alerts   # 本地一致性预检（无需网络/密钥）：�
 - **去哪**：https://www.alphavantage.co/support/#api-key 申请免费 key。
 - **填**：`ALPHA_VANTAGE_API_KEY`（仅服务端）。缺则 `resolvePrices` 走 mock（`live:false`），不触发推送。
 
-## 4. 配 Cron 触发器（Cloudflare）——⚠️ 关键：token 用 query，不能用 header
+## 4. 配 Cron 触发器（定时调 /api/cron/alerts）——⚠️ 关键纠偏：CF Pages 没有「定时发外部 GET」
 
-> **根因**：Cloudflare Cron Trigger **不能给定时请求设自定义 HTTP header**（多数托管 cron 同）。
-> 故 token 必须放进**调度 URL**。端点（`lib/cronGuard.js`）已同时认两类来源：
-> header `x-cron-secret` / `Authorization: Bearer`（外部 cron / cURL 用）+ query `?token=` / `?x-cron-secret=`（CF cron 用）。
+> **纠偏（重要）**：Cloudflare **Pages 本身没有**「按 Cron 定时发一个外部 GET」的能力。Cron Trigger 是
+> **Cloudflare Workers** 的特性（Worker 上的 `scheduled()` 入口，见 Cloudflare 文档 `workers/configuration/cron-triggers`）；
+> Pages 只有 **Deploy Hook**（POST→触发一次*重新构建*），不是「定时打你的 URL」。所以**别去 Pages 面板找
+> 「Cron Triggers」（那里没有）**——下面三选一。
+>
+> 鉴权不变：端点 `lib/cronGuard.js` 同时认 header（`x-cron-secret` / `Authorization: Bearer`，外部 cron/cURL 用）
+> 与 query（`?token=` / `?x-cron-secret=`）。**CF 系/托管 cron 设不了自定义 header，只能走 `?token=`**——
+> 用 header 会每次 401、静默不推（这正是「CF 上 cron 永不触发」的根因，已由 `lib/cronGuard.js` 修好）。
 
-- **去哪**：Cloudflare 面板 → 你的 **Pages 项目** → **Settings → Cron Triggers**。
-  （Pages 的 cron trigger 仅在面板建/删；无 wrangler / API 写入通道，故不做自动化脚本。）
-- **做什么**：新增 **`GET https://<你的域名>/api/cron/alerts?token=<你的 ALERTS_CRON_SECRET>`**，周期自定（如 `*/5 * * * *`）。
-  - 例：`GET https://weacondwebsite.pages.dev/api/cron/alerts?token=a1b2c3d4e5...`
-  - `?token=` 与 `?x-cron-secret=` 等价（端点都认），任选其一。
-- **安全（先做这步）**：先把 `ALERTS_CRON_SECRET` 填进服务端 env（放 GitHub Secret，CI 会自动写入 CF 运行时）；
-  再把同一个值作为 `?token=` 填进上面的 Cron URL。二者必须一致。
-  留空 = 端点开放（仅本地/灰度，会打 warn 日志；**生产务必配**）。
-- **为什么不能用 header**：CF Cron 设不了 `x-cron-secret` header → 每次触发都 401 → **静默不推**（这正是「CF 上 cron 永不触发」的根因，已由 `lib/cronGuard.js` 修好，文档此处同步更正）。
-- **验证**：建好后 `GET https://<你的域名>/api/cron/alerts/health?token=<ALERTS_CRON_SECRET>` 应 `ok:true`（配齐 supabase + vapid + priceSource 后；端点带同款 cron 守卫，配了 secret 须带 `?token=`，即 CF Cron 通道）；
-  或等下次触发，看 `/api/cron/alerts` 的 `summary`：`fired>0` 且 `dispatched>0`、`preview:false`。
+### 选项 A（推荐，零新基建，复用已有 CI）：GitHub Actions `schedule`
+- 已随本仓提供 `.github/workflows/cron-alerts.yml`（**独立**轻量 workflow；默认休眠，仅 `workflow_dispatch` 手动触发）。
+- 启用：① 把该文件里 `schedule:` 那 2 行注释取消 → ② 改 `TARGET_URL` 为你的域名 → ③ 配 GitHub Secret `ALERTS_CRON_SECRET`（= 主站 `?token=` 的值）。
+- ⚠️ **不要把 `schedule` 加到 `deploy.yml`**——那会让**整站**每 5 分钟重建一次。
+
+### 选项 B（CF 原生、最省心）：QStash
+- https://dash.qstash.io → 新建 Subscription → URL 填 `https://<你的域名>/api/cron/alerts?token=<ALERTS_CRON_SECRET>`
+  → Trigger 选 **Schedule** `0 */5 * * * *` → Create。到点 QStash 替你 GET 端点，免费额度够用，无需维护 Worker。
+
+### 选项 C（完全自包含、无第三方）：独立 scheduled Cloudflare Worker
+- 已随本仓提供 `workers/cron-alerts/index.js` + `wrangler.toml`（`[triggers] crons = ["*/5 * * * *"]`）。
+- 部署：`cd workers/cron-alerts && npx wrangler deploy && npx wrangler secret put CRON_SECRET`（值 = 主站 `ALERTS_CRON_SECRET`）。
+- Worker 的 `scheduled()` 到点 `fetch` 主站 `?token=` 端点（query + header 双发）。
+
+### 安全（三个选项都要，先做这步）
+先把 `ALERTS_CRON_SECRET` 填进服务端 env（放 GitHub Secret；`deploy.yml` 的 `wrangler-action secrets:` 后**紧接一次 `pages deploy`**
+会自动写入并挂载到 CF 运行时——所以**改 secret 后你只需 push 到 main**，CI 会自动重部署挂载，无需手动进 CF Dashboard）；
+再把**同一个值**作为 `?token=` 用进所选触发器。二者必须一致。留空 = 端点开放（仅本地/灰度，会打 warn；**生产务必配**）。
+
+### 验证
+建好后 `GET https://<你的域名>/api/cron/alerts/health?token=<ALERTS_CRON_SECRET>` 应 `ok:true`（配齐 supabase + vapid + priceSource 后）；
+或等下次触发，看 `/api/cron/alerts` 的 `summary`：`fired>0` 且 `dispatched>0`、`preview:false`。
 
 ## 5. 端到端验证（放量前必做）
 

@@ -86,8 +86,11 @@
       `ALERTS_CRON_SECRET`（如 `openssl rand -hex 32`）。
 - [ ] **本地一致性预检**：`npm run preflight:alerts`（只读本地 `.env.local`，无网络、不泄密）——抓「看似配齐但功能实际不通」的静默失败，如 `NEXT_PUBLIC_USE_WEB_PUSH=true` 却缺 VAPID 私钥/公钥、`VAPID_SUBJECT` 非 `mailto:`、公私钥不成对。🔴 阻断项必补；⚠️ warn 项（cron 密钥 / Alpha Vantage / cooldown 未设）按需处理。
 - [ ] 跑 Supabase 迁移 `supabase/price_alerts.sql`（建 `push_subscriptions` + `price_alerts`）。
-- [ ] **Cloudflare 面板建 Cron Trigger**：`GET https://<域名>/api/cron/alerts?token=<ALERTS_CRON_SECRET>`，周期如 `*/5 * * * *`。
-  - ⚠️ **token 必须用 `?token=` query，不能用 header `x-cron-secret`**——CF Cron 设不了自定义 header，
+- [ ] **配 Cron 触发器（⚠️ CF Pages 没有「定时发外部 GET」，三选一，详见 `docs/price-alerts-deploy.md` §4）**：
+  - **选项 A（推荐，零新基建）**：启用已随仓提供的 `.github/workflows/cron-alerts.yml`（取消其中 `schedule:` 注释 + 改 `TARGET_URL` + 配 `ALERTS_CRON_SECRET`）；
+  - **选项 B（CF 原生）**：QStash（dash.qstash.io）订阅 URL `GET https://<域名>/api/cron/alerts?token=<ALERTS_CRON_SECRET>`，Schedule `0 */5 * * * *`；
+  - **选项 C（自包含）**：部署已随仓提供的 `workers/cron-alerts/`（`npx wrangler deploy` + `wrangler secret put CRON_SECRET`）。
+  - ⚠️ **token 必须用 `?token=` query，不能用 header `x-cron-secret`**——CF/托管 cron 设不了自定义 header，
     用 header 会每次 401、静默不推（这是「CF 上 cron 永不触发」的根因，已由 `lib/cronGuard.js` 修好、文档已同步）。
 - [ ] **设节流防轰炸**：`ALERTS_COOLDOWN_MS` 建议 `1800000`（30 分钟）——否则同一条仍触发的告警每个 cron 周期重复推送。缺省 `0`=不节流；`/health` 的 `checks.cooldown` 与 `verify:alerts` 探针会显示是否开启。
 - [ ] 验证：`npm run verify:alerts -- --url https://<域名> --token $ALERTS_CRON_SECRET`（线上探针；端点带同款 cron 守卫，配了 secret 须带 `--token`）应报 ✅/🟢；或 `GET https://<域名>/api/cron/alerts/health?token=<secret>` 应 `ok:true`；放量前用真实订阅验通通知到达。

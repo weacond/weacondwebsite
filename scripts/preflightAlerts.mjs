@@ -73,6 +73,10 @@ export function alertCoherenceIssues(env = {}) {
     if (!hasPub) issues.push(block("webpush_no_public_key", "NEXT_PUBLIC_USE_WEB_PUSH=true 但 NEXT_PUBLIC_VAPID_PUBLIC_KEY 缺失/占位：前端无法注册订阅，推送静默失效"));
   }
   // ② 以下为 warn（web push 关闭时属隐患，未启用不阻断；已启用则由 ① 覆盖）。
+  // 静默误配：USE_WEB_PUSH 被设成非 'true' 的非空值（如 "1"/"enabled"/大小写不符）→ 实为关闭，但易被误以为已开。
+  const webPushRaw = v("NEXT_PUBLIC_USE_WEB_PUSH").trim();
+  if (webPushRaw && webPushRaw.toLowerCase() !== "true") issues.push(warn("webpush_toggle_not_true", "NEXT_PUBLIC_USE_WEB_PUSH 被设成非 'true' 的值 → 视为 Web Push 关闭（仅字面量 true 才启用，大小写不敏感）；若本意是开启请改为 'true'"));
+
   if (subjUsable && !subjMailto && !webPushOn) issues.push(warn("vapid_subject_not_mailto", "VAPID_SUBJECT 非 mailto:（VAPID 规范要求），启用 Web Push 前须修正"));
   if (hasPub && !hasPriv && !webPushOn) issues.push(warn("public_without_private", "NEXT_PUBLIC_VAPID_PUBLIC_KEY 已配但 VAPID_PRIVATE_KEY 缺失：公私钥须成对（generate-vapid-keys.mjs 一次生成）"));
   if (!cronSecret) issues.push(warn("cron_secret_missing", "ALERTS_CRON_SECRET 未配：/api/cron/alerts 开放（仅 dev/灰度；生产配 openssl rand -hex 32 并走 ?token=）"));

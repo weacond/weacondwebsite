@@ -1,0 +1,22 @@
+# workers/cron-alerts/wrangler.toml
+# 独立 scheduled Worker：定时调主站 /api/cron/alerts（Cloudflare Pages 本身无「定时发外部 GET」能力）。
+#
+# 部署：
+#   cd workers/cron-alerts
+#   npx wrangler deploy
+#   npx wrangler secret put CRON_SECRET      # 值 = 主站 ALERTS_CRON_SECRET（端点 ?token= 认它）
+#   # 可选：npx wrangler secret put TARGET_URL  # 覆盖 index.js 里的默认主站 URL
+name = "cron-alerts"
+main = "index.js"
+# 与主站 wrangler.toml 对齐（nodejs_compat 系列兼容性；本 Worker 仅用 fetch，任意较新日期即可）。
+compatibility_date = "2025-01-01"
+
+[triggers]
+# 每 5 分钟触发一次 scheduled()。改频率：改这里后 `npx wrangler deploy`，或在面板 Workers → 该 Worker →
+# Settings → Triggers → Cron Triggers 修改。
+crons = ["*/5 * * * *"]
+
+# 密钥不写进本文件：用 `npx wrangler secret put CRON_SECRET`（值 = 主站 ALERTS_CRON_SECRET）注入 Worker 的 env。
+# 可选 `npx wrangler secret put TARGET_URL` 覆盖 index.js 中的默认主站 URL。
+[vars]
+# TARGET_URL = "https://<你的生产域名>/api/cron/alerts"  # 用 wrangler secret put 更稳；此处仅示意
