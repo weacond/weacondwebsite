@@ -125,6 +125,9 @@ jobs:
           NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
           NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
           NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: ${{ secrets.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY }}
+          # Web Push / 价格告警：构建期烘焙进客户端 bundle，须走构建 env（不能只靠 CF 运行时 secret）：
+          NEXT_PUBLIC_VAPID_PUBLIC_KEY: ${{ secrets.NEXT_PUBLIC_VAPID_PUBLIC_KEY }}
+          NEXT_PUBLIC_USE_WEB_PUSH: ${{ secrets.NEXT_PUBLIC_USE_WEB_PUSH }}
       # 第 0 步：确保 Pages 项目 weacond 存在（wrangler 偶发不自动创建，先手动 POST 建一次）
       - name: Ensure Pages project exists
         run: |
@@ -157,7 +160,9 @@ jobs:
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CF_ACCOUNT_ID }}
-          # wrangler-action@v3 的 secrets 输入是多行字符串（每行一个密钥名），值从下方 env 注入。
+          # wrangler-action@v3 的 secrets 输入是多行字符串（每行一个密钥名；# 注释在字面块内无效，会被当密钥名），值从下方 env 注入。
+          # 新增：VAPID_PRIVATE_KEY / VAPID_SUBJECT / ALPHA_VANTAGE_API_KEY / ALERTS_CRON_SECRET（Web Push + 价格告警；
+          # 此前不在白名单 → 告警静默不投递的根因之一，CI 已补齐自动写入 CF 运行时；缺则推送/告警失效）。
           secrets: |
             STRIPE_SECRET_KEY
             STRIPE_WEBHOOK_SECRET
@@ -165,6 +170,10 @@ jobs:
             R2_ACCOUNT_ID
             R2_API_TOKEN
             R2_PUBLIC_URL
+            VAPID_PRIVATE_KEY
+            VAPID_SUBJECT
+            ALPHA_VANTAGE_API_KEY
+            ALERTS_CRON_SECRET
           command: "pages deploy .vercel/output/static --project-name weacondwebsite --branch main"
         env:
           STRIPE_SECRET_KEY: ${{ secrets.STRIPE_SECRET_KEY }}
@@ -173,6 +182,10 @@ jobs:
           R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
           R2_API_TOKEN: ${{ secrets.R2_API_TOKEN }}
           R2_PUBLIC_URL: ${{ secrets.R2_PUBLIC_URL }}
+          VAPID_PRIVATE_KEY: ${{ secrets.VAPID_PRIVATE_KEY }}
+          VAPID_SUBJECT: ${{ secrets.VAPID_SUBJECT }}
+          ALPHA_VANTAGE_API_KEY: ${{ secrets.ALPHA_VANTAGE_API_KEY }}
+          ALERTS_CRON_SECRET: ${{ secrets.ALERTS_CRON_SECRET }}
 
 
   # Job 2: 只同步【预览 + 目录】到公开 R2 桶（绝不传全文）

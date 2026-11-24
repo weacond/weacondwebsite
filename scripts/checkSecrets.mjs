@@ -37,6 +37,17 @@ export const SECRET_GROUPS = [
       "R2_PUBLIC_URL",
     ],
   },
+  {
+    group: "Web Push / 价格告警（运行时密钥 + 构建期公钥；此前缺失是告警静默不投递的根因之一）",
+    names: [
+      "VAPID_PRIVATE_KEY",
+      "VAPID_SUBJECT",
+      "ALPHA_VANTAGE_API_KEY",
+      "ALERTS_CRON_SECRET",
+      "NEXT_PUBLIC_VAPID_PUBLIC_KEY",
+      "NEXT_PUBLIC_USE_WEB_PUSH",
+    ],
+  },
 ];
 // 校验全集 = 所有分组拍平。
 export const DEFAULT_LIST = SECRET_GROUPS.flatMap((g) => g.names);
