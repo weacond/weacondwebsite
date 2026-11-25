@@ -266,7 +266,7 @@ const en = {
     "Legend: ✓ = provides it; ~ = partial or depends; — = not typical for this category or not public. Competitor notes are Weacond's view, made to be objective but possibly incomplete or time-varying — verify with each product's official site. Not disparaging, not investment advice.",
   whenTitle: "When to use what",
   whenHint: "Pick the right tool per scenario — different tools solve different problems.",
-  pickLabel: "推荐",
+  pickLabel: "Best fit",
   pickLabelEn: "Best fit",
   whyTitle: "Why Weacond",
   whyHint: "All grounded in real, verifiable capabilities — no exaggeration.",

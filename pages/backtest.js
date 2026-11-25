@@ -1164,7 +1164,7 @@ const en = {
   downCapture: "Down Capture",
   trackingError: "Tracking Err.",
   riskProfileHint: "VaR/CVaR estimated from historical daily-return percentiles of the equity curve; CVaR is the average tail loss beyond VaR. Not live, not advice.",
-  kellyTitle: "Position Sizing (Kelly)", kellyFull: "Full Kelly", kellyHalf: "Half Kelly", winLossRatio: "Win/Loss", varBudget: "VaR Budget",
+  kellyTitle: "Position Sizing (Kelly)", kellyFull: "Full Kelly", kellyHalf: "Half Kelly", winLossRatio: "Win/Loss", varBudget: "VaR Budget", probRuin: "Prob. of Ruin (100 trades)",
   kellyHint: "From backtest win rate & payoff ratio: f* = p − (1−p)×(loss/win). Full Kelly is aggressive; half Kelly is safer. Ruin probability estimates the chance of ruin over 100 trades by per-trade edge: →0 means an edge, →1 means long-term loss. Not advice.",
   assumptions: "Assumptions", startDate: "Start", endDate: "End", candles: "Candles",
   deployToPaper: "Deploy to Paper", deployNote: "validate the strategy risk-free",
