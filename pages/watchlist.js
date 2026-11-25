@@ -9,6 +9,8 @@ import WatchlistButton from "../components/WatchlistButton";
 import { useWatchlist } from "../lib/watchlist";
 import { useAlerts } from "../lib/alerts";
 import { useNewsAlerts } from "../lib/useNewsAlerts";
+import { fetchNewsHeadlines } from "../lib/newsFeedClient";
+import { selectFiredNewsAlerts } from "../lib/newsAlerts";
 import {
   isPushSupported,
   subscribeToPush,
@@ -105,6 +107,26 @@ export default function WatchlistPage() {
     setNewsMsg("");
     setNewsKeywords("");
   };
+
+  // 突发新闻流：拉近期标题（GET /api/news-headlines）；命中本用户新闻告警的高亮；best-effort（失败回退缓存/空）
+  const [newsFeed, setNewsFeed] = useState({ headlines: [], live: false, errors: 0, timespan: "1h" });
+  const [newsFeedLoading, setNewsFeedLoading] = useState(false);
+  const loadNewsFeed = async () => {
+    setNewsFeedLoading(true);
+    const out = await fetchNewsHeadlines({ timespan: "1h", limit: 15 });
+    setNewsFeed(out);
+    setNewsFeedLoading(false);
+  };
+  useEffect(() => {
+    loadNewsFeed();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  // 命中本用户新闻告警的标题 id 集合（纯函数；空 = 无命中）。headline id 取 id/url/title 兜底。
+  const firedHeadlineIds = new Set(
+    selectFiredNewsAlerts(newsAlertList, newsFeed.headlines).map(
+      (f) => f.headline && (f.headline.id || f.headline.url || f.headline.title),
+    ),
+  );
 
   // 为每个收藏标的拉最新行情（/api/marketdata）；无 key 时接口返回演示数据并标 live:false
   const loadPrices = async () => {
@@ -465,6 +487,67 @@ export default function WatchlistPage() {
               )}
             </div>
           )}
+
+          {/* 突发新闻流：拉近期标题，命中本用户新闻告警的高亮；独立于收藏（无收藏也可见）；best-effort */}
+          <div className="mt-8 border-t border-slate-100 pt-6">
+            <div className="flex items-center justify-between gap-4 mb-3">
+              <div>
+                <h2 className="text-lg font-semibold">{L.newsFeedTitle}</h2>
+                <p className="text-xs text-slate-500 mt-1">{L.newsFeedDesc}</p>
+              </div>
+              <button
+                type="button"
+                onClick={loadNewsFeed}
+                disabled={newsFeedLoading}
+                className="text-xs px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200 disabled:opacity-50 transition-colors whitespace-nowrap"
+              >
+                {newsFeedLoading ? "…" : L.newsFeedRefresh}
+              </button>
+            </div>
+            <p className={`text-xs mb-2 ${newsFeed.live ? "text-green-600" : "text-amber-600"}`}>
+              {newsFeed.live ? L.newsFeedLive : L.newsFeedOffline}
+            </p>
+            {newsFeed.headlines.length > 0 ? (
+              <ul className="space-y-2">
+                {newsFeed.headlines.map((h) => {
+                  const id = h.id || h.url || h.title;
+                  const matched = firedHeadlineIds.has(id);
+                  return (
+                    <li
+                      key={id}
+                      className={`flex items-start justify-between gap-3 rounded-lg px-3 py-2 ${matched ? "bg-rose-50 ring-1 ring-rose-200" : "bg-slate-50"}`}
+                    >
+                      <div className="min-w-0">
+                        {h.url ? (
+                          <a
+                            href={h.url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-sm text-slate-800 hover:text-rose-600 block truncate"
+                          >
+                            {h.title}
+                          </a>
+                        ) : (
+                          <span className="text-sm text-slate-800 block">{h.title}</span>
+                        )}
+                        <p className="text-xs text-slate-400 mt-0.5">
+                          {h.source || ""}
+                          {h.ts ? ` · ${new Date(h.ts).toLocaleString()}` : ""}
+                        </p>
+                      </div>
+                      {matched ? (
+                        <span className="shrink-0 text-xs font-semibold text-rose-600 bg-rose-100 rounded px-1.5 py-0.5">
+                          {L.newsFeedHit}
+                        </span>
+                      ) : null}
+                    </li>
+                  );
+                })}
+              </ul>
+            ) : (
+              <p className="text-xs text-slate-400">{L.newsFeedNone}</p>
+            )}
+          </div>
         </div>
       </section>
       <Footer />
@@ -512,6 +595,13 @@ const zh = {
   newsLive: "已开启推送，命中标题时会提醒你",
   newsOffline: "开启推送后，命中标题时才能收到提醒",
   newsNone: "暂无新闻告警，设一个关键词或标的吧",
+  newsFeedTitle: "突发新闻流",
+  newsFeedDesc: "近期标题；命中你设的新闻告警时会高亮，并推送提醒你。",
+  newsFeedRefresh: "刷新",
+  newsFeedLive: "实时",
+  newsFeedOffline: "暂不可用（演示 / 离线）",
+  newsFeedNone: "暂无新闻",
+  newsFeedHit: "命中",
 };
 const en = {
   title: "My Watchlist",
@@ -553,4 +643,11 @@ const en = {
   newsLive: "Push is on — you'll be notified when matching headlines appear",
   newsOffline: "Enable push to be notified when matching headlines appear",
   newsNone: "No news alerts yet — add a keyword or symbol",
+  newsFeedTitle: "Breaking-news feed",
+  newsFeedDesc: "Recent headlines; those matching your news alerts are highlighted and pushed to you.",
+  newsFeedRefresh: "Refresh",
+  newsFeedLive: "Live",
+  newsFeedOffline: "Unavailable (demo / offline)",
+  newsFeedNone: "No news",
+  newsFeedHit: "Match",
 };
