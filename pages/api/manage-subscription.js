@@ -17,6 +17,15 @@ export default toEdge(handler);
 import { resolveEmail } from "../../lib/resolveEmail.js";
 import { getUserSubscriptions } from "../../lib/ebookStore.js";
 import { createBillingPortalSession } from "../../lib/stripe.js";
+import { makeLimiter, getClientIp, rateLimitResponse } from "../../lib/rateLimit.js";
+
+// 限流：Billing Portal 会话创建为高成本/罕见操作，单 IP 突发即滥用。
+// 限额可经 MANAGE_SUBSCRIPTION_RATE_LIMIT_PER_MIN 覆写，默认 10/min。惰性初始化（沿用 /api/auth 约定）。
+let _manageSubLimiter;
+function getManageSubLimiter() {
+  if (!_manageSubLimiter) _manageSubLimiter = makeLimiter(Number(process.env.MANAGE_SUBSCRIPTION_RATE_LIMIT_PER_MIN) || 10);
+  return _manageSubLimiter;
+}
 
 // 安全设计集中在 lib/resolveEmail.js：生产用 cookie token 验真实 email，绝不信任 query.email。
 
@@ -24,6 +33,10 @@ async function handler(req, res) {
   if (req.method !== "POST") {
     return res.status(405).json({ error: "Method not allowed", url: null });
   }
+
+  // 限流：拦截单 IP 突发，置于昂贵的 Supabase/Stripe 调用之前。
+  const rl = getManageSubLimiter()(getClientIp(req));
+  if (!rl.ok) return rateLimitResponse(res, rl);
 
   if (!process.env.STRIPE_SECRET_KEY) {
     return res.status(503).json({ error: "Stripe not configured", url: null });

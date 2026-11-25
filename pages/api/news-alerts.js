@@ -10,6 +10,15 @@
 //   - 用户身份：body.email / body.userId 或 x-user-email / x-user-id header（前端按 session 解析后传入）。
 import { getSupabaseServiceClient } from "../../lib/supabase.js";
 import { createNewsAlert, newsSignature } from "../../lib/newsAlerts.js";
+import { makeLimiter, getClientIp, rateLimitResponse } from "../../lib/rateLimit.js";
+
+// 限流：镜像 /api/alerts.js 范式，写路由（POST 落库 news_alerts）与读共用单桶。
+// 限额可经 NEWS_ALERTS_RATE_LIMIT_PER_MIN 覆写，默认 30/min。惰性初始化（沿用 /api/auth 约定）。
+let _newsAlertsLimiter;
+function getNewsAlertsLimiter() {
+  if (!_newsAlertsLimiter) _newsAlertsLimiter = makeLimiter(Number(process.env.NEWS_ALERTS_RATE_LIMIT_PER_MIN) || 30);
+  return _newsAlertsLimiter;
+}
 
 // 轻量服务端用户解析（镜像 /api/alerts.js resolveUser）。
 function resolveUser(body, req) {
@@ -26,6 +35,10 @@ export default async function handler(req, res) {
     res.setHeader("Allow", "GET, POST");
     return res.status(405).json({ ok: false, error: "method_not_allowed" });
   }
+
+  // 限流：写路由优先拦截突发滥用，置于落库/查询之前。
+  const rl = getNewsAlertsLimiter()(getClientIp(req));
+  if (!rl.ok) return rateLimitResponse(res, rl);
 
   // GET：列本用户告警（无身份 → 空，绝不泄露他人）。
   if (method === "GET") {

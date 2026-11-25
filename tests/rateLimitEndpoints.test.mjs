@@ -7,6 +7,9 @@ import backtestHandler from "../pages/api/backtest.js";
 import marketdataHandler from "../pages/api/marketdata.js";
 import authHandler from "../pages/api/auth.js";
 import digestHandler from "../pages/api/send-digest.js";
+import alertsHandler from "../pages/api/alerts.js";
+import newsAlertsHandler from "../pages/api/news-alerts.js";
+import manageSubHandler from "../pages/api/manage-subscription.js";
 
 // 轻量 mock res（status/json/setHeader 链式；setHeader 供限流 429 的 Retry-After）
 function makeRes() {
@@ -112,5 +115,62 @@ test("send-digest: 超 IP 限流 → 429（防中继滥用）", async () => {
   } finally {
     if (prev === undefined) delete process.env.DIGEST_RATE_LIMIT_PER_MIN;
     else process.env.DIGEST_RATE_LIMIT_PER_MIN = prev;
+  }
+});
+
+// alerts: 价格告警写路由（POST 落库 Supabase，且 resolveUser 信任 body.email——弱鉴权），
+// 默认 30/min。POST {} → 422（action 非法，network-free），耗尽后 429。
+test("alerts: 超 IP 限流 → 429（防弱鉴权写滥用）", async () => {
+  const prev = process.env.ALERTS_RATE_LIMIT_PER_MIN;
+  process.env.ALERTS_RATE_LIMIT_PER_MIN = "3";
+  try {
+    const req = {
+      method: "POST",
+      body: "{}",
+      headers: { "cf-connecting-ip": "rl-al-001" },
+    };
+    await exhaust(alertsHandler, req, 3);
+  } finally {
+    if (prev === undefined) delete process.env.ALERTS_RATE_LIMIT_PER_MIN;
+    else process.env.ALERTS_RATE_LIMIT_PER_MIN = prev;
+  }
+});
+
+// news-alerts: 突发新闻告警写路由（镜像 alerts.js），默认 30/min。
+test("news-alerts: 超 IP 限流 → 429（防弱鉴权写滥用）", async () => {
+  const prev = process.env.NEWS_ALERTS_RATE_LIMIT_PER_MIN;
+  process.env.NEWS_ALERTS_RATE_LIMIT_PER_MIN = "3";
+  try {
+    const req = {
+      method: "POST",
+      body: "{}",
+      headers: { "cf-connecting-ip": "rl-nal-001" },
+    };
+    await exhaust(newsAlertsHandler, req, 3);
+  } finally {
+    if (prev === undefined) delete process.env.NEWS_ALERTS_RATE_LIMIT_PER_MIN;
+    else process.env.NEWS_ALERTS_RATE_LIMIT_PER_MIN = prev;
+  }
+});
+
+// manage-subscription: Billing Portal 会话创建（高成本/罕见），默认 10/min。
+// 限流置于 STRIPE 检查前，故无密钥时 1-3 次 503（network-free），耗尽后 429。
+test("manage-subscription: 超 IP 限流 → 429（防 Portal 会话滥用）", async () => {
+  const prevLimit = process.env.MANAGE_SUBSCRIPTION_RATE_LIMIT_PER_MIN;
+  const prevKey = process.env.STRIPE_SECRET_KEY;
+  process.env.MANAGE_SUBSCRIPTION_RATE_LIMIT_PER_MIN = "3";
+  delete process.env.STRIPE_SECRET_KEY; // 无密钥 → 1-3 次 503，不触网
+  try {
+    const req = {
+      method: "POST",
+      body: "{}",
+      headers: { "cf-connecting-ip": "rl-ms-001" },
+    };
+    await exhaust(manageSubHandler, req, 3);
+  } finally {
+    if (prevLimit === undefined) delete process.env.MANAGE_SUBSCRIPTION_RATE_LIMIT_PER_MIN;
+    else process.env.MANAGE_SUBSCRIPTION_RATE_LIMIT_PER_MIN = prevLimit;
+    if (prevKey === undefined) delete process.env.STRIPE_SECRET_KEY;
+    else process.env.STRIPE_SECRET_KEY = prevKey;
   }
 });

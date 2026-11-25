@@ -6,8 +6,18 @@
 //   - 隐私：GET 只列「本用户」（按 email/user）的告警；无身份 → 空列表（绝不向匿名泄露他人告警）。
 //   - 用户身份：body.email 或 x-user-email / x-user-id header（由前端按 session→localStorage→prompt 解析后传入）。
 import { getSupabaseServiceClient } from "../../lib/supabase.js";
+import { makeLimiter, getClientIp, rateLimitResponse } from "../../lib/rateLimit.js";
 
 const DIRECTIONS = ["above", "below"];
+
+// 限流：写路由（POST 落库 Supabase）与读共用单桶，防单 IP / 匿名突发滥用。
+// 限额可经 ALERTS_RATE_LIMIT_PER_MIN 覆写，默认 30/min（用户建/删告警的频率远低于此，不影响正常使用）。
+// 惰性初始化：首次调用时读 env，故测试可在调用前注入限额（沿用 /api/auth、/api/subscribe 约定）。
+let _alertsLimiter;
+function getAlertsLimiter() {
+  if (!_alertsLimiter) _alertsLimiter = makeLimiter(Number(process.env.ALERTS_RATE_LIMIT_PER_MIN) || 30);
+  return _alertsLimiter;
+}
 
 // 轻量服务端校验（镜像 lib/alerts.js normalizeAlert，但不引入 React）：合法告警返回规范化对象，否则 null。
 function normalizeAlertInput(a) {
@@ -35,6 +45,10 @@ export default async function handler(req, res) {
     res.setHeader("Allow", "GET, POST");
     return res.status(405).json({ ok: false, error: "method_not_allowed" });
   }
+
+  // 限流：写路由优先拦截突发滥用，置于落库/查询之前。
+  const rl = getAlertsLimiter()(getClientIp(req));
+  if (!rl.ok) return rateLimitResponse(res, rl);
 
   // GET：列本用户告警（无身份 → 空，绝不泄露他人）。
   if (method === "GET") {
