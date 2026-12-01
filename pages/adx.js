@@ -285,9 +285,9 @@ const zh = {
   intro:
     "ADX（Average Directional Index）衡量趋势强度（与方向无关，值越高越强）；配合 +DI/−DI 判断方向。每行输入一根 K 线（high,low,close），即时计算。",
   inputs: "输入 OHLC 序列",
-  series: "K 线序列（每行 high,low,close）",
+  series: "K 线序列（每行 high,low,close[,volume]）",
   seriesPh: "101,98,99\n102,99,101\n…（每行一根 K 线）",
-  seriesHint: "每行 3 个数字：最高、最低、收盘；行间用换行或分号分隔。",
+  seriesHint: "每行 3 个数字：最高、最低、收盘（可选第 4 列成交量 volume）；行间用换行或分号分隔。",
   period: "ADX 周期",
   preset: "示例",
   uptrend: "强上升趋势",
@@ -325,10 +325,10 @@ const en = {
   intro:
     "ADX measures trend strength (direction-agnostic — the higher the stronger); with +DI/−DI it shows direction. Enter one candle per line (high,low,close) for instant results.",
   inputs: "Enter OHLC series",
-  series: "Candle series (high,low,close per line)",
+  series: "Candle series (high,low,close[,volume] per line)",
   seriesPh: "101,98,99\n102,99,101\n…(one candle per line)",
   seriesHint:
-    "3 numbers per line: high, low, close. Lines separated by newline or semicolon.",
+    "3 numbers per line: high, low, close, plus an optional 4th volume column. Lines separated by newline or semicolon.",
   period: "ADX period",
   preset: "Presets",
   uptrend: "Strong uptrend",

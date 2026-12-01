@@ -277,9 +277,9 @@ const zh = {
   intro:
     "Aroon（T. Bulkowski）量化趋势的领先指标：Aroon Up 看 period 周期内最高价距今多久，Aroon Down 看最低价距今多久，Oscillator = Up − Down。Up>Down 偏多。每行输入一根 K 线（high,low,close），即时计算。",
   inputs: "输入 OHLC 序列",
-  series: "K 线序列（每行 high,low,close）",
+  series: "K 线序列（每行 high,low,close[,volume]）",
   seriesPh: "101,99,100\n102,100,101\n…（每行一根 K 线）",
-  seriesHint: "每行 3 个数字：最高、最低、收盘；行间用换行或分号分隔。",
+  seriesHint: "每行 3 个数字：最高、最低、收盘（可选第 4 列成交量 volume）；行间用换行或分号分隔。",
   period: "Aroon 周期",
   preset: "示例",
   uptrend: "强上升趋势",
@@ -317,10 +317,10 @@ const en = {
   intro:
     "Aroon (T. Bulkowski) is a leading trend measure: Aroon Up tracks how far the highest high in `period` sits from the latest bar; Aroon Down tracks the lowest low; Oscillator = Up − Down. Up > Down biases long. Enter one candle per line (high,low,close) for instant results.",
   inputs: "Enter OHLC series",
-  series: "Candle series (high,low,close per line)",
+  series: "Candle series (high,low,close[,volume] per line)",
   seriesPh: "101,99,100\n102,100,101\n…(one candle per line)",
   seriesHint:
-    "3 numbers per line: high, low, close. Lines separated by newline or semicolon.",
+    "3 numbers per line: high, low, close, plus an optional 4th volume column. Lines separated by newline or semicolon.",
   period: "Aroon period",
   preset: "Presets",
   uptrend: "Strong uptrend",

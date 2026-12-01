@@ -307,9 +307,9 @@ const zh = {
   intro:
     "随机指标（Stochastic %K / %D）衡量收盘价在近期最高/最低价区间中的位置，常用于识别超买、超卖与趋势拐点。每行输入一根 K 线（high,low,close），即时计算。",
   inputs: "输入 OHLC 序列",
-  series: "K 线序列（每行 high,low,close）",
+  series: "K 线序列（每行 high,low,close[,volume]）",
   seriesPh: "101,98,99\n102,99,101\n…（每行一根 K 线）",
-  seriesHint: "每行 3 个数字：最高、最低、收盘；行间用换行或分号分隔。",
+  seriesHint: "每行 3 个数字：最高、最低、收盘（可选第 4 列成交量 volume）；行间用换行或分号分隔。",
   kPeriod: "%K 周期",
   dPeriod: "%D 周期",
   preset: "示例",
@@ -350,10 +350,10 @@ const en = {
   intro:
     "The Stochastic Oscillator (%K / %D) measures where the close sits within the recent high-low range, used to spot overbought/oversold conditions and potential turning points. Enter one candle per line (high,low,close) for instant results.",
   inputs: "Enter OHLC series",
-  series: "Candle series (high,low,close per line)",
+  series: "Candle series (high,low,close[,volume] per line)",
   seriesPh: "101,98,99\n102,99,101\n…(one candle per line)",
   seriesHint:
-    "3 numbers per line: high, low, close. Lines separated by newline or semicolon.",
+    "3 numbers per line: high, low, close, plus an optional 4th volume column. Lines separated by newline or semicolon.",
   kPeriod: "%K period",
   dPeriod: "%D period",
   preset: "Presets",

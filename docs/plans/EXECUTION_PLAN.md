@@ -1004,6 +1004,18 @@ public/ebooks/index.json       重写为新 25 本目录（清下划线、字段
 - **设计取舍 / 风险**：纯函数化 + 默认全量窗口 = 零回归；交互逻辑全部 gate 在 `interactive`（默认开），任何页面若要静态图可传 `interactive={false}` 退回旧行为。控件文案沿用组件既有「硬编码中文」风格（与现有「悬停查看 K 线 OHLC」一致，未 i18n，列为后续）。
 - **后续**：成交量直方图（volume 数据需补）、双指标对比、真 OHLC 高低价输入；以及 169 个未提交 backlog（rsi/max-pain/sha256/strategyAuditor/modelRecommend 等新单元，已可用未入库）的整理提交。
 
+## 0ab. 2026-12-01 续（已落地：成交量直方图接入，§0aa 后续首项；一处解析+一处开关惠及 6 个 OHLC 指标页）
+
+**承接 §0aa**：§0aa 把「成交量直方图（volume 数据需补）」列为后续。本轮打通量能：在 OHLC 解析器加「可选第 4 列成交量」，并在 `CandleChart` 加「显示成交量」开关。因全部 6 个 OHLC 指标 lib 都走 `parseCandles(series)→arr→chart.candles` 同一 choke point，**改一处解析器即自动贯通 6 个 lib，无需逐个改 lib**。
+
+- **`lib/candleInput.js` `parseCandles`**：第 4 列起为**可选成交量**——`>0` 才记为 `volume`，`0/负/非数`不带 `volume` 键且不丢弃蜡烛；**3 列输入输出逐字不变（不带 volume 键，与旧版完全一致）**。分号/多空格分隔照常。
+- **`components/CandleChart.js` 显示开关**：新增内部 `showVol` 状态（`useState(!!volume)`，初始取 `volume` prop、缺省关），量能渲染改由 `showVol` 驱动（`layoutCandles`/`renderCandleChart` 的 `volume` 形参、两 useMemo 依赖均换 `showVol`）；`hasVol = clean.some(c=>c.volume!=null)`，**仅当数据含量时**才在图上方渲染「显示成交量」勾选（默认关→零回归；关时不占量能区，K 线全高）。
+- **`pages/{supertrend,adx,cci,stochastic,williams,aroon}.js`**：6 个 OHLC 页输入提示补「可选第 4 列成交量 volume」（zh `series`/`seriesHint` + en `series`/`seriesHint`，统一文案批量替换 6×4=24 处），让用户可发现量能输入。`bollinger`/`macd`（仅 close）不含量、无开关、无提示改动。
+- **测试**：新增 `tests/candleInput.test.mjs`（+8：3 列不带 volume 键、第 4 列 `>0` 才记、`0/负/非数`不记不丢弃、分号空格、第 5 列忽略、非正高低价剔除、空/null 输入、`lastValid`）。`renderCandleChart` 的 `volume=true` 渲染此前已有守护。
+- **验证**：`node --test tests/*.test.mjs` 全量 **2419/2419 通过、0 fail**（+8）；`npx next build` **EXIT 0**、Compiled successfully、无 ESLint 报错。
+- **设计取舍 / 风险**：纯增量、零回归——3 列输入解析输出逐字不变，开关默认关时量能区不占位；`showVol` 为组件内部状态、不新增对外 prop 契约。量能区高度沿用既有 `layoutCandles` 的 18% 约定。
+- **后续**：双指标对比图、真 OHLC 高低价输入字段（Bollinger/MACD 目前 close-based，high=low=close）；控件/开关文案 i18n（现硬编码中文）。
+
 
 
 

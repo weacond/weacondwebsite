@@ -57,13 +57,17 @@ export default function CandleChart(props) {
   const [start, end] = useMemo(() => clampViewport(vpStart, vpEnd, n, MIN_SPAN), [vpStart, vpEnd, n]);
   const isZoomed = start > 0 || end < n - 1;
 
+  // 成交量直方图开关：数据含 volume 时出现「显示成交量」勾选；初始取 volume prop（缺省关，零回归）
+  const hasVol = clean.some((c) => c && c.volume != null);
+  const [showVol, setShowVol] = useState(!!volume);
+
   // 仅对窗口做布局/渲染；全量窗口时 winCandles === clean，默认渲染与旧版一致
   const winCandles = useMemo(() => clean.slice(start, end + 1), [clean, start, end]);
   const winLabels = useMemo(() => (labels && labels.length ? labels.slice(start, end + 1) : []), [labels, start, end]);
 
   const G = useMemo(
-    () => layoutCandles({ candles: winCandles, overlay: ov, volume, width, height }),
-    [winCandles, ov, volume, width, height]
+    () => layoutCandles({ candles: winCandles, overlay: ov, volume: showVol, width, height }),
+    [winCandles, ov, showVol, width, height]
   );
 
   const [hover, setHover] = useState(null); // { index, y } —— index 指向窗口内下标
@@ -75,14 +79,14 @@ export default function CandleChart(props) {
       renderCandleChart({
         candles: winCandles,
         overlays: ov,
-        volume,
+        volume: showVol,
         crosshair: hover,
         labels: winLabels,
         width,
         height,
         title,
       }),
-    [winCandles, ov, volume, hover, winLabels, width, height, title]
+    [winCandles, ov, showVol, hover, winLabels, width, height, title]
   );
 
   // 把图区水平像素映射到窗口内下标
@@ -210,6 +214,21 @@ export default function CandleChart(props) {
             {start + 1}–{end + 1} / {n}
           </span>
         </div>
+      )}
+
+      {/* 成交量直方图开关：数据含成交量时出现，默认关（不影响旧行为） */}
+      {hasVol && (
+        <label
+          className="flex items-center gap-1.5 text-xs text-slate-500 mb-2 px-1 cursor-pointer select-none"
+        >
+          <input
+            type="checkbox"
+            checked={showVol}
+            onChange={(e) => setShowVol(e.target.checked)}
+            aria-label="显示成交量"
+          />
+          显示成交量
+        </label>
       )}
 
       <div

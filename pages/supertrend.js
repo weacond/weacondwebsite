@@ -273,9 +273,9 @@ const zh = {
   intro:
     "Supertrend（Wilder）是基于 ATR 的趋势跟踪系统：趋势线 = 中价 ± mult×ATR 经「只向有利方向移动」过滤；收盘站上趋势线为多头，跌破为空头。每行输入一根 K 线（high,low,close），即时计算。",
   inputs: "输入 OHLC 序列",
-  series: "K 线序列（每行 high,low,close）",
+  series: "K 线序列（每行 high,low,close[,volume]）",
   seriesPh: "101,99,100\n102,100,101\n…（每行一根 K 线）",
-  seriesHint: "每行 3 个数字：最高、最低、收盘；行间用换行或分号分隔。",
+  seriesHint: "每行 3 个数字：最高、最低、收盘（可选第 4 列成交量 volume）；行间用换行或分号分隔。",
   period: "ATR/趋势周期",
   mult: "ATR 倍数",
   preset: "示例",
@@ -311,10 +311,10 @@ const en = {
   intro:
     "Supertrend (Wilder) is an ATR-based trend-following system: the trend line = mid ± mult×ATR, filtered to move only in the favorable direction; a close above it is long, below is short. Enter one candle per line (high,low,close) for instant results.",
   inputs: "Enter OHLC series",
-  series: "Candle series (high,low,close per line)",
+  series: "Candle series (high,low,close[,volume] per line)",
   seriesPh: "101,99,100\n102,100,101\n…(one candle per line)",
   seriesHint:
-    "3 numbers per line: high, low, close. Lines separated by newline or semicolon.",
+    "3 numbers per line: high, low, close, plus an optional 4th volume column. Lines separated by newline or semicolon.",
   period: "ATR / trend period",
   mult: "ATR multiplier",
   preset: "Presets",
