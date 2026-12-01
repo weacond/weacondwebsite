@@ -1026,6 +1026,16 @@ public/ebooks/index.json       重写为新 25 本目录（清下划线、字段
 - **设计取舍 / 风险**：组件耦合 `LanguageContext`（全站在 Provider 内，安全）；`C` 每渲染派生、成本可忽略；箭头 `←/→` 跨语言通用，仅 aria-label 译，视觉不变。组件无直接单测（测试覆盖 `lib/candleChart.js`），改动由构建 + Linting 守护。
 - **后续**：双指标对比图、真 OHLC 高低价输入字段（Bollinger/MACD close-based）。
 
+## 0ad. 2026-12-01 续（已落地：图表空态 i18n 一致性，§0ac 收尾）
+
+**承接 §0ac**：§0ac 把 CandleChart 控件 i18n 化后，本轮收图表空态文案的尾：`IndicatorChart`（线图组件）仍留一处硬编码默认，且 `macd`/`bollinger` 两页用内联三元而非 i18n key。
+
+- **`components/IndicatorChart.js`**：引入 `useLanguage`（与 CandleChart 同模式，无 Provider 回退 zh），把硬编码默认 `{empty || "数据不足，无法绘图"}` 改为语言感知 `{empty || emptyDefault}`（en「Not enough data」/ zh「数据不足，无法绘图」）。该默认实为**防御性**——全部 8 个调用方均已传 `empty`，默认不实际展示，此为纵深防御。
+- **`pages/macd.js` / `pages/bollinger.js`**：两页原用内联三元 `empty={lang === "en" ? "Not enough data" : "数据不足，无法绘图"}`（功能正确但未用共享 key，与其他 6 页不一致）；新增 `needMore` key（zh「数据不足，无法绘图」/ en「Not enough data」，与现展示逐字一致），改为 `empty={L.needMore}`，与 stochastic/cci/adx/aroon/supertrend/williams 一致。
+- **验证**：`node --test tests/*.test.mjs` 全量 **2419/2419 通过、0 fail**；`npx next build` **EXIT 0**、Compiled successfully。
+- **设计取舍 / 风险**：零展示变化（文案逐字保留、仅换来源）；`IndicatorChart` 现为「use client」且读语言上下文，与全站 Provider 一致。
+- **后续**：双指标对比图、真 OHLC 高低价输入字段（Bollinger/MACD close-based）。
+
 
 
 

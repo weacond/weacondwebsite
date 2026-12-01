@@ -53,6 +53,7 @@ const zh = {
   learn:
     "MACD(快慢均线的收敛/发散)衡量两条价格 EMA 的差距:MACD = 快 EMA − 慢 EMA,信号线是 MACD 的 EMA,柱状图 = MACD − 信号线。MACD 在信号线之上(柱状图为正)是多头动能,之下是空头动能。金叉(MACD 上穿信号线)是动能转多,死叉是反向。顶/底背离——价格创新高/低而 MACD 未同步——常预示反转。MACD 衡量动能与趋势,不衡量价值;在强趋势中可长时间保持同号,故应与价格背景结合,不要仅凭交叉交易。本工具 EMA 与站内回测引擎的 MACD 完全一致。",
   chartTitle: "MACD 图",
+  needMore: "数据不足，无法绘图",
   candleTitle: "K 线图",
   candleLegend: "收盘价 K 线(绿涨红跌,悬停看 OHLC),作为价格背景;MACD 衡量动能与趋势,需结合价格背景解读。",
   chartLegend: "实线 MACD，橙色虚线为信号线；柱状图(正绿/负红)为 MACD − 信号线，0 轴为基准。",
@@ -97,6 +98,7 @@ const en = {
   learn:
     "MACD measures the gap between two price EMAs: MACD = fast EMA − slow EMA, the signal line is the EMA of MACD, and the histogram is MACD − signal. MACD above the signal (positive histogram) is bullish momentum; below is bearish. A golden cross (MACD crosses above the signal) is a momentum turn up; a death cross is the reverse. Bullish / bearish divergence — price makes a new high / low while MACD does not — often precedes a reversal. MACD measures momentum and trend, not value; in a strong trend it can stay on one side for a long time, so read it with price context — never trade the crossover alone. The EMA here matches the backtest engine's MACD exactly.",
   chartTitle: "MACD chart",
+  needMore: "Not enough data",
   candleTitle: "Candlestick chart",
   candleLegend: "Close-based candlesticks (green up / red down), hover for OHLC — price context; MACD gauges momentum and trend, read it with price context.",
   chartLegend: "Solid = MACD line, orange dashed = signal line; bars (green positive / red negative) are MACD − signal, with the 0 axis as baseline.",
@@ -263,7 +265,7 @@ export default function MacdPage() {
               <CandleChart
                 candles={chart ? chart.candles : []}
                 title={L.candleTitle}
-                empty={lang === "en" ? "Not enough data" : "数据不足，无法绘图"}
+                empty={L.needMore}
               />
               <p className="text-xs text-slate-400 mt-2">{L.candleLegend}</p>
             </div>

@@ -5,6 +5,7 @@
 // 数据太少 / 全 null → 渲染占位（不抛、不崩）。
 import { useMemo } from "react";
 import { renderIndicatorChart } from "../lib/indicatorChart.js";
+import { useLanguage } from "../contexts/LanguageContext";
 
 export default function IndicatorChart(props) {
   const {
@@ -20,6 +21,10 @@ export default function IndicatorChart(props) {
     empty,
   } = props;
 
+  // 空态文案随 UI 语言（无 Provider 回退 zh）；调用方通常传 empty，此为防御性默认
+  const { lang = "zh" } = useLanguage() || {};
+  const emptyDefault = lang === "en" ? "Not enough data" : "数据不足，无法绘图";
+
   const hasData =
     (Array.isArray(indicator) && indicator.filter((v) => typeof v === "number").length >= 2) ||
     (Array.isArray(bars) && bars.filter((v) => typeof v === "number").length >= 1);
@@ -34,7 +39,7 @@ export default function IndicatorChart(props) {
         className="flex items-center justify-center rounded-lg border border-dashed border-stone-300 text-xs text-stone-400"
         style={{ height }}
       >
-        {empty || "数据不足，无法绘图"}
+        {empty || emptyDefault}
       </div>
     );
   }

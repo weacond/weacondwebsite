@@ -47,6 +47,7 @@ const zh = {
   learn:
     "布林带用两条随波动张合的轨道包住价格:中轨是简单移动均线,上下轨距中轨 k 个标准差。价格上穿上轨(或 %B > 1)统计上超买(可能见顶);跌破下轨(%B < 0)超卖(可能见底),但单凭此不构成买卖信号。带宽(上下轨间距占中轨的百分比)收窄即'挤压',波动压缩,常预示变盘。布林带衡量波动与相对位置,不衡量趋势或价值;在强趋势中价格可长时间沿上轨运行,故应与趋势/动能指标(如 MACD、RSI)配合使用。本工具标准差与站内回测引擎一致(总体 σ)。",
   chartTitle: "布林带图",
+  needMore: "数据不足，无法绘图",
   chartLegend: "实线为收盘价;红/绿虚线为上下轨、橙虚线为中轨(SMA)。价格触及上轨偏超买、跌破下轨偏超卖。",
   candleTitle: "K 线图",
   candleLegend: "收盘价 K 线(绿涨红跌,悬停看 OHLC);红/橙/绿虚线为上/中/下轨,价格触及上轨偏超买、跌破下轨偏超卖。",
@@ -86,6 +87,7 @@ const en = {
   learn:
     "Bollinger Bands wrap a price in two volatility-flexible tracks: the middle is a simple moving average and the outer bands sit k standard deviations out. A price above the upper band (or %B > 1) is statistically overbought (possible top); below the lower band (%B < 0) is oversold (possible bottom) — neither a buy/sell by itself. A shrinking bandwidth (the range as a % of the middle band) is a 'squeeze': volatility compression that often precedes a move. Bands measure volatility and relative position, not trend or value; in a strong trend price can ride the upper band for a long time, so read them with a trend/momentum filter (e.g. MACD, RSI). The standard deviation here matches the backtest engine (population σ).",
   chartTitle: "Bollinger Bands chart",
+  needMore: "Not enough data",
   chartLegend: "Solid = close price; red/green dashed = upper/lower bands, orange dashed = middle (SMA). Touching the upper band leans overbought, breaking the lower leans oversold.",
   candleTitle: "Candlestick chart",
   candleLegend: "Close-based candlesticks (green up / red down), hover for OHLC; red/orange/green dashed = upper/middle/lower bands. Touching the upper leans overbought, breaking the lower leans oversold.",
@@ -249,7 +251,7 @@ export default function BollingerPage() {
                     : []
                 }
                 title={L.candleTitle}
-                empty={lang === "en" ? "Not enough data" : "数据不足，无法绘图"}
+                empty={L.needMore}
               />
               <p className="text-xs text-slate-400 mt-2">{L.candleLegend}</p>
             </div>
