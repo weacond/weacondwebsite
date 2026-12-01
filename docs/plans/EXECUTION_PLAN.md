@@ -1036,6 +1036,17 @@ public/ebooks/index.json       重写为新 25 本目录（清下划线、字段
 - **设计取舍 / 风险**：零展示变化（文案逐字保留、仅换来源）；`IndicatorChart` 现为「use client」且读语言上下文，与全站 Provider 一致。
 - **后续**：双指标对比图、真 OHLC 高低价输入字段（Bollinger/MACD close-based）。
 
+## 0ae. 2026-12-01 续（已落地：错误页 500.js 双语化 + 错误页 i18n guard，§0ad 后 i18n 收尾）
+
+**承接 §0ad**：本轮做 i18n 完整性系统扫描，发现一处真实缺口——错误页 500.js 仍硬编码中文。
+
+- **i18n 完整性扫描（全量页面）**：node 脚本扫描 `pages/*.js`，**129 页含 CJK**，其中仅 **3 个**「含 CJK 但无 i18n 基建」：`500.js`（**真实缺口**）、`_app.js`（中文全在 `//` 注释、非用户可见，**非缺口**）、`zh.js`（`/zh` 路由，本就中文，**非缺口**）。→ 唯一真实缺口 = 500.js。
+- **`pages/500.js` 双语化**：原硬编码「服务器错误 / 请稍后重试。/ 返回首页」，en 模式会显中文（而 404.js 已完整双语 + Navbar/Footer + 跳转入口）。镜像 404.js 结构改造：`"use client"` + `useLanguage` + `zh`/`en` 双块 + `Navbar`/`Footer` + 首页/信号/电子书跳转入口；保留 500 的红色调（`text-red-100`）。`{L.title}` 渲染标题、`{L.desc}` 渲染描述。
+- **新增 guard 测试 `tests/errorPages.i18n.test.mjs`（+3）**：源层面断言 404/500 都 `useLanguage` + `zh`/`en` 双块 + `lang === "en"` + 标题用 `{L.title}` + 无硬编码中文 h1 + 带 Navbar/Footer/跳转入口。防回归到「错误页硬编码中文」。
+- **验证**：`node --test tests/*.test.mjs` 全量 **2422/2422 通过**（较 §0ad +3）、0 fail；`npx next build` **EXIT 0**、Compiled successfully。
+- **设计取舍 / 风险**：500 错误页加 Navbar/Footer/跳转入口——与 404.js 一致、提升出错时的用户恢复路径；500 极少触发、Navbar 轻量，风险极低。
+- **后续**：双指标对比图、真 OHLC 高低价输入字段（Bollinger/MACD close-based）。
+
 
 
 
