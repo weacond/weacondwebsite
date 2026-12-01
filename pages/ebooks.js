@@ -5,6 +5,8 @@ import Footer from "../components/Footer";
 import { useLanguage } from "../contexts/LanguageContext";
 import Head from "next/head";
 import { fetchEbookIndex, normalizeBook } from "../lib/r2";
+import StructuredData from "../components/StructuredData";
+import { itemLd } from "../lib/jsonLd";
 
 // 元数据已迁移到下方 <Head>：Pages Router 忽略 App Router 的 `export const metadata`，
 // 若只写该导出则 title/meta/OG 不会渲染（SEO 缺陷，曾出现于本阅读页）。
@@ -93,6 +95,19 @@ export default function EbooksList({ books = [] }) {
         <meta property="og:locale" content={lang === "zh" ? "zh_CN" : "en_US"} />
         <meta property="og:url" content="https://weacond.com/ebooks" />
       </Head>
+      {/* ItemList 结构化数据：把书目投喂搜索引擎（复用通用 StructuredData + itemLd）；空目录不渲染 */}
+      {safeBooks.length > 0 && (
+        <StructuredData
+          data={itemLd(
+            safeBooks.map((b) => ({
+              titleEn: b.title_en,
+              title: b.title_cn,
+              href: `/ebooks/${b.slug}`,
+            })),
+            "https://weacond.com"
+          )}
+        />
+      )}
       <Navbar />
       <div className="bg-white border-b border-slate-200 pt-20 pb-17">
         <div className="max-w-5xl mx-auto px-4 text-center">

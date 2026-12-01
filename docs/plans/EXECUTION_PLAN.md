@@ -1047,6 +1047,16 @@ public/ebooks/index.json       重写为新 25 本目录（清下划线、字段
 - **设计取舍 / 风险**：500 错误页加 Navbar/Footer/跳转入口——与 404.js 一致、提升出错时的用户恢复路径；500 极少触发、Navbar 轻量，风险极低。
 - **后续**：双指标对比图、真 OHLC 高低价输入字段（Bollinger/MACD close-based）。
 
+## 0af. 2026-12-01 续（已落地：电子书市场页补 ItemList JSON-LD，结构化数据 SEO）
+
+**承接 §0ae**：全量页面 SEO 审计发现公共市场页 `pages/ebooks.js` 已配齐 meta（title/description/keywords/robots/canonical/OG），但**缺 JSON-LD 结构化数据**（其他页经 `components/StructuredData` 注入，唯独此页没有）。
+
+- **`pages/ebooks.js`**：复用现成通用 `StructuredData` + `lib/jsonLd` 的 `itemLd`，把书目映射为 `itemLd(books.map(b => ({ titleEn: b.title_en, title: b.title_cn, href: /ebooks/${b.slug} })), "https://weacond.com")` 并注入 `ItemList`；`safeBooks.length > 0` 时才渲染（空目录不产空 ItemList，避免脏数据）。
+- **新增 guard 测试 `tests/ebooksItemList.test.mjs`（+3）**：源层面守该集成——页面必须 import `StructuredData`/`itemLd`、渲染 `<StructuredData data={itemLd(...)}>`、映射 `titleEn/title`+`href` 指向 `/ebooks/`、空目录不渲染。防回归（有人把 JSON-LD 从页面移除）。
+- **验证**：官方 `npm test`（含 `tests/deploy/*.test.mjs`）**全量 2463/2463 通过、0 fail**；`npx next build` **EXIT 0**、构建期 ESLint 通过（无 `ignoreDuringBuilds`、无跳过信号）。
+- **重要口径纠正**：此前各轮只跑 `node --test tests/*.test.mjs`（2425），**漏了 `tests/deploy/*.test.mjs`（6 文件 38 用例）**；官方 `npm test` 真实全量 = **2463**。后续一律以 `npm test` 为准。
+- **后续**：双指标对比图、真 OHLC 高低价输入字段（Bollinger/MACD close-based）。
+
 
 
 
