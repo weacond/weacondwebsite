@@ -72,3 +72,16 @@ test("MACD_PRESETS 全部合法", () => {
     assert.ok(r.count > 0, `${p.id} 应有样本`);
   }
 });
+
+// ⑧ 图表 candles 形状正确：与 MACD 等长、每根 high≥low、字段有限（close-based K 线）
+test("⑧ chart.candles 形状正确（等长、high≥low、字段有限）", () => {
+  const r = macdSummary(MACD_PRESETS.golden);
+  const candles = r.chart.candles;
+  assert.ok(Array.isArray(candles), "candles 为数组");
+  assert.equal(candles.length, r.chart.macd.length, "candles 与 MACD 等长");
+  assert.ok(candles.length > 0, "candles 非空");
+  for (const c of candles) {
+    assert.ok(Number.isFinite(c.high) && Number.isFinite(c.low) && Number.isFinite(c.close), "H/L/C 均为有限数");
+    assert.ok(c.high >= c.low, "high≥low");
+  }
+});

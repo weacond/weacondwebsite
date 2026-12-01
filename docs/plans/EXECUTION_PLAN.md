@@ -981,6 +981,18 @@ public/ebooks/index.json       重写为新 25 本目录（清下划线、字段
 - **验证**：`tests/linkIntegrity.test.mjs` **10/10 通过**；全量 **2404/2404、0 fail**（+2）；`npx next build` EXIT 0。
 - **意义**：从此任何「页面内链到不存在路由 / 误用 lang 前缀子路由」都会在 CI 被拦，不再依赖人工排查。
 
+## 0z. 2026-12-01 续（已落地：Bollinger/MACD 接入 close-based 交互 K 线，§0x 扩线收尾）
+
+**承接 §0x / §0y**：§0w 把 K 线扩到 4 对 OHLC 指标页（RSI/WMA、ATR、BBI、ADX/CCI），剩 `Bollinger`/`MACD` 两个仅 close 输入的指标页。本轮按「零新输入」最小路径把它们也接上 `CandleChart`：把现有 close 序列喂给 K 线，布林额外把上/中/下轨作为叠加线画在 K 线上。
+
+- **关键实现**：close-only 蜡烛直接喂 `CandleChart` 会被 `withOpen` 把缺失的 `high/low` 当 0（`num(undefined)=0`）破坏图，故 lib 产出 `candles: arr.map(c => ({ high: c, low: c, close: c }))`（close-based，high=low=close，`withOpen` 再补 `open=前收`→无影线 K 线）。
+- **`lib/bollinger.js` / `lib/macd.js`**：`chart` 返回增 `candles`（与 close / macd 等长）；既有振荡器计算不变。
+- **`pages/bollinger.js`**：`import CandleChart`；`chart` useMemo 增 `candles: res.chart.candles`（全量、不切片，与该页既有行为一致）；在振荡器卡**上方**插入 K 线卡，并把上/中/下轨作为 `overlays`（红/橙/绿虚线，与既有 IndicatorChart 同色）画在 K 线上——布林经典视图。新增 i18n `candleTitle`/`candleLegend`（zh/en）。
+- **`pages/macd.js`**：`import CandleChart`；`chart` useMemo 增 `candles: res.chart.candles ? res.chart.candles.slice(start) : []`（与振荡器对齐到同一 `commonValidStart`）；在振荡器卡**上方**插入纯 K 线卡（价格背景，无叠加）。新增 i18n `candleTitle`/`candleLegend`（zh/en，文案点明 MACD 需结合价格背景解读）。
+- **测试**：`tests/bollinger.guard.test.mjs` +1（⑧ `chart.candles` 与 `close` 等长、high≥low、H/L/C 有限）、`tests/macd.guard.test.mjs` +1（⑧ 与 `macd` 等长 + 同形）；守卫未 `deepEqual` 断言 `chart` 全形，加字段不破坏既有断言。
+- **验证**：`node --test tests/*.test.mjs` 全量 **2406/2406 通过、0 fail**（+2）；`npx next build` **EXIT 0**。
+- **设计取舍 / 范围**：close-based K 线（无 OHLC 高低价）足以表达价格背景与布林带形态；若日后要真 OHLC K 线，需补 high/low 输入字段（已在 §0x 列为后续，本轮未做）。`Bollinger`/`MACD` 接入后，**全部指标页均已具备交互 K 线**，§0x K 线扩线主目标达成。不加新路由/工具，`toolsIndex`、`sitemap.xml` 无需改。
+
 
 
 
