@@ -420,6 +420,90 @@
 
 ---
 
+## 0u. 2026-11-27 更新（已落地：信任层裁决接线——把「死模块」strategyAuditor 接入公开投影 + 详情页徽章）
+
+**承接 §0o/§0p/§0q（§8 创作者生态：能投/能查/能审/能结算）——把项目自述的「信任层 / 护城河」`lib/strategyAuditor.js`（671 行确定性审计器，此前仅被 `tests/` 引用、无任何运行面消费）真正接上 UI，让每个已上架策略在详情页露出 0-100 可信度裁决。**
+
+- **问题**：`lib/strategyAuditor.js` 是项目宣称的核心护城河（把样本量/夏普/胜率/盈亏风险错配/过拟合/破产概率/可复现性聚合成 `verdict`），却**只被测试引用、未被任何页面/端点/组件调用**——一个完全死掉的模块。
+- **做法（Option A：服务端在脱敏前算，投影精简摘要，客户端只渲染；零迁移、零新 env、SSR 安全）**：
+  - `lib/marketplace.js`：import `auditStrategy`（`strategyAuditor` 零依赖纯函数，Edge 安全）；新增 `buildTrustVerdict(row)`——对**完整行**（公开脱敏之前）跑 `auditStrategy`，吐精简 `{ available, band, score, flags[≤5], suggestions[≤2] }`；无可审指标（旧纯静态）→ `null`（保持投影精简、向后兼容）。
+  - `listApprovedStrategies` 投影新增顶层 `trust` 字段（仅当 `available` 时附带）——**详情页 `/api/strategies/[id]` 复用同一投影**，故列表页 + 详情页同源同口径，单一事实源。
+  - **与既有重量档审计协同**：`buildTrustVerdict` 读 `backtest.audit`（§0 重量档落库的 reproduced/tampered），把 `tampered` 注入 `integrity` → 产 `integrity_mismatch`（bad，−30 分）拉低信任分；`undetermined`/缺省**不评判**（向后兼容、绝不惩罚旧投稿）。
+  - `pages/strategies/[id].js`：新增 `TrustPanel` 组件（在完整性徽章下方渲染）——band 分档徽章（high_trust=绿✅/verify=琥珀🔎/caution=橙⚠️/reject=红⛔/insufficient=灰➖，**全字面 Tailwind 类名**，避免 JIT 丢类）+ 分数 + flag 列表（双语，按严重度 bad→warn→info→good 取前 5）+ 改进建议（前 2）+ 教育性免责；`zh`/`en` 各 +9 i18n key。
+  - 设计要点：裁决在脱敏前算（故反映作者**真实**假设披露，不被公开脱敏误导）；flag/建议文案由审计器固定双语自带，UI 零硬编码文案；`pick(f)=f[lang]||f.en||f.zh` 三语兜底。
+- **测试**：`tests/marketplace.test.mjs` +6（`buildTrustVerdict` null-guard / 结构完整 / **tampered→integrity_mismatch 拉低分协同** / undetermined 不评判 / 投影含/不含 trust / **PII 不变量：裁决绝不夹带 creator_email 或假设自由文本**）。全量 **2174/2174 通过（0 失败）**；`npm run build` EXIT=0（`/strategies/[id]` 6.14kB、`/api/strategies/[id]` 88.5kB 均编译；`checkLeak`/`generateSitemap` 两道 prebuild 通过）。`check:deploy` 仍为 3 项外部阻塞（Supabase/R2/Stripe，用户侧密钥），**无新增代码阻塞**。
+- **续作①（已落地，本节内）**：把 `trust` 徽章铺到 `/strategies` 列表卡片——`pages/strategies.js` 加紧凑 `TrustPill`（band 图标+分档+分数，全字面 Tailwind，与详情页 `TrustPanel` 同视觉语言）+ zh/en 各 +6 i18n key；数据复用投影 `s.trust`，零新数据路径。`next build` EXIT=0、全套 2174/2174。
+- **续作②（已落地，本节内）——护城河「可解释层」：为何可信/不可信**：激活审计器此前**仅被测试引用、零运行面消费**的 `buildStrategyAuditContext` / `buildStrategyAuditSystemPrompt`——
+  - `lib/marketplace.js`：新增 `buildTrustExplanation(row, opts)`——先走 `buildTrustVerdict` 做 null-guard + 取 band/score/suggestions（与列表/详情**单一事实源**一致），再据 flags 派生 `reasonsFor`（good/info）/ `reasonsAgainst`（bad/warn）各取前 5，并消费两个接地函数产出 `context`（喂本地 AI 的确定性事实文本）+ `system`（反幻觉系统提示，内嵌 `context`）+ 双语 `summary`；tampered 协同 `integrity_mismatch` 入疑点；无可审指标 → `null`；输出**全 PII-free**（仅 name/category/risk/metrics/verdict/flags，绝不夹带假设正文/邮箱）。
+  - `pages/api/strategies/[id].js`：把 `explain` 注入 `strategy`（详情页专属；无新路由 / 无新 fetch / 不臃肿列表投影；无回测 → 不附带，向后兼容）。
+  - `pages/strategies/[id].js`：新增 `TrustWhy` 组件（`TrustPanel` 下方渲染——正向依据 ✓ / 疑点 ⚠ + 可折叠「喂给本地 AI 的接地事实」+ 跳 `/ai` 深入 CTA + 教育性免责，全字面 Tailwind）+ zh/en 各 +5 i18n key；数据复用 `s.explain`。
+  - 测试：`tests/marketplace.test.mjs` +5（null-guard / 结构完整含 `context⊆system` / reasons 分流 / tampered 协同拉低分 / **PII 不变量：context/system/摘要绝不夹带 creator_email 或假设自由文本**）；`tests/strategiesApi.test.mjs` +2（有回测 → 响应附 `explain` + PII-free / 无回测 → 不附）。全量 **2176/2176 通过**；`npm run build` **EXIT 0**（`/strategies/[id]` 6.72kB、`/api/strategies/[id]` 88.5kB 均编译；`checkLeak` 泄漏守卫通过）。`check:deploy` 仍为 3 项外部阻塞（用户侧密钥），**无新增代码阻塞**。
+- **续作③（已落地，本节内）——护城河接地问答：把「为何可信/不可信」真正交给本地 AI**：闭环续作② 的接地上下文——`TrustWhy` 的「在本地 AI 中深入解释」从裸跳 `/ai` 升级为 deep-link。
+  - `lib/marketplace.js`：新增 `buildStrategyAiQuestion(explain, opts)`——把 `buildTrustExplanation` 的确定性事实（band 标签 / 分数 / 双语 summary / 正向·疑点理由）拼成「问本地 AI 为何可信/不可信」的双语问题；纯函数、**PII-free**（只取 band/score/summary/reasons，绝不读 creator_email / assumptions 正文）；无可审事实 → 非空通用兜底问句（不报错、不出现 NaN / 空结构词）；`opts.lang` 缺省 zh。
+  - `pages/strategies/[id].js`：`TrustWhy` 增 `id` 入参，CTA `href` 由裸 `/ai` → `/ai?strategy=<id>`（无 id 才回退 `/ai`）。
+  - `pages/ai.js`：读 `?strategy=<id>` → `fetch /api/strategies/:id` 取 `strategy.explain`（复用续作②已注入字段，**无新路由 / 无客户端重跑审计器**）→ 用 `buildStrategyAiQuestion` 预填输入框 + 显示「🧭 正在分析策略 X · 可信度 N/100 · 接地于本机审计」可清除横幅；发送时把 `explain.context` 注入【发给模型】的用户消息（聊天界面只展问句、不堆砌 context），RAG 系统提示不变；**默认流（无 `?strategy`）`sentContent===text`，行为与既往逐字一致**（纯增量）。旧静态/无 `explain` 策略 → 不预填、不置横幅（graceful）。+4 i18n key（zh/en：analyzingStrategy / strategyScore / groundedAudit / clearStrategy）。
+  - 测试：`tests/marketplace.test.mjs` +4（null/空 → 非空兜底 + PII-free 不变量 / 完整结构含 band 标签+分数+摘要+理由且 zh≠en / reasonsFor-Against 缺省·非数组安全跳过 / 缺省 lang→zh + 分数缺失不现 NaN）。全量 **2176/2176 通过**；`npm run build` **EXIT 0**（`/ai` 7.25kB、`/strategies/[id]` 6.74kB 均编译；`checkLeak` 通过）。`check:deploy` 仍为 3 项外部阻塞（用户侧密钥），**无新增代码阻塞**。
+- **续作④（已落地，本节内）——补全「为何可信→该观望/改进什么」：透出 `suggestions`**：`buildTrustExplanation` 早已返回 `suggestions`（`buildStrategySuggestions` 恒 ≥1 条、含兜底「持续监控」、每项 `{zh,en}`），但 `TrustWhy` 从未消费/渲染——数据全通、仅缺 UI。
+  - `pages/strategies/[id].js`：`TrustWhy` 在「⚠ 需谨慎之处」与「接地事实」之间新增「🧩 改进建议」区块，复用现成 `pick(s)` + 既有 i18n `trustSuggestions`（zh「改进建议」/en「Suggestions」，`TrustPanel` 已在用）；**纯展示层、零 lib 改动、零新 i18n**（数据已测）。
+  - 测试：`tests/marketplace.test.mjs` +1（suggestions 为 `{zh,en}` 非空双语数组——UI `pick` 依赖此形状 / 恒 ≥1 含兜底 / 薄样本→扩样·样本外文案 / PII-free 不变量）。全量 **2176/2176 通过、0 fail**；`npm run build` **EXIT 0**（`/strategies/[id]` 6.78kB）。
+  - **决策否决**：原列「② 审批时自动跑审计持久化进 `backtest.audit`」经核实**违背既有架构意图**——`pages/api/admin/audit.js` 已独立实现完整性审计（SHA-256 重算 vs 存储，三态 reproduced/tampered/undetermined，8 用例守护），且其注释明写「**不自动改 status**…是否据此流转仍由审核员经 /review 决定（保留人工仲裁权）」。故**不**把审计塞进 /review 自动跑；完整性三态亦已通过 `integrity_mismatch` flag 在「需谨慎之处」露出，无需重复。
+- **续作⑤（已落地，本节内）——接地最优：把审计系统提示真正放进【系统提示】而非用户消息**：续作②③ 已产出 `explain.system`（反幻觉系统提示，**已内嵌确定性审计事实**），但 `pages/ai.js` 仅把 `explain.context` 拼进**用户消息**、系统提示仍走通用 RAG——审计接地被降级为「用户闲聊」，且与通用 RAG 形成双重接地。
+  - `lib/ai.js`：`groundedMessages` 由内部函数**导出**并新增 `options.systemPrompt` 优先分支——调用方自带非空白系统提示时直接以其为首条 `system`、**跳过通用 RAG**（避免双重接地）；纯空白串按无效接地回退（`trim().length>0` 闸门）；无 `systemPrompt` 时回退通用 RAG，**默认流逐字不变**（向后兼容）。`localInferenceStream`/`localInference` 透传 `options`，自动受益。
+  - `pages/ai.js`：deep-link 激活时 `auditSystem=strategyCtx.system` → 本地经 `systemPrompt` 入 system、云端经 `cloudFallback(text, auditSystem || grounding.prompt)` 入 system，**用户消息恒为纯问句**（不再重复拼 context）；`auditSystem` 为空（无 `?strategy`）时回退通用 RAG + `grounding.prompt`，行为与既往逐字一致。
+  - 测试：`tests/ai.test.mjs` +5（systemPrompt 非空→作首条 system 置于 user 前 / 显式 systemPrompt 优先于通用 RAG / 与 normalizeMessages 协作 / 无 systemPrompt+grounded:false 原样返回 / 空串·undefined·null·非字符串·纯空白均不误触显式分支）。全量 **2181/2181 通过、0 fail**；`npm run build` **EXIT 0**（`/ai` 7.23kB、`/copilot` 7.16kB、`/strategies/[id]` 6.78kB 均编译）。`check:deploy` 仍为 3 项外部阻塞（用户侧密钥），**无新增代码阻塞**。
+- **续作⑥（已落地，本节内）——可执行再平衡：把诊断「集中度」变成【交易清单】而非抽象建议**：`lib/copilot.js` 新增 `buildRebalancePlan(diagnosis, opts)`——给定当前权重 → **等权目标**（1/n，纯本地、**无需 per-asset 波动率/相关矩阵**，故不破坏「零外部数据」铁律；现有 `riskParity/maxSharpe` 优化器需 vol+corr、on-device 无逐只收益率不可跑）→ 逐标的 现/目标/Δ + buy/sell/hold；再分配守恒（ΣΔ≈0、turnover=Σ|Δ|）；`activeTrades` 按 |Δ| 降序、`eps` 阈值滤噪；PII-free（仅 ticker+数值，绝不夹带 `creator_email`/假设自由文本）。`pages/copilot.js` 透出「再平衡计划」区（加仓/减仓行 + 单边换手 + 等效资产前→后对照 + 教育性免责）。
+  - 测试：`tests/copilot.test.mjs` +8（空/null/{}→不可用 / 3:1→等权 1 买 1 卖·turnover≈0.5·netFlow≈0 / 3 只按 |Δ| 降序·等效资产升 3 / 已等权·单持仓→无交易 / eps 滤噪 / input 回退 / PII-free 不变量）。全量 **2189/2189 通过、0 fail**；`npm run build` **EXIT 0**（`/copilot` 7.72kB）。
+  - **决策否决「增量①（把 `explain.system` 喂 `/copilot`）」**：经核实**属错配**——`/copilot` 接地域是**用户自己的持仓诊断**（`buildCoPilotPrompt`），与 `/ai` 的**策略审计**（`explain.system`）是两个域；混喂会稀释副驾驶对持仓的专注且无实际收益，故**不做**；`groundedMessages` 优先分支已在 `/ai` 落地即达设计目标。
+- **续作⑦（已落地，本节内）——全量 flags 明细透出：`TrustWhy`「展开全部 N 项发现」**：`buildTrustExplanation` 此前把 `reasonsFor`/`reasonsAgainst` 各 `.slice(0,5)`——某侧 >5 条时**多余审计发现被静默丢弃**（用户只见 5+5，看不到全貌）。`lib/marketplace.js`：`buildTrustExplanation` 新增 **`allFlags`**（全量、不截断，每项 `{code,level,zh,en}`）+ **`counts`** `{for,against,total,capped}`；`capped = for>5 || against>5`（有隐藏项才需展开）；`reasonsFor/Against` **仍各截 5**——保持有界喂本地 AI 问题（`mapReasons`/`buildStrategyAiQuestion` 形状不变、token 可控），全量明细只走 UI 展开。`pages/strategies/[id].js`：`TrustWhy` 在「🧩 改进建议」与「接地事实」之间新增「🔍 全部发现明细（N）」折叠块——**仅 `capped` 且 `allFlags` 非空时渲染**（默认视图零冗余，≤5/侧时不出现），全字面 Tailwind 等级配色（good/info/warn/bad → emerald/slate/amber/rose，JIT 安全），+1 i18n key `trustAllFindings`（zh「全部发现明细」/en「All findings (full detail)」）。**PII-free**（`allFlags`/`counts` 仅 ticker/指标/数值，绝不夹带 `creator_email`/假设自由文本）。
+  - 测试：`tests/marketplace.test.mjs` +3（allFlags 全量不截断 + counts 计数 + capped[某侧>5 触发：7 bad/warn 行] / ≤5 每侧→capped false 且 allFlags===total / allFlags·counts PII-free）。注：`marketplace.test.mjs` 用**自定义同步 harness**（`t(name,fn){fn();…}`，按 1/file 计 node 聚合数），故 `npm test` 仍 **2189/2189 通过、0 fail**（3 条内联执行且全绿，见 `✓` 输出）；`npm run build` **EXIT 0**（`/strategies/[id]` 6.97kB）。
+  - **设计取舍**：全量明细走「默认折叠、按需展开」而非默认全铺——保持 `TrustPanel`/`TrustWhy` 的精简视觉语言（默认只见 5+5 摘要 + 计数提示「共 N 项」），仅在确有隐藏项时才暴露展开入口，避免冗余。
+- **续作⑧（已落地，本节内）——把 §8「反『展示 A、卖 B』」闸门做成可操作：新建 `pages/admin/audit.js` 可复现性审计后台**：侦察发现 `pages/api/admin/audit.js`（重算 SHA-256 指纹 ↔ 存储逐字比对 → `reproduced`/`tampered`/`undetermined`，落 `backtest.audit`）后端**已成熟且被 `adminAudit.test.mjs` 全覆盖**，却**无任何浏览器入口**——审核员无法在 UI 上触发审计（市场徽章三态有了数据源，却没人能生成它）。`pages/admin/audit.js`（镜像 `review.js`/`settle.js`，282 行）：客户端组件、SSR 安全、双语本地 i18n；投稿列表**复用 `/api/admin/review`**（与审核后台同源，零新 API）；每行「审计/重审」按钮 **POST `/api/admin/audit`** → 渲染三态徽章（全字面 Tailwind 配色，JIT 安全）+ 重算/存储指纹（首尾片段）+ engine/preset/auditor/auditedAt + `401→setAuth(false)` 非审核员提示。**关键设计取向与后端一致**：审计**只「记录」（落 `backtest.audit`），不自动改 `status`**——是否据此下架/通过仍由 `/admin/review` 决定（**保留人工仲裁权**），页面顶部教育性提示显式声明此契约；重算用默认 preset、无网络、确定性。`admin` 页为独立直达页（`review`/`settle` 同样无导航链接，本次不引入 admin hub 以免 scope creep）。
+  - 测试：`tests/adminAuditPage.test.mjs`（新增，静态分析约定、镜像 `mcpPageFilter`，无 DOM）+5（客户端组件+默认导出 / 列表复用 review+审计 POST audit / 401→setAuth(false) / 三态 rendered / 「只记录不自动改 status」教育提示在位）。全量 **2194/2194 通过、0 fail**（+5）；`npm run build` **EXIT 0**（`/admin/audit` 3.41kB，与兄弟页 review 2.65kB/settle 3.33kB 同量级；`ƒ /api/admin/audit` 后端已在位）。
+  - **设计取舍**：审计 UI 不内联「一键下架」——刻意与后端的「只记录、不自动改 status」对齐，把状态流转的决策权留给人工仲裁（`/admin/review`），避免自动化误伤；审计结果可被 `/admin/review` 的人工流转消费，二者解耦。
+- **续作⑨（已落地，本节内）——闭合 续作⑧ 留的「审计结果被 review 消费」开放点：`/admin/review` 透出可复现性审计三态**：续作⑧ 把审计做成可操作，但审核页的「审核上下文」此前只显 similarity/note/assumptions/description，**未把可复现性审计纳入人工定夺的视野**——审核员 approve/reject/takedown 时看不到该策略是否「展示 A、卖 B」。`pages/admin/review.js`：新增模块级助手 `auditLine(bt, L)`，把 `backtest.audit` 压成一行——`reproduced`（绿「✅ 已审计·可复现」）/ `tampered`（琥珀「⚠ 指纹不符·待人审」）/ `undetermined`（灰「➖ 无法判定」）/ 仅携带 `integrityFingerprint` 未审（浅灰「已携带可复现凭证·尚未审计」，向后兼容旧投稿）；审核上下文块在 description 后渲染 `auditLine(it.backtest, L)`。**零 mapper/API 改动**——数据已随 `/api/admin/review` 列表回传（`listSubmissionsForReview` 的 mapper 已带 `backtest` 字段），纯 UI 增量；+4 i18n 键（`auditReproduced`/`auditTampered`/`auditUndetermined`/`auditPending`，中英齐全）；配色**沿用详情页 `IntegrityBadge` 语义**（绿/琥珀/灰），跨页（详情页 ↔ 审核页）一致。
+  - 测试：`tests/adminReviewAudit.test.mjs`（新增，静态分析约定、镜像 `mcpPageFilter`，无 DOM）+4（`auditLine` 助手在位+读 `backtest.audit` / 上下文块调用 `auditLine(it.backtest, L)` / 覆盖三态+`integrityFingerprint` 未审 / 4 个 i18n 键中英齐全）。全量 **2198/2198 通过、0 fail**（+4）；`npm run build` **EXIT 0**（`/admin/review` 2.65→3.03kB）。
+  - **设计取舍**：闭合 audit→review 闭环，把「可复现性」显式纳入人工定夺的上下文（让审核员「先审计后定夺」）；纯 UI 增量、零 API/mapper 改动、向后兼容（无 `audit` 字段→不渲染，旧投稿无感）。
+- **续作⑩（已落地，本节内）——收口孤儿控制台：新建 `pages/admin/index.js` 审核控制台统一入口**：侦察发现 `/admin/review`·`/admin/settle`·`/admin/audit` 三控制台**全仓零入口链接**（页间仅注释提及，无任何导航）——操作员/审核员须手敲 URL 才能到达，这是 §8 护城河「人工闸门」的 UX 缺口。`pages/admin/index.js`（96 行，镜像 `review.js`）把三者收口到 `/admin` 单一入口：三张卡片（按 §8 工作流排序 **先审→再审计→后结算**）各带标题+简述+「打开」链接；客户端组件、SSR 安全（纯静态导航、无 effect/fetch，天然无 hydration mismatch）、双语。**关键取舍：hub 只导航、不持有数据、不做鉴权**——访问控制仍由各控制台服务端白名单（`ADMIN_EMAILS`）兜底（单一事实源、避免重复实现鉴权），未授权者点卡片仍会在对应控制台收 401；hub 顶部琥珀色提示显式声明此契约。已确认 `sitemap` 不含 admin 路由、无路由集合枚举测试、`next.config` 无特殊处理，新增 `/admin` 不破坏既有契约。
+  - 测试：`tests/adminIndex.test.mjs`（新增，静态分析约定、镜像 `mcpPageFilter`，无 DOM）+4（客户端组件+默认导出 / 链接全部三控制台 / 访问控制说明在位 / 三控制台 i18n 块齐全）。全量 **2202/2202 通过、0 fail**（+4）；`npm run build` **EXIT 0**（`/admin` 1.66kB，与三控制台 3.03/3.41/3.33kB 同量级）。
+  - **设计取舍**：hub 刻意「只导航、不鉴权」——把审核员身份校验留在各控制台服务端（单一事实源），避免 hub 重复实现鉴权或与白名单漂移；卡片顺序贴合 §8「审核→审计→结算」工作流。
+- **续作⑪（已落地，本节内）——补 §8 分润链最资金敏感路径的入向落库测试**：侦察发现 `pages/api/checkout/webhook.js` 的 `recordEvent`（L111-136，§8「分润闭环最后一条」：`checkout.session.completed` 若带 `metadata.strategy_id` → 幂等落 `strategy_sales`，`onConflict: stripe_payment_id`）虽被代码注释明标「抽成纯函数以便无网络单测」，但**全仓 0 测试覆盖**（`webhook.test.mjs` 此前仅测 HTTP 验签/防篡改/防重放/405/503，`sampleEvent` 的 metadata 不含 `strategy_id`；`checkout.test.mjs`/`stripe.test.mjs` 只覆盖出向）。这是 §8「付费策略销售→幂等落库→`buildSettlementRows`→分润」资金主链最关键的入向环节，回归风险最高。`tests/webhook.test.mjs` 扩 import 取 `recordEvent`，新增轻量 `makeMockSupabase`（仅捕获 `from(table).upsert(row,{onConflict})`）+ `strategyEvent` 事件构造器 + `quiet` console 抑制，+4 测试。
+  - 测试：`tests/webhook.test.mjs` +4（① 策略销售→恰好一次 `strategy_sales` 写入 + 幂等键 `stripe_payment_id` + 收全额 1900 + `one_time` + 幂等键取 `payment_intent` / ② `sale_type` 归一：`refund`/`subscription` 透传、`bogus`/缺省→`one_time` / ③ 非策略销售（无 `strategy_id`）→ 不写 `strategy_sales`、`purchases` 仍写 / ④ 未配 supabase→不抛错、不写库）。全量 **2206/2206 通过、0 fail**（+4）；`npm run build` **EXIT 0**。
+  - **设计取舍**：纯测试增量、零产品/映射改动——给 §8 资金主链补回归保护（此前该落库分支 0 覆盖）；mock 仅捕获 upsert 调用、不触网、不回显密钥；与既有 webhook.test.mjs 风格一致。
+- **续作⑫（已落地，本节内）——核查「TOOLS 注册表缺口」= 假阳性 + 增强既有目录守卫**：前序审计把 `/nps`·`/edge`·`/compare`·`/paper`·`/watchlist` 标为「顶层页但漏进 `lib/toolsIndex.js` TOOLS」——逐页核证后**确为假阳性**：`nps`=NPS 反馈页（`noindex`，留存 KPI）、`edge`=方法论/教育页（`category: methodology`）、`paper`=模拟盘 App 特性、`watchlist`=收藏标的 App 特性（localStorage+告警+推送）、`compare`=多策略横向对比分析台——**均非「单式计算器」，本不该入 TOOLS**（硬塞会污染 `/calculators`+sitemap+JSON-LD）。进一步核查发现 TOOLS 目录**已被 `tests/linkIntegrity.test.mjs` 守卫**（每条 href 解析到真实 `pages/<slug>.js` + 唯一 + 合法路径 + 首页/Navbar 一致），且 `tests/toolsIndex.test.mjs`（6 测试）已覆盖 API 表面；故**不新建文件、不污染目录**，只对既有 `toolsIndex.test.mjs` 补 5 处未覆盖的真实边缘断言：① `icon` 非空（防渲染空图标）② href 须单段 `/slug`（防嵌套/带查询）③ `getToolBySlug(null)→null`（null 安全）④ `real-estate`→id `realEstate`（slug≠id，防「假设 slug===id」类 bug）⑤ `groupedTools` 每组带 `label`/`labelEn`（防 CATEGORIES 加无标签分类）。
+  - 测试：`tests/toolsIndex.test.mjs` 增强（断言更严、测试计数不变 6/6）；全量 **2206/2206 通过、0 fail**；`npm run build` **EXIT 0**。
+  - **设计取舍**：核证优先于动手——避免把非计算器页硬塞进目录（污染 SEO/JSON-LD），也避免重复造已有守卫；只补既有测试真缺的边缘。
+- **续作⑬（已落地，本节内）——收口「自检盲区」：`checkDeploy` 列出全部 supabase migration**：诊断「代码就绪却 Supabase 没建表」根因——`scripts/checkDeploy.mjs` 的 `FILES` 旧版**只列 `supabase/schema.sql`**,不列 §8 三表所在的 `marketplace.sql`(`strategy_sales`/`strategy_revenue_ledger`/`strategy_submissions`/`nps_responses`)及 `price_alerts.sql`/`news_alerts.sql`——自检只回显 schema.sql 在,误导「库已就绪」。修复:`FILES` 补全 4 个 migration(均 `create table if not exists`,幂等、按 `schema→marketplace→price_alerts→news_alerts` 序执行),并 `export const FILES` 供测试。新 `checkDeploy` 输出已实证列出全部 4 个 migration(✅ 均在仓)。**与续作⑪ 联动**:`marketplace.sql` 的 `strategy_sales` + 幂等唯一部分索引 `uq_strategy_sales_stripe ... where stripe_payment_id is not null` 与 webhook 落库测试的 `onConflict: stripe_payment_id` 逐字段对齐(已核)。
+  - 测试：`tests/deploy/checkDeploy.test.mjs` +1(断言 `FILES` 覆盖全部 4 migration + 每个所列文件确实存在、不误报阻断)。全量 **2207/2207 通过、0 fail**(+1)；`npm run build` **EXIT 0**；`npm run check:deploy` 现列出全部 migration。
+  - **设计取舍**：仅给 `FILES` 补「仓库内 migration 是否存在」信号(存在性,低危、幂等、不触网、不回显密钥)；**不**越界去判「migration 是否已在用户 Supabase 执行」(那需 DB 访问,非本地自检职责)。
+- **续作⑭（已落地，本节内）——平台裁决编码为「平台契约回归守卫」**：把用户反复关切「用什么平台 / 是否真脱钩 Vercel·Notion·Clerk」一次性核实并锁死。先做证据核查(非手册假设):① 源码 `pages/components/lib/contexts` **零** `@vercel/`·`@notionhq`·`@clerk` 依赖(grep 实证)；② `.vercel/` 目录**未被 git 跟踪**(`git ls-files`=0、`.gitignore` L48 已忽略)——它只是 `@cloudflare/next-on-pages` 的本地陈旧中间产物、不进 GitHub,「Notion 还在吗」是它编译 chunk 的**虚警**；③ R2 交付链路齐全(`lib/r2.js`+`lib/ebookStore.js`+`pages/api/download.js`+`ebook-content.js`+`scripts/{enableR2,uploadR2}.mjs`);④ 登录用 Supabase(无 Clerk)、支付用 Stripe、本地 AI 用 `@mlc-ai/web-llm`(WebGPU)+`lib/ai.js`/`lib/aiRag.js`。据此新增 `tests/deploy/platformContract.test.mjs`(7 测试)把「CF Pages + R2 + Supabase + Stripe + 本地 WebGPU AI、已脱钩 Vercel/Notion/Clerk」编成自动化不变量:误引入被禁依赖 / 误删 R2 链路 / 误换登录后端 → 自动 fail,不再悄悄回退。
+  - 测试：`tests/deploy/platformContract.test.mjs` +7(脱钩扫描 / CF Pages 运行时 / R2 交付链路 / Supabase 非 Clerk / Stripe / 本地 AI 导出 / 法律定位页)。全量 **2214/2214 通过、0 fail**(+7)；`npm run build` **EXIT 0、Compiled successfully**(构建期 `R2 index error: fetch failed` 为**预期**——本地桶未配时按 `lib/r2.js` 设计回退本地 `public/ebooks/index.json`,非错误)。
+  - **设计取舍**：禁「被禁平台」只匹配 `import/require` 用法(非裸单词)→ 不误伤注释里的 "notion"/"clerk"；**不**判 `wrangler.toml` 里的 `.vercel/output/static`(那是 next-on-pages 已知中间产物、非活跃 Vercel 部署、且已 gitignore),只判「`deploy` 脚本走 `@cloudflare/next-on-pages`+`wrangler`、不跑 `vercel deploy`」这一精确不变量；纯 fs+正则、不触网、不回显密钥。修正了首版两处置签名误判(`getDownloadUrl` 在 `lib/ebookStore.js` 非 `lib/r2.js`;`MODEL_METADATA` 是 `const` 非 `function`)。
+- **续作⑮（已落地，本节内）——设备感知本地模型推荐(真功能,非守卫)**：对应手册「不同硬件配置的本地模型推荐(考虑 Windows/Mac)」——核实后确认此前**缺**:本地 AI(`lib/ai.js`)只有写死 4 个模型的 `MODEL_METADATA`、无任何按设备选模型的逻辑。新增纯模块 `lib/modelRecommend.js`(`effectiveMemoryGB`/`tierForEffGB`/`TIER_MODEL`/`LOCAL_MODEL_TIERS`/`recommendLocalModel`/`resolveRecommendedModelId`/`buildDeviceProfile`):WebGPU 闸门(不支持→云端兜底)+ 有效内存分档(ultra-light<2 / light 2–4 / standard 4–8 / advanced 8–16 / pro≥16)+ **OS 修正**(Windows 扣 ~2GB 因与 OS 共享内存、Mac 统一内存不扣、移动再扣 ~1GB)。接入 `pages/ai.js` + `pages/copilot.js`(两入口结构同构、对称接入):用户未手选时按设备预置推荐模型(绝不覆盖手选;不支持 WebGPU 保持 null 走云端;ultra-light 的 0.5B 不在 UI 简写表→回退最小档)。意义:直接强化核心隐私卖点(本地 AI),两个 AI 面都让用户按自己硬件拿到「跑得动又不笨」的模型,而非盲选默认。
+  - 测试：`tests/modelRecommend.test.mjs` +17(WebGPU 闸门 / Mac·Win·Linux·移动 OS 修正 / 内存分档边界 / 负值钳制 / 单调性 / `buildDeviceProfile` 各 UA / 组合)。全量 **2231/2231 通过、0 fail**(+17)；`npm run build` **EXIT 0、Compiled successfully**(UI 接入未破坏打包)。
+  - **设计取舍**：纯逻辑(可测)与 UI 消费分离(项目一贯纪律)——`buildDeviceProfile(nav)` 接受 navigator-like 入参以便单测(浏览器侧传 `window.navigator`);`navigator.deviceMemory` 仅 Chromium 提供,缺失→0 走最小档(保守安全);UI 仅「预置」不「自动加载」(加载仍由用户显式动作触发,零副作用风险)。
+- **续作⑯（已落地，本节内）——把「为何推荐」透明化(信任/隐私卖点可见)**：核实后确认 `recommendLocalModel` 已算出 `reason`/`reasonEn`,但 UI 把它**丢弃**了(只用 `modelId`)。新增 `formatRecommendationBadge(rec, lang)`(纯、双语、隐私优先、DRY:复用 `rec.label`/`effectiveGB`,不硬编码模型名避免漂移)→ 在 `/ai` 与 `/copilot` 的模型选择器下展示一句「🔒 隐私优先:为『标准』档(有效内存 4GB)在本地推理,数据不出设备」/ 云端时「⚠️ 浏览器不支持 WebGPU,已改云端」。两入口各 5 处接入(import / `recBadge` 状态 / 推荐 effect 设徽章并加 `lang` 依赖 / `loadModel` 手动选时清徽章 / 渲染)。意义:让用户**看见**为什么给这台设备这个模型 + 强化「数据不出设备」的核心信任卖点。
+  - 测试：`tests/modelRecommend.test.mjs` +3(本地徽章含隐私措辞/档位/有效内存、cloud 徽章含 WebGPU/云端、null 入参中性兜底不抛错)。全量 **2234/2234 通过、0 fail**(+3)；`npm run build` **EXIT 0、Compiled successfully**。
+  - **设计取舍**：徽章仅随「自动推荐」出现(自动 path 由 effect 设置);用户手动点选 `loadModel` 即清徽章(区分「系统推荐」与「用户自选」);`null`/异常入参走中性文案(不臆断「不支持 WebGPU」)。effect 依赖加 `lang` 使切换语言后徽章同步(已手选则短路不覆盖)。
+- **续作⑰（已落地，本节内）——设备感知推荐 回归守卫(锁不变量,防两入口漂移)**：新增 `tests/aiDeviceRecommendation.guard.test.mjs`(11 测试,对齐 platformContract 守卫风格)把「两个本地 AI 入口都提供设备感知、隐私优先、透明徽章」编成自动化不变量,双层:① **纯层语义**(推荐带 reason/reasonEn、无 WebGPU→云端兜底 id=null、`TIER_MODEL` 全档可 `resolveModelId` 解析为真实非空 id(不编造模型)、徽章双语含隐私措辞、内存越大档位不降(单调)、`LOCAL_MODEL_TIERS`↔`TIER_MODEL` 档位一一对应无孤儿);② **源码层在场**(`/ai` 与 `/copilot` 都 import 三件套 `recommendLocalModel`/`formatRecommendationBadge`/`buildDeviceProfile`、都接 `recBadge` 状态+渲染 `{recBadge &&`、都 `setRecBadge("")` 手选清徽章、都 `setRecBadge(formatRecommendationBadge(...))` 自动设徽章)。意义:任何人误删徽章/误让某入口不回退手选/误删 OS 修正/误让推荐模型变不存在 id → 自动 fail,两入口不再悄悄漂移。
+  - 测试：`tests/aiDeviceRecommendation.guard.test.mjs` +11。全量 **2245/2245 通过、0 fail**(+11)；`npm run build` **EXIT 0、Compiled successfully**。
+  - **设计取舍**：源码层用「子串在场」而非严格正则(抗缩进/换行漂移);纯层只断言 `resolveModelId` 解析为非空 id、不耦合 `MODEL_MAP` 具体映射值(模型目录变更不误报)。
+- **下一步增量（可选）**：②⑦⑧⑨⑩⑪⑫⑬⑭⑮⑯⑰⑱⑲⑳ **均已落地**；真实 WebSocket 行情 / 券商·跟单 / Telegram 机器人 / LoRA 微调（Phase 4+，需数据源·基础设施，见全局计划）。
+- **续作㉑（已落地，本节内）——内容页 SEO 补全 + 高优先级 SEO 守卫扩面**：在续作⑳（三主入口页）基础上，再修 3 个**内容/营销页** `about`/`contact`/`glossary`——`glossary` 已有 subtitle 直接用；`about`/`contact` 原无 subtitle，补双语 `subtitle` 后再接 `SeoHead`（description + robots + 复用 `lib/seo.js`）。**边界判定**：全站 ~40+ **计算器页**同为裸 `<title>`，但**刻意不盲改**——各页 Head 格式不一（单行/多行混）、部分无 `subtitle`、无共享机制，盲改 40 页风险高、性价比低（长尾工具页非流量入口）。故高优先级 SEO 集合 = 营销/内容入口页（已全绿），**计算器页作为独立迁移工程**（建共享 `PageHead` + 逐页迁移 + 逐页验证），需专门排期。
+  - 守卫:`tests/aiSeo.guard.test.mjs` 扩为 `HIGH_PRIORITY_SEO_PAGES`（6 页:ai/copilot/strategies/about/contact/glossary）,每页断言 description + robots + SeoHead。全量 **2259/2259 通过、0 fail**(+6)；`npm run build` **EXIT 0、Compiled successfully**。
+  - **诚实判断**：高价值 SEO cohort（3 主入口 + 3 内容 + 首页）已**全绿收口**。剩余计算器页是真实但低优先、高迁移成本的独立工程——不在此继续盲改,避免边际递减与构建风险。
+- **续作⑳（已落地，本节内）——三主入口页 SEO 补全（description + OG + 守卫）**：发现 `/ai`、`/copilot`、`/strategies` 三主入口页只有**裸 `<title>`**、缺 `name="description"`/Open Graph——虽在 `sitemap` 声明可索引，却因缺 meta 而「**索引无料**」（首页 `pages/index.js` 注释已记录此缺陷，曾出现于首页）。修复:三页统一升级到首页标准——`import SeoHead from "../components/SeoHead.js"` + 内联 `<meta name="description" content={L.subtitle}>` + `<meta name="robots" content="index, follow">` + `<SeoHead title/description/path>`(复用 `lib/seo.js` 的 `openGraphMeta`,DRY,不手写 OG)。确认 `lib/sitemap.js` 的 `CORE_ROUTES` 已含三页(`sitemapRoutes()` 已覆盖),无需改 sitemap。
+  - 守卫:新增 `tests/aiSeo.guard.test.mjs`(+7,源码层断言三页各有 description+robots+SeoHead,防回归到裸 title;sitemap 层断言 `sitemapRoutes()` 含 /ai /copilot /strategies)。全量 **2253/2253 通过、0 fail**(+7)；`npm run build` **EXIT 0、Compiled successfully**。
+  - **设计取舍**:`SeoHead` 处理 OG/Twitter/canonical,页面只补 `description`/`robots` 两个非 OG 字段(对齐 `putseller.js` 既有模式);用 `L.subtitle` 作 description(各页已有中英双语副标题,无需新增文案)。
+- **续作⑲（已落地，本节内）——修「0GB」误导 bug(自查新代码发现的真实 UX 缺陷)**：复查 `formatRecommendationBadge` 发现——内存未知时(Firefox/Safari **不暴露** `navigator.deviceMemory` → `effectiveGB=0`)徽章会显示误导的「有效内存 **0GB**」。修复:`eff>0` 才显示 `${eff}GB 内存`/`~${eff}GB RAM`,`eff=0` 改说「最低 / 未知内存」/「minimal / unknown RAM」(仍保留隐私措辞)。意义:Firefox/Safari 用户(浏览器侧 deviceMemory 缺失的常见情况)不再看到错误的「0GB」。
+  - 测试：`tests/modelRecommend.test.mjs` +1(内存未知 → 不含 0GB + 含最低/未知)。全量 **2246/2246 通过、0 fail**(+1)；`npm run build` **EXIT 0、Compiled successfully**。
+  - **诚实判断**：设备感知推荐主题(feature ⑮ + 透明 ⑯ + 守卫 ⑰ + 边缘 bug ⑲)已**彻底完整**。再在同主题上加守卫属边际递减。**最高价值下一步是用户侧**(填 6 key + 跑 4 SQL + 注册 webhook + 法律主体 → 卖书链路上线),或转向**全新且不同**的功能(如隐私控制台页 / 策略市场前端)。
+- **续作⑱（已落地，本节内）——上线操作手册持久化**：把「去哪 / 找什么 / 做什么 / 放哪」逐项手册写成 `docs/DEPLOY_STEPBYSTEP.md`(115 行,可直接照抄),对应 3 个免费服务(Cloudflare R2 / Supabase / Stripe)+ 1 个法律动作。每节含:精确 URL 路径 → 复制哪个字段 → 填进 `.env.local` 哪个键(给出确切行号与示例值)、Supabase 4 个 SQL 按序跑(`schema`→`marketplace`→`price_alerts`→`news_alerts`)、Stripe webhook 需真实域名、占位子串黑名单、验证命令(`check:deploy` 全绿 + `build` EXIT 0)。已核验 4 个 SQL 文件存在、`check:deploy` 当前 3 个集成阻断(Stripe/Supabase/R2)仍为占位(用户侧,非代码)。意义:把用户上线的**唯一真卡点**从「对话里的指引」变成**仓库内可复用、不随会话消失的产物**,直接解锁卖书链路。
+- 仍待你做的（**非代码、非我能代劳**）：① 把 `STRIPE_SECRET_KEY`/`STRIPE_WEBHOOK_SECRET`/`NEXT_PUBLIC_SUPABASE_URL`/`SUPABASE_SERVICE_ROLE_KEY`/`R2_ACCOUNT_ID`/`R2_API_TOKEN` 6 个**真值**填进 `.env.local`(键名已在、值仍 `[placeholder]`；占位判定见 `checkDeploy.mjs` 的 `PLACEHOLDER=/your|xxxx|placeholder|todo|示例|粘贴|你的|sample|\$<|<\w+>|\[\w+\]/i,真值须**不含**这些子串)② 在 Supabase SQL Editor 按序跑 `supabase/schema.sql`→`marketplace.sql`→(可选 `price_alerts.sql`→`news_alerts.sql`)③ Stripe Dashboard 注册 webhook 端点取得 `STRIPE_WEBHOOK_SECRET` ④ 跑真模型 + 走法律主体。
+
+> 一句话：项目自述的「信任层护城河」`strategyAuditor` 从「只在测试里跑」变成「每个已上架策略详情页真实露出 0-100 可信度裁决 + 双语疑点 + 改进建议」，并与既有重量档审计协同（被篡改→自动拉低分），护城河终于可见。
+
+---
+
 ## 1. 平台验证（你问的「用什么平台」）
 
 | 手册建议 | 当前实际（已落地） | 是否要改 |
@@ -591,4 +675,313 @@ public/ebooks/index.json       重写为新 25 本目录（清下划线、字段
 > 当时因涉及 **Stripe 产品 id 归属**（商业决策）未擅自改动；审计确认 catalog 现已对齐，此告警解除。
 </details>
 
+## 续作㉒ — 计算器/工具页 SEO 批量补齐（高价值产品页缺口收口）
+
+**背景**：全站 ~100 个计算器/工具页（kelly/annuity/calmar/black-swan/…）曾是裸 `<Head><title>{L.title}</title></Head>`，缺 `name="description"` + Open Graph。这些正是「用户会去 Google 搜」的产品级页面（如 `kelly criterion calculator`），SEO 缺口比之前判断的更大——**不是低优先，是高价值**。
+
+**做法（安全优先，非盲改 100 文件）**：
+1. **幂等 codemod** `scripts/addSeo.mjs`（默认 dry-run，`--apply` 写盘）：
+   - 只迁「源码含 `subtitle:` **且** `<title>` 真正引用 `L.title`」的页 → 保证 `L` 在渲染作用域、`L.subtitle` 有值；
+   - 保留原 `<Head>/<title>`，仅在其后追加 `<meta name="description" content={L.subtitle}>` + `robots` + `<SeoHead>`（复用 `lib/seo.js` 的 OG/Twitter/canonical，DRY）；
+   - 自动跳过 `_app/_document/api/404/500/en/动态路由[...]` 及已含 `SeoHead` 的页。
+2. **踩坑 → 修复**：首轮误伤 `launchcheck.js`（内部运营页，`<title>` 用 `{view ? view.title}` 而非 `L.title`，组件无 `L` → 渲染期 `ReferenceError: L is not defined`）。
+   - 修复：`git checkout` 回退该页 + 给 codemod 加**安全闸**（`<title>` 必须含 `L.title` 才迁），排除 `launchcheck/privacy/terms/putseller` 等用 `view/meta/t` 源、无 `L` 的页。
+3. **结果**：`SeoHead` 页 **9 → 108**（迁移 99 页，含 kelly/annuity/calmar/black-swan/breakeven/compound/fire/dca/backtest/expectancy/risk-ruin/risk-budget/drawdown/sharpe/sortino 等）。
+4. **守卫** `tests/calculatorSeo.guard.test.mjs`（+32 断言）：
+   - 15 个高价值工具页各锁 `description + SeoHead + robots`；
+   - **全局熔断线**：使用 `SeoHead` 的页面数 ≥ 100（有人大规模误删即触发）；
+   - **非-L 页防护**：`launchcheck/privacy/terms/putseller` 不得含 `content={L.subtitle}`（防再误伤）。
+
+**验证**：`npm run build` EXIT 0（`✓ Compiled successfully`，无 `L is not defined`）；全量 **2291/2291** 通过（2259 → 2291，+32 守卫）。
+
+**边界**：`launchcheck/privacy/terms/putseller`（用 `view/meta/t` 源、无 `L`）本次**未迁**——它们需各自用源补描述，属独立小改，不并入本批（避免再引入 `L is not defined` 风险）。`scripts/addSeo.mjs` 保留为可复用幂等工具（后续新增页可再跑）。
+
+**㉒ 收尾（4 个非-L 页各自用本真源补 SEO，不再依赖 L.subtitle）**：
+- `lib/legalContent.js`：`TERMS_META`/`PRIVACY_META` 各加 `description` 字段（中英）。
+- `pages/privacy.js`/`pages/terms.js`：加 `import SeoHead` + Head 补 `meta description={meta.description}` + `robots` + `<SeoHead path="/privacy|/terms">`。
+- `pages/launchcheck.js`：内部运营页——注释虽写"noindex"但**实际漏加 meta**（默认被索引，bug）；补 `robots="noindex, nofollow"`，禁收录（不外泄部署状态）。
+- `pages/putseller.js`：**已自带完整 SEO**（description+keywords+robots+canonical+OG+JSON-LD），无需再动；codemod 的 `L.title` 安全闸已正确跳过它。
+- 守卫 `tests/calculatorSeo.guard.test.mjs` 加 3 块正向断言（legal 页用 meta.description+SeoHead / launchcheck noindex / putseller 完整 SEO），并保留"非-L 页不得含 `{L.subtitle}`"防再误伤。
+- **验证**：全量 **2294/2294**（+3 块），build EXIT 0。至此 SEO 缺口全收口：可索引页 111 个带 `SeoHead`+description，内部页 noindex。
+
+**㉒ 二收尾（codemod 过度索引 bug + sitemap 缺口，发现并修复）**：
+- **审计**（一次性脚本 `scripts/seocheck.mjs`，已删）发现 11 个「有 SEO 但不在 sitemap」的页。按「是否个性化/功能性」分类：
+  - **5 个过度索引 bug**（codemod 把 `index,follow` 误加到 auth/反馈/搜索/个性化页）：`login`/`nps`/`search`/`watchlist`/`paper` → 全部改 `robots="noindex, nofollow"`。登录页/搜索结果页/个人持仓页被搜索引擎收录是 SEO 缺陷（重复内容、泄露登录态）。
+  - **5 个真缺口**（公开内容/营销/工具页，有 `index,follow` 却不在 sitemap → SEO 白做）：`black-swan`/`compare`/`submit`/`glossary`/`contact` → 补进 `lib/sitemap.js` 的 `CORE_ROUTES`（104→109 条）。
+- **codemod 健壮化**：`scripts/addSeo.mjs` 加 `NOINDEX_PAGES` 集合，对上述 5 页写 `noindex,nofollow` 而非 `index,follow`（对未来新增页也安全）。
+- **守卫**：`tests/calculatorSeo.guard.test.mjs` 加 6 条（5 页 noindex + 5 公开页在 sitemap）。
+- **快照刷新**：`tests/sitemapFresh.test.mjs` 守卫触发（静态 `public/sitemap.xml` 与动态路由漂移）→ 跑 `npm run generate:sitemap` 重新生成快照（109 条）。
+- **验证**：全量 **2300/2300**（+6），build EXIT 0。SEO 全收口：111 公开页可索引且在 sitemap，10 个 auth/反馈/搜索/个性化页 noindex。
+
+**㉒ 三收尾（全量 robots 审计：再补 4 个漏设 noindex 的页）**：
+- 审计发现 9 个「完全无 robots meta」的页（默认可索引），其中 4 个应 noindex 却漏设：
+  - `dashboard`（我的仪表盘，`router.push("/")` 需登录=个性化）→ `noindex, nofollow`。
+  - `en`/`zh`（locale 别名重定向，注释已写 noindex 但**实际漏加 meta**，bug）→ `noindex, nofollow`。
+  - `500`（错误页）→ `noindex, nofollow`。
+- `digest`（每日信号简报，公开落地+结构化数据+在 sitemap）与 `edge`/`winrate`（公开内容，已在 sitemap）经核查**无需改动**；`_app`/`_document` 为 Next 内部文件，跳过。
+- **codemod 健壮化**：`NOINDEX_PAGES` 扩到 9 项（`login/nps/search/watchlist/paper/dashboard/en/zh/500`），未来重跑自动对这 9 页写 noindex。
+- **守卫**：`tests/calculatorSeo.guard.test.mjs` 的 noindex 列表扩到 10 项（+`dashboard/en/zh/500` + 既有 `launchcheck`）。
+- **终检**：10 个 noindex 页全部 `noindex=true` 且无 `index,follow` 残留；全量 **2304/2304**（+4），build EXIT 0。
+
+**㉒ 四收尾（SEO↔sitemap 双向一致性审计 + 修复 dashboard 矛盾）**：
+- 新增 `scripts/seoAudit.mjs` 做双向审计：① 每个 `index,follow` 页都在 sitemap；② 每个 `noindex` 页都不在 sitemap；③ 每条 sitemap 都有真实页面（无 404）。
+- **发现真问题**：`dashboard` 上轮改 noindex 后**仍在 `CORE_ROUTES`**（自相矛盾——既告诉爬虫收录又 noindex）→ 从 `lib/sitemap.js` 的 `CORE_ROUTES` 移除 `/dashboard`，重生成快照（108 条）。
+- **审计通过**：108 个 indexable 全在 sitemap、11 个 noindex 全不在、108 条 sitemap 全有页面；`✓ SEO↔sitemap 完全一致`。
+- **守卫**：`tests/calculatorSeo.guard.test.mjs` 加 2 条不变量（noindex 页不得进 sitemap / sitemap 每条有对应页面），永久防回归。
+- **验证**：全量 **2306/2306**（+2），build EXIT 0。`scripts/seoAudit.mjs` 保留为人读诊断工具。
+
+**㉒ 五收尾（性能审计 + 重依赖懒加载回归守卫）**：
+- **性能审计结论（健康）**：首页 `/` 初始 JS 仅 340KB 原始（~120KB gzip），属 React+Next14 正常偏优；
+  绝对最大 chunk 是 `@mlc-ai/web-llm`（~6MB 原始 / 2MB gzip），但经核查**仅 `await import` 动态加载、0 页静态引用**，
+  首屏零负担（正确懒加载）。`@stripe/stripe-js` 走推荐 `loadStripe`（0 静态 import）。
+  `@supabase/supabase-js` 经 `lib/supabase.js` 单一封装，且调用方（如 `login`）刻意动态 import 该封装。
+  构建期 `prebuild`（checkLeak+generateSitemap）仅 0.05s。依赖精简（7 个运行依赖）。**无明显性能 bug 可修**。
+- **真实缺口**：仓库有领域性能测试（`tests/performance.test.mjs` = 交易绩效），但**无任何 Web 性能/懒加载回归守卫**——
+  未来若有人误把重依赖写成顶部静态 import，会重现 2MB+ 首屏灾难而无人察觉。
+- **新增 `tests/webPerf.guard.test.mjs`（源码级、不依赖 .next 构建，随 `npm test` 跑，4 条断言）**：
+  ① `@mlc-ai/web-llm` 0 个顶部静态 import；② 其动态 import ≥1（确保按需路径未被误删）；
+  ③ 重型可视化/3D 库（echarts/plotly/three/d3/tfjs/onnxruntime-web）均不得静态引入首屏；
+  ④ `@supabase/supabase-js` 仅经 `lib/supabase.js` 单一封装边界静态引入。
+- **验证**：全量 **2310/2310**（+4），build EXIT 0。该守卫与 SEO 守卫同属「锁定已达最优态、防回归」的硬化。
+
+**㉒ 六收尾（a11y 审计 + WCAG 1.4.1「颜色非唯一信号」金融守卫）**：
+- **a11y 审计结论（健康）**：表单 340/340 输入均为**包裹式 `<label>`**（有效关联，非 0 标签 bug）；
+  有 `SkipLink`/`AccessibilityShell`/`CookieConsent` 基建 + `:focus-visible`（WCAG 2.4.7）/`prefers-reduced-motion`（2.3）守卫；
+  数据层风险/评级分类**始终同时返回 `{label, labelEn, color}`**，架构上永不纯颜色。**无 a11y bug 可修**。
+- **真实缺口**：风险/回撤/评级是金融 UI 最高负载的判断信号，但**无守卫锁死「永不纯颜色」不变量**
+  （WCAG 1.4.1）——未来若某分支退化为只回 color 漏 label，会悄悄伤及红绿色盲用户而无人察觉。
+- **新增 `tests/a11yColor.guard.test.mjs`（4 条断言，跨全输入域驱动三个分类函数）**：
+  ① `riskTier` 全回撤区间 + 空/NaN 边界；② `rGrade` R 全区间 6 档；③ `gradePerformance` 空 + 各预设；
+  每分支断言同时含 中文 `label` + 英文 `labelEn` + `color`（双通道）；④ 反例自检：纯颜色对象必被判违规（防守卫空转）。
+- **验证**：全量 **2314/2314**（+4），build EXIT 0。
+
+**㉒ 七收尾（i18n 一致性审计 + 揪出 1 处英文崩溃真 bug + 守卫）**：
+- **审计结论**：i18n 两种模式——① 预设名（`label` 仅中文，英文走 `L.presetLabels` locale 映射，缺则回退 `p.label` 中文）；
+  ② 分类输出（恒带 `label`+`labelEn` 成对）。`label:`(504) 远多于 `labelEn:`(143) 系预设名本就中文单语，**非 bug**。
+- **揪出 1 处真崩溃 bug（`pages/twrr.js`）**：该页引用 `const L = lang === "en" ? en : zh`，但**全文件无 `const en = {}` 定义、亦未 import** →
+  英文模式 `L = undefined`，渲染期 `L.title/L.subtitle/L.presetLabels[id]` 全部 **TypeError 整页崩溃**；`npm run build` 因 SSR 默认 zh 故 EXIT 0、掩盖此缺陷（线上英文用户必崩）。
+- **排除 3 处误报（坚持逐一核实，避免误改）**：`privacy`/`terms` 经 `lib/legalContent.js` 的 `PRIVACY_META.en`/`TERMS_META.en`（双语完整），
+  `putseller` 有本地 `meta.en` 块——三者 `en` 皆有源，**非 bug**。
+- **修复**：为 `twrr.js` 补齐 `const en = {...}`（镜像 `zh` 全字段：title/subtitle/howTo/presetLabels/resultTitle/各 label/bandText/learn，译英文）。
+- **新增 `tests/i18nPresetLabels.guard.test.mjs`（源码级、随 `npm test` 跑，4 条断言）**：
+  ① 多页解析到 presetLabels（反空转）；② 每页 zh/en 的 presetLabels id 集**完全对称**（无单语孤标）；
+  ③ 各 id 文案非空（防空串静默回退）；④ **双语页若用 presetLabels 必须 ≥2 块**（抓 twrr 那类「漏 en 致英文崩溃」，build 不报错故须源码守卫锁死）。
+- **验证**：全量 **2318/2318**（+4），`npm run build` EXIT 0。i18n 维度收口：修掉 `twrr.js` 英文崩溃真 bug，
+  新增 **i18nPresetLabels.guard** 把「双语 presetLabels 完整对齐」永久锁死。
+
+**㉒ 八收尾（金融计算正确性审计 + 数值稳定回归守卫）**：
+- **审计结论（健康）**：逐一核查 8 个比率/计算模块（`sharpe`/`sortino`/`calmar`/`tailRatio`/`omega`/`cagr`/`leverage`/`performance`），
+  除零与边界处理**全部严谨**：零分母恒归一为哨兵值（`sharpe`/`sortino`/`calmar` 零分母→`null`；`tailRatio` 下界分位 0→`0`；`omega` 无下行→`999`/`0`），
+  非法输入恒 `valid:false`（`n<2`/`freq≤0`/收益≤−100%），`cagr` 对 `years≤0/start≤0/end≤0`→`null`，五个 `*Verdict` 对 `null/NaN/Infinity` 恒返回定义串不抛，
+  正常小数输入恒有限。**无金融计算 bug 可修**。
+- **实测印证**：先写临时探测脚本跑 21 项边界断言，首轮 2 项「FAIL」经分析均为**探测脚本误用**（`tailRatio` 用分位非求和、`sharpeSummary` 期望小数非百分数——UI 经 `parseReturns` 先 ÷100），
+  修正输入后 21/21 全绿——反向印证模块数学严谨，**非代码缺陷**。
+- **真实缺口**：金融比率是全站最「数值敏感」的逻辑，但此前**无守卫锁死「零分母→哨兵、绝不 NaN/Infinity」不变量**——
+  未来若有人删掉 `denom>0 ? … : null` 特判或改裸除法，会悄悄把 `NaN`/`Infinity` 泄漏到 UI、JSON-LD、仪表盘而无人察觉。
+- **新增 `tests/financialCalc.guard.test.mjs`（11 条断言）**：① 五比率零分母→规范哨兵（sharpe/sortino/calmar→null、tail→0、omega→999/0，绝不 NaN/Infinity）；
+  ② 非法输入→`valid:false`（带 reason）；③ `cagr` 非法几何→null；④ 五 `*Verdict` 对 null/NaN/Infinity 恒返回字符串不抛；
+  ⑤ 正常小数序列→比率有限；⑥ 业绩记分卡空/全零不崩 + 评级恒三通道；⑦ **反例自检**：把 null 哨兵换成 NaN 必被「等于 null/有限」断言判违规（防守卫空转）。
+- **验证**：全量 **2329/2329**（+11），`npm run build` EXIT 0（✓ Compiled successfully）。金融计算维度收口：
+  代码层无缺陷，新增 **financialCalc.guard**（11 条）把「零分母→哨兵、绝不 NaN/Infinity」的数值稳定性永久锁死。
+- **六维加固全景（㉒ 系列收口）**：SEO（㉒ 一~四）、性能（㉒ 五 webPerf.guard）、a11y（㉒ 六 a11yColor.guard）、
+  i18n（㉒ 七 i18nPresetLabels.guard + 修 twrr 英文崩溃）、金融计算（㉒ 八 financialCalc.guard）——每维均「审计→修真 bug（若有）→加源码级守卫锁已达最优态」。
+
+**㉒ 九收尾（i18n 字段级对称审计 + Cloudflare Edge 适配层守卫）**：
+- **i18n 字段级对称审计（彻底收口 i18n 维度）**：在 ㉒ 七（仅查 presetLabels）之上，扩展两层审计——
+  ① 顶层字段：111 个「有 en 块且用 L=lang」的页，**en 顶层 key 比 zh 少 = 0 缺口**；
+  ② 嵌套子 key：对每个嵌套对象（presetLabels/labels/bandText 等）对比 zh/en 子 key，**0 缺口**。
+  结论：twrr.js「整块缺 en」是**唯一** i18n 崩溃 bug（㉒ 七 已修）；其余 111 页 locale 字段完全对称，i18n 维度无剩余缺口。
+- **Cloudflare Edge 适配层守卫（补真实高价值盲区）**：`lib/edge-res.js` 的 `toEdge()` 是【全站 30+ edge API 路由的命脉】
+  （把 Node 风格 `res.status().json()` 包成 Cloudflare 可跑的 `new Response`，修「整站 API 500」），但此前 **0 直接测试**——
+  各路由测试只断言业务返回，未必锁死 toEdge 的包装不变量。新增 **`tests/edgeRes.guard.test.mjs`（7 断言）**：
+  ① status().json()→new Response 透传；② handler 已返回 Web Response 则直接采用；③ **204/205/304 无体强制**（CF 对带 body 的 204 会报错）；
+  ④ json() 自动补 Content-Type / send() 文本 / redirect() 设 Location；⑤ 镜像到「写入即抛」res 时 safe() 吞错、返回仍正确；
+  ⑥ readJsonBody 跨 Web 流/Node 对象/字符串/非法 JSON/无 req 正确解析或 {}；⑦ **反例自检**：带 body 的 204 必抛（证明无体分支不可删）。
+- **验证**：全量 **2336/2336**（+7），`npm run build` EXIT 0。新增 **edgeRes.guard**（7 条）把「全站 edge 命脉」回归防护永久锁死。
+- **盲区扫描（lib 纯函数测试覆盖）**：161 个 lib 模块中仅 6 个无测试引用，其中 4 个为 browser/edge 客户端（checkoutClient/newsAlertsClient/useNewsAlerts/webVitals.client，依赖 window 难纯测），
+  `edge-res` 已补（本项），`watchlist` 为纯前端 localStorage + useSyncExternalStore（可测但价值中，按需补）。
+
+**㉒ 十收尾（VaR/CVaR + 风险预算的「理论不变量」守卫）**：
+- **审计结论（健康）**：在 ㉒ 八（8 模块）之上扩审 `lib/var.js` + `lib/riskBudget.js`，至此**已审计 10 个金融计算模块，0 缺陷**——
+  var.js 的 A&S 7.1.25 erf 近似、二分法逆 CDF、VaR/ES 公式、时间缩放（σ·√(h/252)）全部标准正确，且 **ES(CVaR)≥VaR** 恒成立；
+  riskBudget.js 各除零特判（`maxUnits`/`positionPct`/`perStrategyRisk`/`riskAmount` 对 ≤0 归零）严谨无漏。
+- **新增 `tests/varRisk.guard.test.mjs`（7 断言，锁「数学正确性」而非仅边界）**：
+  ① `stdNormalCdf(0)=0.5` 精确对称 + 单调；② `stdNormalQuantile` 是 CDF 左逆（Φ(Φ⁻¹(c))≈c）+ 0.95→1.645/0.99→2.326；
+  ③ `parametricVar` 非法输入→null + **ES≥VaR**（CVaR 理论核心，防"把 α=1−c 误写成 c"回归）；④ VaR 随置信度单调递增；
+  ⑤ `historicalVar` 点数<10/c 越界→valid:false + ES≥VaR；⑥ `riskBudget` 除零特判→0 + band 分级全覆盖；⑦ 反例自检（ES<VaR / CDF(0)≠0.5 必被捕获）。
+- **教训**：首轮 1 处断言误判（把合法置信度 c=0.5 当越界），非代码 bug——印证 var.js 数学正确；修正断言后 7/7 全绿。
+- **验证**：全量 **2343/2343**（+7），`npm run build` EXIT 0。新增 **varRisk.guard**（7 条）把 VaR/CVaR 的理论不变量永久锁死。
+- **金融计算维度最终全景**：sharpe/sortino/calmar/rMultiple/tailRatio/omega/performance/leverage/riskBudget/var **10 模块全审、0 缺陷**；
+  3 个守卫（financialCalc/varRisk + ㉒ 八）共 18 条断言，覆盖「零分母→哨兵、绝不 NaN/Infinity、ES≥VaR、CDF/quantile 互逆、单调性」。
+
+---
+
+**㉒ 十一（新增功能：RSI 相对强弱指标计算器，从 0 落地一个高价值工具）**：
+- **背景与定位**：守卫范式（㉒ 七–十）已穷尽（10 金融模块 0 缺陷、i18n 0 缺口、edge-res 已锁、37 端点安全无漏），
+  转入「新增用户可见功能」。勘察 84 个 TOOLS + 全页面，定位真缺口：
+  **RSI 是三大最常用技术指标之一，但无独立页/独立 lib**（仅在 `lib/backtest.js` 作策略指标），
+  Max Pain 需期权链（复杂，暂缓）。**RSI 自包含**（用户输入价格序列即算，无需外部行情），高价值、可独立端到端交付。
+- **交付物（4 处，端到端）**：
+  ① **`lib/rsi.js`**（纯函数，73+ 行）：`rsi()`（Wilder 平滑，**与 backtest.rsi() 逐位一致，保证全站 RSI 跨页一致**，首个有效值落 index=period）、
+  `latestRsi()`、`rsiBand()`（超买/超卖/中性/无效，三通道 label/labelEn/color 供 a11y）、
+  `rsiDivergence()`（顶/底背离：近端窗口分两半比价格/RSI 极值）、`rsiSummary()`（综合视图，数据不足→valid:false 绝不抛）、
+  `parsePrices()`（逗号/分号/空格分隔 + 剔除非正数）、`RSI_PRESETS`（5 个示例）。
+  ② **`pages/rsi.js`**（190 行）：仿 var.js 模板，SeoHead + CalcLd(自动取 TOOLS 元数据注入 SoftwareApplication JSON-LD) +
+  HowTo/面包屑 JSON-LD + Navbar/Footer/CrossLinks + 中英双语 locale + 5 预设按钮 + 结果卡 + 学习区。
+  ③ **`lib/toolsIndex.js`**：新增 rsi 条目（technical 类，f Fibonacci 之后），CalcLd 经 `getToolBySlug('rsi')` 自动接入。
+  ④ **`tests/rsi.guard.test.mjs`**（9 断言）：① 与 backtest.rsi 逐位一致；② 全涨→100/全跌→0、首个有效值在 index=period；
+  ③ 取值恒 [0,100]；④ 判定 + 边界(70/30) + 三通道完整；⑤ parsePrices 多分隔符 + 剔非正数；⑥ 背离数据不足→none 绝不抛；
+  ⑦ rsiSummary 不足→valid:false；⑧ 反空测（上涨→超买、震荡→中性，证明断言非平凡）；⑨ RSI_PRESETS 全可解析且合法。
+- **过程纠错**：① `topDivergence` 预设序列未真正触发背离（末点未超近期高点），改为诚实的 `momentumExhaustion`（高位动量衰竭，页面如实展示检测）；
+  ② 新增页面后 `tests/sitemapFresh.test.mjs` 捕获 sitemap 漂移（`/rsi` 缺失）——**测试在干活**，跑 `npm run generate:sitemap`（108→109 URL）即绿。
+- **验证**：`node --test` 全量 **2352/2352**（+9 rsi.guard，+1 sitemap 已重生成），`npm run build` EXIT 0，`/rsi` 入构建（4.67 kB）。
+- **价值**：从 0 新增一个生产级双语计算工具（页 + lib + 索引 + 守卫 + sitemap + JSON-LD），
+  复用全站既有范式（SeoHead/CalcLd/JSON-LD/CrossLinks/i18n/预设/守卫），零新依赖；RSI 算法与回测引擎共享单一事实源。
+
+---
+
+**㉒ 十二（新增功能：Max Pain 最大痛点计算器，从 0 落地第二个高价值工具）**：
+- **背景**：继 RSI 后，定位期权类缺口——**Max Pain 全站 0 引用**（`lib/options.js` 已有 Black-Scholes/期权链，数据基础齐备）。
+  Max Pain = 使全部未平仓期权买方总内在价值最小的结算价，常被视为到期日股价磁心；自包含（合成 OI 剖面，无需真实行情）。
+- **交付物（4 处，端到端）**：
+  ① **`lib/maxPain.js`**（纯函数）：`buildStrikes`（spot×(1±pct) 行权价网格）、`oiProfile`（钟形/均匀未平仓量剖面）、
+  `totalIntrinsic`（结算价 S 处卖方总赔付=Σ内在×OI×合约规模）、`maxPain`（细网格 argmin 痛点 + 偏移% + 赔付节省% + 痛点曲线）、
+  `MAXPAIN_PRESETS`（4 情景：股票对称/看多偏重/看跌偏重/加密宽 IV 均匀）。
+  ② **`pages/max-pain.js`**：仿 var.js 模板，SeoHead + CalcLd(取 TOOLS 元数据注入 JSON-LD) + HowTo/面包屑 + Navbar/Footer/CrossLinks + 中英双语 + 4 预设 + OI 模型/偏斜滑块 + 结果卡 + 学习区。
+  ③ **`lib/toolsIndex.js`**：新增 max-pain 条目（options 类，putseller 之后）。
+  ④ **`tests/maxPain.guard.test.mjs`**（9 断言）：① 对称 OI→痛点≈spot；② oiSkew -1→1 痛点单调下降；
+  ③ 看多偏重→痛点<spot/看跌偏重→>spot；④ buildStrikes 升序+区间；⑤ oiProfile bell 在 ATM 最重/uniform 全 1；
+  ⑥ totalIntrinsic 低价 put 主导/高价 call 主导/S=K→0/contractSize 非法回退 100；⑦ 非法 spot→valid:false 绝不抛；⑧ 反空测 call/put 痛点显著不同；⑨ 预设全合法 + 方向校验。
+- **过程纠错（linkIntegrity 捕获真 bug）**：初建页面命名为 `pages/maxPain.js`（camelCase），但 TOOLS href 是 `/max-pain`（kebab，站点约定）。
+  `tests/linkIntegrity.test.mjs` 把 `/max-pain` 映射到 `pages/max-pain.js` 报「无对应页面」——**Next 把 `/max-pain` 映射到 `pages/max-pain.js`，
+  故 camelCase 命名使该页在 `/max-pain` 下不可达**。`mv` 为 kebab 后修复；全站已确认无 camelCase 多词页。
+- **验证**：`node --test` 全量 **2361/2361**（+9 maxPain.guard；sitemap 110 URL），`npm run build` EXIT 0，`/max-pain` 入构建（4.56 kB）。
+- **价值**：从 0 新增第二个生产级双语期权工具，复用全站范式；Max Pain 数学与直觉完全吻合（对称→≈spot、偏斜→痛点平移）；
+  再次印证 linkIntegrity 守卫在「href↔文件名一致性」上有效拦截真回归。
+
+---
+
+**㉒ 十三（新增功能：布林带 + MACD 两个独立指标页，复用 backtest 数学为单一事实源）**：
+- **背景**：`lib/backtest.js` 已导出 11 个指标(sma/ema/rsi/atr/bollinger/macd/stochastic/williams/obv/adx/cci),但**仅 rsi 有独立页**。本轮把 backtest 的 `bollinger`/`macd` 数学封装成两个生产级双语计算器(零新依赖、单一事实源)。
+- **交付物(8 处，端到端 ×2)**：
+  ① **`lib/bollinger.js`**：`bollingerSummary`(复用 `backtest.bollinger` → 上下中轨 + %B + 带宽 + 超买/超卖/中性判定)、`parsePrices`、`BOLLINGER_PRESETS`(上涨突破/下跌跌破/窄幅震荡)。
+  ② **`lib/macd.js`**：`macdSummary`(复用 `backtest.macd` → MACD/信号/柱状图 + 最近金叉/死叉 + 多/空/中判定)、`MACD_PRESETS`(金叉/空头/快速 5/13/5)。
+  ③ **`pages/bollinger.js` + `pages/macd.js`**：双语页,序列输入 + 周期/参数 + 预设 + 结果卡 + 学习区。
+  ④ **`lib/toolsIndex.js`**：新增 bollinger/macd 两条目(technical 类)。
+  ⑤ **`tests/bollinger.guard.test.mjs`(7)+ `tests/macd.guard.test.mjs`(7)**：上>中>下、中轨=均值、突破方向、带宽单调/反空测、金叉/死叉、hist 符号一致、非法回退、预设全合法。
+- **过程纠错(关键——避免坏范式)**：初版页面误抄 `pages/var.js` 的**过时范式**(`CalcLd(META)`、`HowTo`/`breadcrumb`、`BilingualText`、本地 lang state)——
+  这些模块/导出(`components/HowTo`、`lib/structuredData` 的 `breadcrumb`、`BilingualText`)**根本不存在**,必崩。
+  改用**真正可用范式 `pages/rsi.js`**：`useLanguage()` + `L = lang==="en"?en:zh`、`Head`+`SeoHead path=`、`<CalcLd slug=... />`、
+  `StructuredData`+`howToLd/breadcrumbLd`(来自 `lib/jsonLd`)、`Navbar/Footer/CrossLinks` **无 props**(`CrossLinks` 用 `slug=`)。
+  确认 `getToolBySlug` 按 `href` 匹配、`crossLinksFor` 对未知 slug 优雅返空,故只需 TOOLS 条目 + 正确页面,无需额外注册。
+- **验证**：`node --test` 全量 **2375/2375**(+14 守卫),`npm run build` EXIT 0(`/bollinger` 4.19 kB、`/macd` 4.18 kB),sitemap 110→112 URL。
+- **价值**：从 0 新增两个生产级双语指标页,数学与 backtest 引擎逐位一致(单一事实源);并**纠正了一处会崩的坏范式**——确立 rsi.js 为后续指标页的唯一正确模板。
+
+---
+
+**㉒ 十四（新增功能：随机指标 Stochastic + ADX 两个独立指标页，首个 OHLC 输入类，复用 backtest 数学）**：
+- **背景**：承接 ㉒ 十三。`lib/backtest.js` 的 `stochastic`/`adx` 与 rsi/bollinger/macd 不同——**需要 OHLC(高/低/收)**,而非仅收盘价。本轮把它们封装为两个生产级双语计算器,并新建共享 OHLC 解析器。
+- **交付物(端到端 ×2 + 1 共享)**：
+  ① **`lib/candleInput.js`（新增共享解析器）**：`parseCandles`（每行 `high,low,close`，换行/分号分隔，剔除非正/缺字段行）+ `lastValid`。bollinger/macd 用 `parsePrices`(仅收盘),stochastic/adx 用 `parseCandles`(OHLC)——单一事实源、零新依赖。
+  ② **`lib/stochastic.js`**：`stochasticSummary`（复用 `backtest.stochastic` → %K/%D + 超买/超卖/中性判定 + 最近金叉/死叉）、`STOCH_PRESETS`（高位超买/低位超卖/快速 3/1）。
+  ③ **`lib/adx.js`**：`adxSummary`（复用 `backtest.adx` → ADX/+DI/−DI + 强度(强/有/弱) + 方向(多空)判定）、`ADX_PRESETS`（强上升/强下降/震荡）。
+  ④ **`pages/stochastic.js` + `pages/adx.js`**：双语页,OHLC 文本域输入 + 周期参数 + 预设 + 结果卡 + 学习区。
+  ⑤ **`lib/toolsIndex.js`**：新增 stochastic/adx 两条目(technical 类)。
+  ⑥ **`tests/stochastic.guard.test.mjs`(7)+ `tests/adx.guard.test.mjs`(7)**：超买/超卖方向、反空测(高位 %K>低位 %K、震荡 ADX<趋势 ADX)、数据不足、非法回退、值域 [0,100]、预设全合法。
+- **过程纠错（关键——又踩一处坏范式）**：初版页面照搬了带 `localStorage` 持久化的范式,引用了**不存在的 `../lib/constants.js`(`isClient`/`STORAGE_PREFIX`)**,导致 build 报 `Module not found`。
+  正确模板是 **`pages/macd.js`（无 `useEffect`、无 `localStorage`、仅 `useState`+`useMemo`）**,据此删除两页的 `useEffect`/`isClient`/`STORAGE_PREFIX`/`restored`/`applyFromState` 后 build 通过。
+  结论修正:**后续指标页模板 = macd.js（无 localStorage）,而非带持久化的旧版。**
+- **OHLC 预设需足量数据**：stochastic minLen = kP+dP−1(14+3−1=16);ADX minLen = 2×period+1(29)。ADX 三预设最初仅 27 根 → 不足,补到 31 根方有效。
+- **验证**：`node --test` 全量 **2389/2389**(+14 守卫),`npm run build` EXIT 0(`/adx` 4.37 kB、`/stochastic` 4.37 kB),sitemap 112→114 URL。
+- **价值**：从 0 新增两个 OHLC 类指标页(首个),确立「收盘价类用 `parsePrices`、OHLC 类用 `parseCandles`」的输入分流;并再次纠正一处坏范式(macd.js 才是正确模板)。
+
+---
+
+**㉒ 十五（新增功能：Williams %R + CCI 两个独立指标页，OHLC 动量震荡类，复用 backtest 数学）**：
+- **背景**：承接 ㉒ 十四。`lib/backtest.js` 还有 `williams`(%R，值域 [−100,0])/`cci`(价格偏离均值程度)两个动量震荡指标无独立页。本轮把它们封装为两个生产级双语计算器,继续复用 `lib/candleInput.js` 的 `parseCandles`(OHLC),模板 = `macd.js`(无 localStorage)。
+- **交付物(端到端 ×2)**：
+  ① **`lib/williams.js`**：`williamsSummary`(复用 `backtest.williams` → 最新 %R + 超买 >−20 / 超卖 <−80 / 中性判定 + bandLabel/Color)、`WILLIAMS_PRESETS`(高位超买/低位超卖/中部震荡,minLen=period=14)。
+  ② **`lib/cci.js`**：`cciSummary`(复用 `backtest.cci` → 最新 CCI + 超买 >+100 / 超卖 <−100 / 中性判定)、`CCI_PRESETS`(强势超买/弱势超卖/均值回归,minLen=period=20)。
+  ③ **`pages/williams.js` + `pages/cci.js`**：双语页,OHLC 文本域输入 + 周期参数 + 预设 + 结果卡 + 学习区;结果卡用 lib 返回的 `bandLabel/bandLabelEn`(语言感知),避免 i18n 预设标签与信号标签键冲突。
+  ④ **`lib/toolsIndex.js`**：在 adx 之后新增 williams/cci 两条目(technical 类)。
+  ⑤ **`tests/williams.guard.test.mjs`(7)+ `tests/cci.guard.test.mjs`(7)**：超买/超卖方向、反空测(高位 %R>低位 %R、强势 CCI>弱势 CCI)、数据不足、非法回退、值域 [−100,0]、中性 |CCI|<100、预设全合法。
+- **过程纠错(预设诚实)**：CCI 中性预设初用窄幅震荡(98–102),因 CCI 对平均偏差 MAD 极敏感,窄幅震荡反而放大 CCI 到 101.8 → 误判为 overbought。改用真正贴近均值的序列(末点=均值),CCI=0.0/neutral 方正确。Williams 预设一次通过(高位 −4.3 / 低位 −91.3 / 中部 −50.0)。
+- **验证**：`node --test` 全量 **2403/2403**(+14 守卫),`npx next build` EXIT 0(`/williams` 3.97 kB、`/cci` 4.05 kB),sitemap 114→116 URL。
+- **价值**：从 0 新增两个 OHLC 动量震荡类指标页,延续「单参数 + 反空测 + 预设诚实」范式;累计 backtest 指标页 7 个(rsi/bollinger/macd/stochastic/adx/williams/cci)。
+
+---
+
+**㉒ 十六（新增功能：7 个指标页全量补图 + 渲染器增强,收口「纯 SVG 指标图」支线）**：
+- **背景**：㉒ 十一~十五 已建 7 个指标页,但仅 4 个(stochastic/adx/williams/cci)有图卡,且预设过短导致图表近乎空(实测 stoch %K/%D=1 点、williams/adx=3、cci=5;rsi/macd/bollinger 完全无图卡)。本轮收口「图表 UX」支线,让 7/7 指标页都画出可读折线。
+- **交付物**：
+  ① **`lib/indicatorChart.js` 增强**：(a) 新增 `extendPreset(series, nPre)`——把 OHLC 序列「前置」nPre 根同向引导 K 线(沿首尾收盘斜率外推、复用首根振幅),**尾窗逐字不变**故末值分类不变(分类守卫仍过),仅延长预热段;(b) 新增 `bars` 渲染(MACD 柱状图:从 0 轴到值,正绿负红,置于折线下层);(c) 值域计算纳入 overlays/bars,保证所有序列落在图区内。
+  ② **`components/IndicatorChart.js`**：透传 `bars`(此前未转发 → MACD 柱状图不渲染的真 bug,已修);`hasData` 兼容 bars-only。
+  ③ **4 lib 加载期扩长预设**：stochastic/williams(前置 16)、adx(前置 10)、cci(前置 8)调用 `extendPreset`,使各预设主序列达 13–19 有效点;rsi/macd/bollinger 预设本就够长(rsi 6–8、macd 25–40、bollinger 20–22)无需扩。
+  ④ **3 新图卡**：`pages/rsi.js`(RSI 折线 + 70/30 阈值带)、`pages/macd.js`(MACD 线 + 信号线叠加 + histogram 柱 + 0 轴)、`pages/bollinger.js`(收盘主线上叠加 上/中/下三轨);`lib/macd.js`/`lib/bollinger.js` 新增 `chart` 子对象(完整序列)。每卡含中英 `chartTitle`/`chartLegend`。
+  ⑤ **`tests/indicatorChart.guard.test.mjs` 重写为 `node:test` 格式(12 断言)**：覆盖空/不足不抛、null 断线无 NaN、多序列对齐、overlays、XSS 转义、`extendPreset` 尾窗不变、bars 渲染(含**柱 x 不越界为负**回归——见过程纠错)。
+- **过程纠错**：
+  (a) 原守卫测试用自定义 runner(`process.exit`),`node --test` 不计数(全量 2404 实未含它)→ 重写为 `node:test`+`assert`,纳入统计;
+  (b) 任务摘要记的测试入口 `node test/run-all.mjs` **不存在**——真实入口是 `npm test`(`node --test tests/*.test.mjs tests/deploy/*.test.mjs`);
+  (c) bars 渲染 bug:仅 3 根柱时柱宽过大约 `bw/2`,首柱 `x` 越界为负(实测 `x="-41.6"`)→ 把柱 x 夹到 `[0, width−bw]` 并加守卫锁死;
+  (d) 组件未透传 `bars`→MACD 柱状图静默丢失,已补。
+- **验证**：`node --test` 全量 **2415/2415**(0 fail,含 12 条 indicatorChart 守卫);`npx next build` **EXIT 0**(`✓ Compiled successfully`);探针确认 7 页 ×11 预设全部「有折线/柱、无 NaN、有效点 ≥6」。
+- **价值**：指标图支线收口——**7/7 指标页皆出可读图**;渲染器从「折线 + 带」扩到「折线 + 多叠加 + 柱状图 + 值域自适应」,`extendPreset` 提供「保尾扩预热」的可复用范式;守卫回归 `node:test` 计数,杜绝「守卫形似有实未跑」隐患。
+
+---
+
 <!-- 文档结束 -->
+
+## 0v. 2026-12-01 更新（已落地：新增 Supertrend + Aroon 两个纯指标页——趋势/领先振荡器）
+
+**承接「每轮 2 页」的指标扩展节奏**：在既有 OHLC 类指标（RSI/MACD/ADX/Bollinger/Williams/CCI/Stochastic 等）基础上，再落两个**纯前端、零外部依赖、确定性**的技术分析页，沿用 `pages/adx.js` + `lib/adx.js` 的同型模板（OHLC 输入 + `IndicatorChart` 图表 + 双语 i18n + `getStaticProps` + `CalcLd`/`breadcrumbLd` + `CrossLinks`）。
+
+- **新增 `lib/supertrend.js`**（`supertrendSummary(inputs)` 包装 `backtest.supertrend`，单一事实源）：
+  - ATR 趋势跟踪：趋势线 = 中价 ± mult×ATR 经「只向有利方向移动」过滤；收盘站上为多头、跌破为空头，方向持久化。
+  - 3 预设（uptrend/downtrend/choppy，各经 `extendPreset(series, 10)` 前置同向引导使图表有足够有效点；**尾窗逐字不变 → 末值分类守卫仍通过**）。
+  - 输出含 `chart: {close, supertrend, direction}` 供图表（收盘主线 + Supertrend 橙色虚线叠加，y 轴自动缩放）。
+- **新增 `lib/aroon.js`**（`aroonSummary(inputs)` 包装 `backtest.aroon`）：
+  - 领先型趋势指标：Aroon Up/Down ∈[0,100]，Oscillator = Up−Down ∈[−100,100]；Up>Down 偏多。
+  - 3 预设（uptrend/downtrend/reversal，各 `extendPreset` +10）；输出 `chart: {up, down}`（Up 主线 + Down 红色虚线 + 50 参考带，y∈[0,100]）。
+  - **修复隐性 Unicode 同形字符 bug**：`AROON_PRESETS` 标识符在定义行与 `for…of` 循环行曾用了不同字节序列（homograph），导致运行时循环引用到未导出名；用 node 脚本以导出真名重写该行后干净通过。
+- **新增 `pages/supertrend.js` / `pages/aroon.js`**（各 ~360 行，镜像 `pages/adx.js`）：OHLC 输入卡 + 预设下拉 + 实时结果卡 + `IndicatorChart` 图表卡（`useMemo` 经 `commonValidStart` 对齐到首个有效值再切片）+ 学习卡 + 双语 i18n（zh/en）+ `CalcLd`/`howToLd`/`breadcrumbLd`/`CrossLinks`/`SeoHead`（`category="technical"`）+ `getStaticProps`。预设下拉文案用 `lang === "en" ? p.labelEn : p.label`（比 adx 的 `L[p.labelEn]` 兜底更准确）。
+- **`lib/toolsIndex.js` 注册两条**（`category:"technical"`、`href:"/supertrend"` 与 `"/aroon"`、含 id/title/titleEn/desc/descEn/icon 🚀/🎚️）——`getToolBySlug("supertrend"|"aroon")` 据此命中（页面 JSON-LD 降级依赖它），`linkIntegrity` 因对应 `pages/<slug>.js` 已存在而通过。
+- **测试**：新增 `tests/supertrend.guard.test.mjs` +6（信号分类 / 末端方向 / 数据不足→valid:false 且绝不抛 / 反空测「倍数越大 Supertrend 线越宽松」/ 图表无 NaN 且长度匹配 / 预设全合法）；`tests/aroon.guard.test.mjs` +6（信号分类 / 值域 [0,100] 与 oscillator 恒等 / 数据不足 / 反空测「上涨 up 接近 100、下跌 down 接近 100」/ 图表无 NaN / 预设全合法）。
+- **验证**：全量 **2427/2427 通过、0 fail**（含新增 12 守卫）；`npm run generate:sitemap` 重写 `public/sitemap.xml`（118 条 URL，`sitemapFresh` 由 1 失败→通过）；`npm run build` **EXIT 0**（168/168 静态页；`/supertrend` 6.45kB、`/aroon` 6.6kB 均 ● SSG 编译成功；无 link-integrity 失败）。
+- **设计取舍**：两页为 **web-only**（不进 `MCP_NAME_BY_SLUG` 注册表，故 `crossLinks.test` 透明跳过、`toolCount`/`mcpTools` 的 60 条 MCP 断言不受影响）；图表统一走 `lib/indicatorChart.js`（纯 SVG、确定性、可单测），不引入绘图依赖。后续可继续按「每轮 2 页」扩其余 OHLC 类指标。
+
+---
+
+
+## 0w. 2026-12-01 续（已落地：交互式 K 线 `CandleChart` 接入 Stochastic + Williams）
+
+**承接 §0v 的 `CandleChart` 能力**：把纯 SVG 交互蜡烛图（`lib/candleChart.js` + `components/CandleChart.js`，几何单一事实源、`onMouseMove` 映射像素→下标重绘、OHLC 悬停读数、空态占位）按 **Aroon 既有模式**扩到两个 OHLC 输入的振荡器页——K 线图（纯蜡烛）在上、振荡器 `IndicatorChart` 在下，二者对齐到共同有效起点。
+
+- **`lib/stochastic.js` / `lib/williams.js` 的 `chart` 各加 `candles: arr`**（`arr = parseCandles(...)`，原始 OHLC `{high,low,close}`）；stochastic 保留原 `closes` 字段兼容旧消费方，williams 原 `chart:{r}` 扩展为 `chart:{candles, r}`。纯新增字段，不改数学、不改判定、不动任何既有不变量。
+- **`pages/stochastic.js` / `pages/williams.js`**：`import CandleChart`；`chart` useMemo 增 `candles: (result.chart.candles || []).slice(start)`；在振荡器卡**上方**插入纯 K 线卡（不加 0–100 振荡器叠加——振荡器另在下方 `IndicatorChart` 展示，与 Aroon 一致）；新增 i18n `candleTitle`/`candleLegend`（zh/en），文案点明「缺 open 以前一根收盘近似、悬停看 OHLC、配合下方振荡器判超买超卖」。
+- **测试**：`tests/stochastic.guard.test.mjs` +1（⑧ `chart.candles` 与 `closes` 等长、每根 high≥low、H/L/C 有限）、`tests/williams.guard.test.mjs` +1（⑧ 与 `%R` 等长 + 同形）；守卫未用 `deepEqual` 断言 `chart` 全形，故加字段不破坏既有断言。
+- **验证**：`node --test` 全量 **2438/2438 通过、0 fail**（新增 2 守卫）；`npx next build` **EXIT 0**（168/168 静态页；`/stochastic`、`/williams` 均 ● SSG；无 link-integrity 失败）。
+## 0x. 2026-12-01 续（已落地：K 线扩到 ADX + CCI + 修复 `/tools` 坏链）
+
+**承接 §0w，继续「每轮 2 页 OHLC 指标」节奏**：把交互式 K 线 `CandleChart` 扩到 `ADX` + `CCI`（同为 OHLC 输入，照搬 §0w 机械模板）；顺手修掉上轮排查发现的 **`/tools` 404 坏链**。
+
+- **`lib/adx.js` / `lib/cci.js` 的 `chart` 各加 `candles: arr`**：ADX 原 `chart:{adx, plusDI, minusDI}` 扩展为 `{adx, plusDI, minusDI, candles}`；CCI 原 `chart:{cci}` 扩展为 `{cci, candles}`（`candles = parseCandles(...)` 原始 OHLC `{high,low,close}`）。纯新增字段，不动数学/判定/任何既有不变量。
+- **`pages/adx.js` / `pages/cci.js`**：`import CandleChart`；`chart` useMemo 增 `candles: result.chart.candles.slice(start)`（与各自振荡器对齐到同一 `commonValidStart`）；在振荡器卡**上方**插入纯 K 线卡；新增 i18n `candleTitle`/`candleLegend`（zh/en，文案点明该指标语义：ADX 趋势强度+方向、CCI 偏离均值）。
+- **`/tools` 坏链修复**：6 个指标页面包屑 `href={`/${lang}/tools`}` 指向**不存在的 `/tools` 路由**（站点路由非 lang 前缀、规范工具页为 `/calculators`，Navbar 即用 `href="/calculators"`；`/tools` 任何变体都不在构建路由里、且 linkIntegrity 只校验工具 slug 漏检了它）。改为 `href="/calculators"`，6 处（adx/aroon/cci/stochastic/supertrend/williams）全清零、全指向真实 200 页。
+- **测试**：`tests/adx.guard.test.mjs` +1（⑧ `chart.candles` 与 `ADX` 等长、high≥low、H/L/C 有限）、`tests/cci.guard.test.mjs` +1（⑧ 与 `CCI` 等长 + 同形）；守卫未 `deepEqual` 断言 `chart` 全形，加字段不破坏既有断言。
+- **验证**：`node --test tests/*.test.mjs` 全量 **2402/2402 通过、0 fail**（新增 2 守卫）；`npx next build` **EXIT 0**（186/186 路由；`/adx`、`/cci`、`/stochastic`、`/williams`、`/supertrend`、`/aroon`、`/calculators` 均在；`/tools` 已从 6 处面包屑移除、不再产生 404）。
+- **设计取舍 / 范围**：本轮做 OHLC 输入的 **ADX + CCI**（最后一对 OHLC 指标页），完成 §0w 留下的 K 线扩线主目标；`Bollinger`/`MACD`（仅 close 输入）若要真 K 线需补 high/low 输入字段，列为后续。不加新路由/工具，`toolsIndex`、`sitemap.xml` 无需改。
+
+## 0y. 2026-12-01 续（已落地：linkIntegrity 补「全页面内部 href」盲区，永久锁死 `/tools` 类回归）
+
+**承接 §0x**：`/tools` 坏链能溜过既有测试，根因是 `tests/linkIntegrity.test.mjs` 只扫 `index.js` + `Navbar.js` + 3 个索引库（toolsIndex/glossary/learningPath），**不扫各页面内的面包屑**。补两个全页面扫描测试，把「A 页链 B、B 不存在」类缺陷锁死。
+
+- **新增测试①「全页面内部 href 都解析到真实路由基」**：扫描**全部 `pages/*.js`** 的 href（覆盖 `href="x"` / `href={"/x"}` / `href={`/x`}` 三种书写），归一为路由基（去 query/fragment、去 `${...}` 模板段、取首段），断言落在 `合法基 = 顶层页面 ∪ 动态/子目录 ∪ api ∪ index`；公共资源（`manifest.json`/`icons/*.png` 等带扩展名）按语义跳过（非页面路由）。该测试即能抓 `/tools`（基 `tools` 不在合法集）。
+- **新增测试②「页面不存在误用 lang 前缀的子路由」**：站点子路由**非 lang 前缀**（规范页为 `/calculators` 等），单独锁定 `href={`/${lang}/X`}`（X 非空）这一具体缺陷形态——修法后全 0 命中。
+- **修测试自身 2 个 bug**：① 公共资源未跳过（`_app.js` 的 `/manifest.json`、`/icons/*.png` 误报）→ 加扩展名跳过；② 测试消息/`bad.push` 模板里 `/${lang}/X` 的 `${lang}` 被当 JS 变量求值（`ReferenceError: lang is not defined`）→ 改字面量 `/<lang>/X`。
+- **验证**：`tests/linkIntegrity.test.mjs` **10/10 通过**；全量 **2404/2404、0 fail**（+2）；`npx next build` EXIT 0。
+- **意义**：从此任何「页面内链到不存在路由 / 误用 lang 前缀子路由」都会在 CI 被拦，不再依赖人工排查。
+
+
+
+
+

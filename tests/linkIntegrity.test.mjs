@@ -113,3 +113,76 @@ test("源码无过期硬编码工具数（67 个金融计算工具）", () => {
     assert.ok(!src.includes("67 个金融计算工具"), `${f} 残留过期 '67 个金融计算工具'，应改为动态 ${allToolHrefs().length}`);
   }
 });
+
+// ── 全页面内部 href 完整性（防 /tools 类回归）─────────────────────────────────────
+// 历史缺陷（§0x 已修）：6 个指标页面包屑 href={`/${lang}/tools`} 指向【不存在的 /tools
+// 路由】——站点子路由并非 lang 前缀（规范页为 /calculators），而旧测试只扫 index/Navbar +
+// 3 个索引库，漏检了各页面内的面包屑。这里扫描【全部 pages/*.js】的内部 href，断言都能解析
+// 到真实路由基；并单独锁定「/${lang}/X 子路由误用」这一具体缺陷形态。
+const pageFiles = fs.readdirSync(pagesDir).filter((f) => f.endsWith(".js"));
+const pageDirs = new Set(
+  fs
+    .readdirSync(pagesDir)
+    .filter((d) => {
+      try {
+        return fs.statSync(path.join(pagesDir, d)).isDirectory();
+      } catch {
+        return false;
+      }
+    }),
+);
+// 合法路由基 = 顶层页面名 ∪ 动态/子目录名 ∪ api ∪ index（/ 与 /${lang} 归一到 index）
+const validBase = new Set([...pages, ...pageDirs, "api", "index"]);
+
+// 归一 href 目标为「路由基」：去 query/fragment → 去 ${...} 模板段 → 取首段。
+//   / 与 /${lang} → index；/ebooks/${s} → ebooks；/api/x → api；/tools → tools（不存在 → 判失败）
+function normalizeHrefTarget(raw) {
+  let t = String(raw).trim();
+  if (t === "#" || t === "") return null;
+  if (/^(https?:|mailto:|tel:)/.test(t)) return null; // 外链 / 邮箱 / 电话，跳过
+  const pathOnly = t.split("?")[0].split("#")[0];
+  // 公共资源（manifest.json / icons/*.png / favicon … 带文件扩展名）非页面路由，跳过
+  if (/\.[A-Za-z0-9]{2,4}$/.test(pathOnly)) return null;
+  t = pathOnly.replace(/\$\{[^}]*\}/g, ""); // ${lang}、${s.id}、${encodeURIComponent(x)} 等 → 空
+  if (t === "/" || t === "") return "index";
+  const first = t.replace(/^\/+/, "").replace(/\/+$/, "").split("/")[0];
+  return first || null;
+}
+
+// 收集页面内 href 目标（覆盖三类书写：href="x" / href={"/x"} / href={`/x`}）
+function collectPageHrefs(src) {
+  const forms = [/href=\{["']([^"']+)["']\}/g, /href=["']([^"']+)["']/g, /href=\{`([^`]*)`\}/g];
+  const raws = [];
+  for (const re of forms) {
+    let m;
+    while ((m = re.exec(src)) !== null) raws.push(m[1]);
+  }
+  return raws;
+}
+
+test("全页面内部 href 都解析到真实路由基（防 /tools 类回归）", () => {
+  const missing = [];
+  for (const f of pageFiles) {
+    const src = fs.readFileSync(path.join(pagesDir, f), "utf8");
+    for (const raw of collectPageHrefs(src)) {
+      const base = normalizeHrefTarget(raw);
+      if (base == null) continue; // 外链 / 锚点，非站内
+      if (!validBase.has(base)) missing.push(`${f} → "${raw}"（基 /${base} 不存在）`);
+    }
+  }
+  assert.deepEqual(missing, [], `存在无法解析到真实路由的站内 href: ${missing.slice(0, 25).join(" | ")}`);
+});
+
+test("页面不存在误用 lang 前缀的子路由（子路由非 lang 前缀，如 /${lang}/tools）", () => {
+  const bad = [];
+  for (const f of pageFiles) {
+    const src = fs.readFileSync(path.join(pagesDir, f), "utf8");
+    const re = /href=\{`\/\$\{lang\}\/([^`]*)`\}/g;
+    let m;
+    while ((m = re.exec(src)) !== null) {
+      const seg = m[1].trim();
+      if (seg) bad.push(`${f} → /<lang>/${seg}`);
+    }
+  }
+  assert.deepEqual(bad, [], `存在 /<lang>/X 子路由误用（应为字面 /X 或动态目录）: ${bad.join(" | ")}`);
+});
