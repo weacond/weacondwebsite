@@ -6,6 +6,7 @@ import Footer from "../components/Footer";
 import CrossLinks from "../components/CrossLinks";
 import { useLanguage } from "../contexts/LanguageContext";
 import Head from "next/head";
+import SeoHead from "../components/SeoHead.js";
 import CalcLd from "../components/CalcLd";
 import FaqLd from "../components/FaqLd";
 import StructuredData from "../components/StructuredData";
@@ -60,7 +61,11 @@ export default function TailRatioPage() {
 
   return (
     <div className="min-h-screen bg-slate-50 font-sans text-slate-900">
-      <Head><title>{L.title}</title></Head>
+      <Head><title>{L.title}</title>
+        <meta name="description" content={L.subtitle} />
+        <meta name="robots" content="index, follow" />
+        <SeoHead title={L.title} description={L.subtitle} path="/tail-ratio" />
+</Head>
       <CalcLd slug="tail-ratio" />
       <FaqLd questions={L.faqs} />
       <StructuredData

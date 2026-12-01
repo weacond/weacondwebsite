@@ -4,6 +4,7 @@ import { useLanguage } from "../contexts/LanguageContext";
 import { useState, useEffect } from "react";
 import { assessMacroState, correlationMatrix, classifyCorrelation, SAMPLE_MACRO_SERIES, marketRegime, getFactorSensitivity, MACRO_FACTORS } from "../lib/macro";
 import Head from "next/head";
+import SeoHead from "../components/SeoHead.js";
 
 
 // 默认（演示）宏观指标：VIX 可被真实行情覆盖；其余（利率/通胀/就业/信用利差）为演示占位，需 FRED 数据源
@@ -212,7 +213,11 @@ export default function MacroPage() {
 
   return (
     <div className="min-h-screen bg-slate-50 font-sans text-slate-900">
-      <Head><title>{L.title}</title></Head>
+      <Head><title>{L.title}</title>
+        <meta name="description" content={L.subtitle} />
+        <meta name="robots" content="index, follow" />
+        <SeoHead title={L.title} description={L.subtitle} path="/macro" />
+</Head>
       <Navbar />
       <section className="pt-24 pb-16 px-4">
         <div className="max-w-5xl mx-auto">

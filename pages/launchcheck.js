@@ -34,7 +34,10 @@ export default function LaunchCheckPage() {
 
   return (
     <div className="min-h-screen bg-slate-50 font-sans text-slate-900">
-      <Head><title>{view ? view.title : "上线就绪清单"} — Weacond</title></Head>
+      <Head>
+        <title>{view ? view.title : "上线就绪清单"} — Weacond</title>
+        <meta name="robots" content="noindex, nofollow" />
+      </Head>
       <Navbar />
       <section className="pt-28 pb-16 px-4">
         <div className="max-w-3xl mx-auto">

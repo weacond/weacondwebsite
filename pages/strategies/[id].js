@@ -143,6 +143,14 @@ export default function StrategyDetail() {
                 <p className="text-sm text-slate-400 mb-6">{L.noBacktest}</p>
               )}
 
+              {s.backtest?.integrityFingerprint && (
+                <IntegrityBadge audit={s.backtest.audit} fp={s.backtest.integrityFingerprint} L={L} />
+              )}
+
+              {s.trust && <TrustPanel trust={s.trust} L={L} lang={lang} />}
+
+              {s.explain && <TrustWhy explain={s.explain} L={L} lang={lang} id={id} />}
+
               <div className="mt-6 pt-6 border-t border-slate-100">
                 <p className="text-xs text-slate-400 max-w-md mb-4">{L.disclaimer}</p>
                 <div className="flex flex-wrap items-center gap-3">
@@ -198,6 +206,208 @@ function Stat({ label, value, suffix, tone }) {
   );
 }
 
+// 完整性指纹展示：64 位哈希截为 前8…后6，便于一眼辨识（不损其可复现性）
+function shortFp(h) {
+  const s = String(h || "");
+  return s.length > 16 ? `${s.slice(0, 8)}…${s.slice(-6)}` : s;
+}
+
+// 重量档三态完整性徽章：
+//  - reproduced（审核员已重算且指纹一致）→ 绿「已审计 · 可复现」
+//  - tampered（重算与存储指纹不符，标记待人审，非硬卡）→ 琥珀「⚠ 指纹不符」
+//  - 无审计（仅携带指纹）→ 绿「可复现凭证」（默认，向后兼容旧策略）
+function IntegrityBadge({ audit, fp, L }) {
+  const status = audit && typeof audit === "object" ? audit.status : null;
+  const tampered = status === "tampered";
+  const reproduced = status === "reproduced";
+  const box = tampered ? "bg-amber-50 border-amber-200" : "bg-emerald-50 border-emerald-100";
+  const fg = tampered ? "text-amber-700" : "text-emerald-700";
+  const title = reproduced ? L.integrityReproducedTitle : tampered ? L.integrityTamperedTitle : L.integrityTitle;
+  const note = reproduced ? L.integrityReproduced : tampered ? L.integrityTampered : L.integrityNote;
+  const icon = tampered ? "⚠️" : reproduced ? "✅" : "🔒";
+  return (
+    <div className={`mt-2 mb-6 rounded-lg p-3 border ${box}`}>
+      <div className={`flex items-center gap-1.5 text-xs font-semibold ${fg} mb-1`}>
+        <span>{icon}</span>
+        <span>{title}</span>
+      </div>
+      <code className={`block text-xs font-mono ${fg} break-all`}>{L.integrityLabel}: {shortFp(fp)}</code>
+      <p className={`mt-1 text-xs ${tampered ? "text-amber-600/80" : "text-emerald-600/80"}`}>{note}</p>
+      {reproduced && typeof audit.auditor === "string" && audit.auditor ? (
+        <p className="mt-0.5 text-xs text-emerald-600/60">{L.auditedBy} {audit.auditor}</p>
+      ) : null}
+    </div>
+  );
+}
+
+// 信任层裁决展示（§8 护城河）：服务端 buildTrustVerdict 算好 band/score/flags/建议，
+// 本组件只渲染——确定性结论 + 双语 flag/建议，客户端无需跑审计器。
+// band → 全字面 Tailwind 类（JIT 不识别动态拼接，故逐档写死）：
+//  high_trust=绿 / verify=琥珀 / caution=橙 / reject=红 / insufficient=灰。
+const TRUST_BAND_META = {
+  high_trust: { icon: "✅", box: "bg-emerald-50 border-emerald-200", fg: "text-emerald-700", sub: "text-emerald-600/80", labelKey: "trustHigh" },
+  verify: { icon: "🔎", box: "bg-amber-50 border-amber-200", fg: "text-amber-700", sub: "text-amber-600/80", labelKey: "trustVerify" },
+  caution: { icon: "⚠️", box: "bg-orange-50 border-orange-200", fg: "text-orange-700", sub: "text-orange-600/80", labelKey: "trustCaution" },
+  reject: { icon: "⛔", box: "bg-red-50 border-red-200", fg: "text-red-700", sub: "text-red-600/80", labelKey: "trustReject" },
+  insufficient: { icon: "➖", box: "bg-slate-50 border-slate-200", fg: "text-slate-600", sub: "text-slate-500/80", labelKey: "trustInsufficient" },
+};
+const FLAG_ICON = { bad: "⛔", warn: "⚠️", good: "✓", info: "ℹ️" };
+const FLAG_TONE = { bad: "text-red-600", warn: "text-amber-600", good: "text-emerald-600", info: "text-slate-500" };
+
+function TrustPanel({ trust, L, lang }) {
+  const meta = TRUST_BAND_META[trust.band] || TRUST_BAND_META.insufficient;
+  const flags = Array.isArray(trust.flags) ? trust.flags : [];
+  const suggestions = Array.isArray(trust.suggestions) ? trust.suggestions : [];
+  const pick = (bilingual) => (bilingual && (bilingual[lang] || bilingual.en || bilingual.zh)) || "";
+  return (
+    <div className={`mt-2 mb-6 rounded-lg p-4 border ${meta.box}`}>
+      <div className={`flex items-center justify-between mb-2`}>
+        <div className={`flex items-center gap-1.5 text-sm font-semibold ${meta.fg}`}>
+          <span>{meta.icon}</span>
+          <span>{L.trustTitle}</span>
+          <span className="rounded px-1.5 py-0.5 text-xs bg-white/60">{L[meta.labelKey] || trust.band}</span>
+        </div>
+        {trust.score !== null && trust.score !== undefined && (
+          <span className={`text-xs font-mono ${meta.fg}`}>{trust.score}/100 {L.trustScoreLabel}</span>
+        )}
+      </div>
+      {flags.length > 0 && (
+        <ul className={`space-y-1 mb-2`}>
+          {flags.map((f, i) => (
+            <li key={`${f.code}-${i}`} className={`flex items-start gap-1.5 text-xs ${FLAG_TONE[f.level] || "text-slate-500"}`}>
+              <span className="shrink-0">{FLAG_ICON[f.level] || "•"}</span>
+              <span>{pick(f) || f.code}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+      {suggestions.length > 0 && (
+        <div className="border-t border-white/40 pt-2 mt-2">
+          <p className={`text-xs font-semibold ${meta.fg} mb-1`}>{L.trustSuggestions}</p>
+          <ul className="space-y-1">
+            {suggestions.map((sug, i) => (
+              <li key={i} className={`text-xs ${meta.sub}`}>· {pick(sug)}</li>
+            ))}
+          </ul>
+        </div>
+      )}
+      <p className="mt-2 text-[11px] text-slate-400">{L.trustDisclaimer}</p>
+    </div>
+  );
+}
+
+// 信任层「为何可信/不可信」接地解释（§8 护城河可解释层）：渲染服务端 buildTrustExplanation 的
+// 正向依据 / 疑点 + 喂给本地 AI 的接地上下文（可折叠）+ 跳 /ai 深入。纯展示，确定性结论来自服务端。
+// deep-link：CTA 携 ?strategy=<id> 跳 /ai，/ai 抓该策略 explain 并用 buildStrategyAiQuestion 预填
+// 接地问题——把护城河的「为何可信/不可信」真正交给本地模型作答（而非裸跳 /ai）。
+// 全字面 Tailwind 类（JIT 不识别动态拼接）；无内容 → 不渲染（保持精简，与 trust 同口径）。
+function TrustWhy({ explain, L, lang, id }) {
+  const [open, setOpen] = useState(false);
+  const [allOpen, setAllOpen] = useState(false);
+  const pick = (bilingual) =>
+    (bilingual && (bilingual[lang] || bilingual.en || bilingual.zh)) || "";
+  const forFlags = Array.isArray(explain.reasonsFor) ? explain.reasonsFor : [];
+  const againstFlags = Array.isArray(explain.reasonsAgainst) ? explain.reasonsAgainst : [];
+  const summary = explain.summary ? pick(explain.summary) : "";
+  // 续作⑦：全量发现明细（不截断）+ 等级配色（全字面 Tailwind，JIT 安全）
+  const allFlags = Array.isArray(explain.allFlags) ? explain.allFlags : [];
+  const counts = explain.counts && typeof explain.counts === "object" ? explain.counts : null;
+  const capped = !!(counts && counts.capped);
+  const flagColor = (level) =>
+    level === "bad" ? "text-rose-700" : level === "warn" ? "text-amber-700" : level === "info" ? "text-slate-600" : "text-emerald-700";
+  if (forFlags.length === 0 && againstFlags.length === 0 && !summary) return null;
+  return (
+    <div className="mt-2 mb-6 rounded-lg p-4 border border-slate-200 bg-white">
+      <div className="flex items-center justify-between mb-2">
+        <div className="flex items-center gap-1.5 text-sm font-semibold text-slate-700">
+          <span>🧭</span>
+          <span>{L.trustWhy}</span>
+        </div>
+        {explain.score !== null && explain.score !== undefined && (
+          <span className="text-xs font-mono text-slate-500">{explain.score}/100</span>
+        )}
+      </div>
+      {summary && <p className="text-xs text-slate-600 mb-2">{summary}</p>}
+      {forFlags.length > 0 && (
+        <div className="mb-2">
+          <p className="text-xs font-semibold text-emerald-600 mb-1">✓ {L.trustFor}</p>
+          <ul className="space-y-1">
+            {forFlags.map((f, i) => (
+              <li key={f.code + "-" + i} className="text-xs text-emerald-700">
+                · {pick(f) || f.code}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {againstFlags.length > 0 && (
+        <div className="mb-2">
+          <p className="text-xs font-semibold text-amber-600 mb-1">⚠ {L.trustAgainst}</p>
+          <ul className="space-y-1">
+            {againstFlags.map((f, i) => (
+              <li key={f.code + "-" + i} className="text-xs text-amber-700">
+                · {pick(f) || f.code}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {/* 改进/观望建议：buildStrategySuggestions 恒 ≥1 条（含兜底「持续监控」），补全「为何可信→该观望什么」 */}
+      {Array.isArray(explain.suggestions) && explain.suggestions.length > 0 && (
+        <div className="mb-2">
+          <p className="text-xs font-semibold text-slate-600 mb-1">🧩 {L.trustSuggestions}</p>
+          <ul className="space-y-1">
+            {explain.suggestions.map((s, i) => (
+              <li key={i} className="text-xs text-slate-600">
+                · {pick(s)}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {capped && allFlags.length > 0 && (
+        <div className="mb-2">
+          <button type="button" onClick={() => setAllOpen(!allOpen)} className="text-xs text-slate-500 hover:text-slate-700">
+            {allOpen ? "▾" : "▸"} {L.trustAllFindings} ({allFlags.length})
+          </button>
+          {allOpen && (
+            <ul className="space-y-1 mt-1">
+              {allFlags.map((f, i) => (
+                <li key={f.code + "-" + i} className={`text-xs ${flagColor(f.level)}`}>
+                  · {pick(f) || f.code}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
+      {explain.context ? (
+        <div className="mt-2 border-t border-slate-100 pt-2">
+          <button
+            type="button"
+            onClick={() => setOpen(!open)}
+            className="text-xs text-slate-500 hover:text-slate-700"
+          >
+            {open ? "▾" : "▸"} {L.trustFacts}
+          </button>
+          {open && (
+            <pre className="mt-1 text-[11px] leading-relaxed text-slate-500 whitespace-pre-wrap bg-slate-50 p-2 rounded max-h-40 overflow-auto">
+              {explain.context}
+            </pre>
+          )}
+        </div>
+      ) : null}
+      <Link
+        href={id ? `/ai?strategy=${encodeURIComponent(id)}` : "/ai"}
+        className="inline-block mt-2 text-xs text-indigo-600 hover:underline"
+      >
+        {L.trustToAi} →
+      </Link>
+      <p className="mt-2 text-[11px] text-slate-400">{L.trustDisclaimer}</p>
+    </div>
+  );
+}
+
 const zh = {
   title: "策略详情",
   back: "返回策略市场",
@@ -212,6 +422,29 @@ const zh = {
   winRate: "胜率",
   trades: "交易笔数",
   noBacktest: "暂无回测数据",
+  integrityTitle: "完整性指纹",
+  integrityLabel: "SHA-256",
+  integrityNote: "本策略回测携带此指纹；相同规范重算可复现同一指纹，防『展示 A、卖 B』。",
+  integrityReproducedTitle: "已审计 · 可复现",
+  integrityTamperedTitle: "指纹不符",
+  integrityReproduced: "审核员已用相同规范重算，指纹一致——展示即配方，可复现。",
+  integrityTampered: "审核员重算的指纹与存储值不符——已标记待人审，请谨慎。",
+  auditedBy: "审计：",
+  trustTitle: "可信度体检",
+  trustScoreLabel: "分",
+  trustSuggestions: "改进建议",
+  trustDisclaimer: "本机确定性体检，教育性参考，非投资建议。",
+  trustHigh: "高可信",
+  trustVerify: "需核实",
+  trustCaution: "需谨慎",
+  trustReject: "低可信",
+  trustInsufficient: "数据不足",
+  trustWhy: "为什么可信/不可信",
+  trustFor: "可信依据",
+  trustAgainst: "需谨慎之处",
+  trustFacts: "喂给本地 AI 的接地事实（点开）",
+  trustAllFindings: "全部发现明细",
+  trustToAi: "在本地 AI 中深入解释",
   disclaimer: "策略表现基于历史回测，不代表未来收益。使用前请充分理解风险。",
   tryInBacktest: "在回测中试用 →",
   owned: "已获取",
@@ -239,6 +472,29 @@ const en = {
   winRate: "Win",
   trades: "Trades",
   noBacktest: "No backtest data",
+  integrityTitle: "Integrity fingerprint",
+  integrityLabel: "SHA-256",
+  integrityNote: "This strategy's backtest carries this fingerprint; the same spec reproduces it, guarding against 'show A, sell B'.",
+  integrityReproducedTitle: "Audited · Reproducible",
+  integrityTamperedTitle: "Fingerprint mismatch",
+  integrityReproduced: "An auditor recomputed the same spec; fingerprints match — what's shown is the recipe, reproducible.",
+  integrityTampered: "An auditor's recomputed fingerprint differs from the stored one — flagged for human review, use with caution.",
+  auditedBy: "Audited by:",
+  trustTitle: "Trust check",
+  trustScoreLabel: "pts",
+  trustSuggestions: "Suggestions",
+  trustDisclaimer: "Local deterministic check; educational only, not investment advice.",
+  trustHigh: "High trust",
+  trustVerify: "Verify",
+  trustCaution: "Caution",
+  trustReject: "Low trust",
+  trustInsufficient: "Insufficient data",
+  trustWhy: "Why trust it / why not",
+  trustFor: "In its favor",
+  trustAgainst: "Proceed with caution",
+  trustFacts: "Grounded facts we feed the local AI (toggle)",
+  trustAllFindings: "All findings (full detail)",
+  trustToAi: "Explain in depth on the local AI",
   disclaimer: "Strategy performance is based on historical backtests and does not guarantee future results. Understand risks before use.",
   tryInBacktest: "Try in Backtest →",
   owned: "Owned",

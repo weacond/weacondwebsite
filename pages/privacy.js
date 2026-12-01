@@ -1,6 +1,7 @@
 import Navbar from "../components/Navbar";
 import Footer from "../components/Footer";
 import Head from "next/head";
+import SeoHead from "../components/SeoHead.js";
 import { useLanguage } from "../contexts/LanguageContext";
 import { PRIVACY_SECTIONS, PRIVACY_META } from "../lib/legalContent";
 import { dsrText } from "../lib/privacyRequest";
@@ -13,7 +14,12 @@ export default function PrivacyPage() {
 
   return (
     <div className="min-h-screen bg-slate-50 font-sans text-slate-900">
-      <Head><title>{meta.title} — Weacond</title></Head>
+      <Head>
+        <title>{meta.title} — Weacond</title>
+        <meta name="description" content={meta.description} />
+        <meta name="robots" content="index, follow" />
+        <SeoHead title={meta.title} description={meta.description} path="/privacy" />
+      </Head>
       <Navbar />
       <section className="pt-28 pb-16 px-4">
         <div className="max-w-3xl mx-auto bg-white rounded-2xl p-8 shadow-sm border border-slate-100">

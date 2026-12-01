@@ -9,7 +9,7 @@
 
 export const config = { runtime: "edge" };
 import { toEdge } from "../../../lib/edge-res.js";
-import { listApprovedStrategies } from "../../../lib/marketplace.js";
+import { listApprovedStrategies, buildTrustExplanation } from "../../../lib/marketplace.js";
 import { getSupabaseServiceClient } from "../../../lib/supabase.js";
 import { makeLimiter, getClientIp, rateLimitResponse } from "../../../lib/rateLimit.js";
 import { logStructured } from "../../../lib/errorEnvelope.js";
@@ -72,6 +72,10 @@ async function handler(req, res) {
     res.setHeader("Cache-Control", "no-store");
     return res.status(404).json({ ok: false, error: "not_found" });
   }
+
+  // 信任层「为何可信/不可信」接地解释（详情页专属）：PII-free，无可审指标 → null 不附带（向后兼容旧静态策略）
+  const explain = buildTrustExplanation(row);
+  if (explain) strategy.explain = explain;
 
   logStructured("strategies_detail", { strategy_id: String(id), dev: false });
 

@@ -5,6 +5,7 @@ import Footer from "../components/Footer";
 import { useLanguage } from "../contexts/LanguageContext";
 import { useState, useEffect } from "react";
 import Head from "next/head";
+import SeoHead from "../components/SeoHead.js";
 import Link from "next/link";
 import { valueAtRisk, expectedShortfall, maxDrawdown, detectTailEvents, excessKurtosis, skewness, ulcerIndex, monteCarloDrawdown } from "../lib/risk.js";
 import { detectBlackSwan } from "../lib/signals.js";
@@ -94,7 +95,11 @@ export default function BlackSwanPage() {
 
   return (
     <div className="min-h-screen bg-slate-50 font-sans text-slate-900">
-      <Head><title>{L.title}</title></Head>
+      <Head><title>{L.title}</title>
+        <meta name="description" content={L.subtitle} />
+        <meta name="robots" content="index, follow" />
+        <SeoHead title={L.title} description={L.subtitle} path="/black-swan" />
+</Head>
       <Navbar />
       <section className="pt-24 pb-16 px-4">
         <div className="max-w-5xl mx-auto">

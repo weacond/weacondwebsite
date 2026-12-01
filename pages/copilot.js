@@ -5,6 +5,7 @@ import Navbar from "../components/Navbar";
 import Footer from "../components/Footer";
 import { useLanguage } from "../contexts/LanguageContext";
 import Head from "next/head";
+import SeoHead from "../components/SeoHead.js";
 import {
   loadLocalModel,
   localInferenceStream,
@@ -13,7 +14,8 @@ import {
   getAvailableModels,
   MODEL_METADATA,
 } from "../lib/ai";
-import { parsePortfolioText, parsePortfolioCSV, analyzePortfolio, buildCoPilotPrompt } from "../lib/copilot";
+import { recommendLocalModel, buildDeviceProfile, formatRecommendationBadge } from "../lib/modelRecommend.js";
+import { parsePortfolioText, parsePortfolioCSV, analyzePortfolio, buildCoPilotPrompt, buildRebalancePlan } from "../lib/copilot";
 import StructuredData from "../components/StructuredData";
 import { webApplicationLd, faqLd, breadcrumbLd } from "../lib/jsonLd";
 
@@ -58,6 +60,7 @@ export default function CopilotPage() {
   const [portfolioText, setPortfolioText] = useState("");
   const [diagnosis, setDiagnosis] = useState(null);
   const [selectedModel, setSelectedModel] = useState(null);
+  const [recBadge, setRecBadge] = useState(""); // 设备推荐「为何/隐私」透明说明（手动选模型时清除）
   const [engine, setEngine] = useState(null);
   const [loading, setLoading] = useState(false);
   const [status, setStatus] = useState("idle");
@@ -73,6 +76,21 @@ export default function CopilotPage() {
   useEffect(() => {
     setWebgpuSupported(checkWebGPUSupport());
   }, []);
+
+  // 设备感知默认模型（镜像 /ai，手册「不同硬件配置的本地模型推荐」）：用户未手选时按设备画像预置；
+  // 绝不覆盖手选；不支持 WebGPU → 保持 null 走云端；ultra-light 的 0.5B 不在 UI 简写表 → 回退最小档。
+  useEffect(() => {
+    if (selectedModel) return; // 已手选 → 不覆盖
+    const profile = buildDeviceProfile(typeof navigator !== "undefined" ? navigator : {});
+    const rec = recommendLocalModel(profile);
+    setRecBadge(formatRecommendationBadge(rec, lang)); // 透明：为何推荐 + 隐私（数据不出设备）
+    if (rec.mode !== "local" || !rec.modelId) return; // 不支持本地 → 仅展示说明，不预置模型
+    if (MODELS.some((m) => m.id === rec.modelId)) {
+      setSelectedModel(rec.modelId);
+    } else {
+      setSelectedModel(MODELS[0] ? MODELS[0].id : null);
+    }
+  }, [selectedModel, lang]);
 
   const loadMoreModels = async () => {
     if (extraModels.length) {
@@ -90,6 +108,7 @@ export default function CopilotPage() {
   };
 
   const loadModel = async (uiId) => {
+    setRecBadge(""); // 用户手动选择 → 清除「设备推荐」说明
     setLoading(true);
     setStatus("loading");
     setSelectedModel(uiId);
@@ -220,11 +239,16 @@ export default function CopilotPage() {
 
   const flagColor = (lvl) =>
     lvl === "good" ? "bg-green-50 border-green-200 text-green-800" : lvl === "warn" ? "bg-amber-50 border-amber-200 text-amber-800" : "bg-slate-50 border-slate-200 text-slate-700";
+  // 续作⑥：把诊断的集中度转成可执行的「等权再平衡交易清单」（纯本地、PII-free、教育性）
+  const rebalancePlan = diagnosis ? buildRebalancePlan(diagnosis) : null;
 
   return (
     <div className="min-h-screen bg-slate-50 font-sans text-slate-900">
       <Head>
         <title>{L.title}</title>
+        <meta name="description" content={L.subtitle} />
+        <meta name="robots" content="index, follow" />
+        <SeoHead title={L.title} description={L.subtitle} path="/copilot" />
       </Head>
       <Navbar />
       <StructuredData
@@ -367,6 +391,41 @@ export default function CopilotPage() {
                       </ul>
                     </div>
                   )}
+                  {rebalancePlan && rebalancePlan.available && (
+                    <div className="mb-4">
+                      <div className="flex items-center justify-between mb-2">
+                        <div className="text-xs font-semibold text-slate-500">{L.rebalanceTitle}</div>
+                        <span className="text-[10px] text-slate-400">
+                          {L.rebalanceEffBefore} {rebalancePlan.concentrationBefore} → {rebalancePlan.concentrationAfter} · {L.rebalanceTurnover} {((rebalancePlan.turnover || 0) * 100).toFixed(1)}%
+                        </span>
+                      </div>
+                      {rebalancePlan.activeTrades.length === 0 ? (
+                        <p className="text-sm text-slate-500">{L.rebalanceNone}</p>
+                      ) : (
+                        <>
+                          <div className="space-y-1">
+                            {rebalancePlan.activeTrades.map((t, i) => (
+                              <div
+                                key={i}
+                                className={`flex items-center justify-between text-sm px-3 py-1.5 rounded-lg border ${
+                                  t.action === "buy" ? "bg-green-50 border-green-200 text-green-800" : "bg-rose-50 border-rose-200 text-rose-800"
+                                }`}
+                              >
+                                <span className="font-medium">
+                                  {t.action === "buy" ? L.rebalanceBuy : L.rebalanceSell} · {t.ticker}
+                                </span>
+                                <span className="font-mono text-xs">
+                                  {(t.from * 100).toFixed(1)}% → {(t.to * 100).toFixed(1)}% ({t.delta > 0 ? "+" : ""}
+                                  {(t.delta * 100).toFixed(1)}%)
+                                </span>
+                              </div>
+                            ))}
+                          </div>
+                          <p className="text-[10px] text-slate-400 mt-2 leading-relaxed">{L.rebalanceNote}</p>
+                        </>
+                      )}
+                    </div>
+                  )}
                   <p className="text-[11px] text-amber-300/80 leading-relaxed">{L.disclaimer}</p>
                 </>
               )}
@@ -377,6 +436,7 @@ export default function CopilotPage() {
           {status !== "ready" ? (
             <div className="bg-white rounded-xl p-6 shadow-sm border border-slate-100 mb-6">
               <h3 className="font-semibold mb-4">{L.selectModel}</h3>
+              {recBadge && <p className="mt-0 text-xs text-slate-500 leading-relaxed">{recBadge}</p>}
               <div className="grid md:grid-cols-2 gap-4">
                 {MODELS.map((m) => (
                   <button
@@ -563,6 +623,13 @@ const zh = {
   processedCloud: "云端处理（降级）",
   error: "推理出错：",
   privacyNote: "所有推理在本地完成，持仓与策略参数不会上传到服务器",
+  rebalanceTitle: "再平衡计划（等权目标）",
+  rebalanceEffBefore: "等效资产(前→后)",
+  rebalanceTurnover: "单边换手",
+  rebalanceNone: "已接近等权，无需调仓。",
+  rebalanceBuy: "加仓",
+  rebalanceSell: "减仓",
+  rebalanceNote: "等权是分散的起点而非最优解；教育性解读、非个性化投资建议。",
 };
 const en = {
   title: "Local Portfolio Co-pilot",
@@ -614,5 +681,12 @@ const en = {
   processedCloud: "Processed in cloud (fallback)",
   error: "Inference error: ",
   privacyNote: "All inference runs locally. Holdings and strategy params never leave your device.",
+  rebalanceTitle: "Rebalance plan (equal-weight target)",
+  rebalanceEffBefore: "Eff. assets (before→after)",
+  rebalanceTurnover: "Turnover (one-way)",
+  rebalanceNone: "Already near equal weight — no trades needed.",
+  rebalanceBuy: "Add",
+  rebalanceSell: "Trim",
+  rebalanceNote: "Equal weight is a diversification starting point, not an optimum; educational, not personalized advice.",
 };
 

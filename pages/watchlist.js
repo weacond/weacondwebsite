@@ -20,6 +20,7 @@ import {
 import { useLanguage } from "../contexts/LanguageContext";
 import { useState, useEffect } from "react";
 import Head from "next/head";
+import SeoHead from "../components/SeoHead.js";
 import Link from "next/link";
 
 // 相对时间（人因：相对时间比绝对时间戳更易扫读）；按 lang 选 locale，Intl 不可用回退本地化时间串。
@@ -199,6 +200,10 @@ export default function WatchlistPage() {
     <div className="min-h-screen bg-slate-50 font-sans text-slate-900">
       <Head>
         <title>{L.title}</title>
+        <meta name="description" content={L.subtitle} />
+        <meta name="robots" content="noindex, nofollow" />
+        <SeoHead title={L.title} description={L.subtitle} path="/watchlist" />
+
         {/* 个人化收藏页（localStorage），不应被搜索引擎收录 */}
         <meta name="robots" content="noindex, nofollow" />
       </Head>

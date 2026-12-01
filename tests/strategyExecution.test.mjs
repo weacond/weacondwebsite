@@ -5,6 +5,8 @@ import {
   isExecutable,
   hasExecutableSpec,
   normalizeParamDefs,
+  reproduceStrategy,
+  isAuditResult,
 } from "../lib/strategyExecution.js";
 import { STRATEGY_REGISTRY } from "../lib/backtest.js";
 
@@ -97,5 +99,96 @@ check("normalize object", (() => {
   return n.length === 2 && n.every((x) => x.key && x.meta);
 })());
 check("normalize garbage -> []", normalizeParamDefs(42).length === 0);
+
+// ── reproduceStrategy：重量档完整性审计（重跑重算 + 与存储指纹逐字比对，三态）──
+const FP = "a".repeat(64); // 64 位十六进制
+const FP_OTHER = "b".repeat(64);
+
+check("reproduce reproduced（重算 == 存储）", (() => {
+  const r = reproduceStrategy(
+    { executable: { strategyKey: "ma_cross", params: { fast: 10, slow: 30 } }, integrityFingerprint: FP },
+    { runner: () => ({ fingerprint: FP }) },
+  );
+  return r.status === "reproduced" && r.ok === true && r.expected === FP && r.reported === FP;
+})());
+check("reproduce tampered（重算 != 存储，均合法）", (() => {
+  const r = reproduceStrategy(
+    { executable: { strategyKey: "ma_cross", params: {} }, integrityFingerprint: FP },
+    { runner: () => ({ fingerprint: FP_OTHER }) },
+  );
+  return r.status === "tampered" && r.ok === false && r.expected === FP_OTHER && r.reported === FP;
+})());
+check("reproduce 大小写无关（存储大写 == 重算小写）", (() => {
+  const r = reproduceStrategy(
+    { executable: { strategyKey: "ma_cross", params: {} }, integrityFingerprint: FP.toUpperCase() },
+    { runner: () => ({ fingerprint: FP }) },
+  );
+  return r.status === "reproduced" && r.reported === FP;
+})());
+check("reproduce 无可执行规范 → undetermined(not_executable)", (() => {
+  const r = reproduceStrategy({ sharpe: 1.5 }, { runner: () => ({ fingerprint: FP }) });
+  return r.status === "undetermined" && r.reason === "not_executable" && r.ok === false;
+})());
+check("reproduce 未知策略 key → undetermined(unknown_strategy)", (() => {
+  const r = reproduceStrategy(
+    { executable: { strategyKey: "nope", params: {} }, integrityFingerprint: FP },
+    { runner: () => ({ fingerprint: FP }) },
+  );
+  return r.status === "undetermined" && r.reason === "unknown_strategy";
+})());
+check("reproduce 无存储指纹 → undetermined(no_fingerprint)", (() => {
+  const r = reproduceStrategy({ executable: { strategyKey: "ma_cross", params: {} } }, { runner: () => ({ fingerprint: FP }) });
+  return r.status === "undetermined" && r.reason === "no_fingerprint";
+})());
+check("reproduce 缺 runner → undetermined(no_runner)", (() => {
+  const r = reproduceStrategy({ executable: { strategyKey: "ma_cross", params: {} }, integrityFingerprint: FP }, {});
+  return r.status === "undetermined" && r.reason === "no_runner";
+})());
+check("reproduce runner 抛错 → undetermined(runner_error)，绝不谎称复现成功", (() => {
+  const r = reproduceStrategy(
+    { executable: { strategyKey: "ma_cross", params: {} }, integrityFingerprint: FP },
+    { runner: () => {
+      throw new Error("boom");
+    } },
+  );
+  return r.status === "undetermined" && r.reason === "runner_error";
+})());
+check("reproduce 重算指纹非法 → undetermined(bad_recompute)", (() => {
+  const r = reproduceStrategy(
+    { executable: { strategyKey: "ma_cross", params: {} }, integrityFingerprint: FP },
+    { runner: () => ({ fingerprint: "not-a-hash" }) },
+  );
+  return r.status === "undetermined" && r.reason === "bad_recompute";
+})());
+check("reproduce 非法入参（null/array）→ undetermined，不抛异常", () => {
+  const a = reproduceStrategy(null, { runner: () => ({ fingerprint: FP }) });
+  const b = reproduceStrategy([1, 2], { runner: () => ({ fingerprint: FP }) });
+  return a.status === "undetermined" && b.status === "undetermined";
+});
+check("reproduce 传 runner 的是归一夹紧后的参数（越界夹紧，非原始值）", (() => {
+  let seen = null;
+  const r = reproduceStrategy(
+    { executable: { strategyKey: "ma_cross", params: { fast: 999, slow: 1 } }, integrityFingerprint: FP },
+    { runner: (spec) => {
+      seen = spec.params;
+      return { fingerprint: FP };
+    } },
+  );
+  return r.status === "reproduced" && seen && seen.fast === 60 && seen.slow === 10;
+})());
+
+// ── isAuditResult：审计结果合法性校验（三态 + 布尔 ok）──
+check("isAuditResult 三态合法 → true", (() => {
+  return ["reproduced", "tampered", "undetermined"].every((s) => isAuditResult({ status: s, ok: true }));
+})());
+check("isAuditResult 非法 → false", () => {
+  return (
+    isAuditResult({ status: "weird", ok: true }) === false &&
+    isAuditResult({ status: "reproduced", ok: "yes" }) === false &&
+    isAuditResult(null) === false &&
+    isAuditResult([1]) === false &&
+    isAuditResult(undefined) === false
+  );
+});
 
 console.log(`strategyExecution: ${passed} assertions passed`);

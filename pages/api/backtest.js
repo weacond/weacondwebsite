@@ -38,6 +38,7 @@ async function handler(req, res) {
       config: config || {},
       preset: preset || "SPY_2023",
     });
+    // result.fingerprint：完整性 SHA-256（防"展示 A、卖 B"），前端/审计器可重算校验，无需信任传输的指标。
     res.status(200).json(result);
   } catch (err) {
     console.error("Backtest error:", err);

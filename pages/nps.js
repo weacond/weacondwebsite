@@ -6,6 +6,7 @@
 // SSR 安全：全部状态用 useState 常量初值，服务端/客户端首帧一致，无 hydration mismatch。
 // 优雅降级：提交失败不阻断，仍展示感谢（端点恒不 500；前端 catch 后也友好降级）。
 import Head from "next/head";
+import SeoHead from "../components/SeoHead.js";
 import Link from "next/link";
 import { useState } from "react";
 import Navbar from "../components/Navbar";
@@ -47,6 +48,10 @@ export default function NpsPage() {
     <div className="min-h-screen bg-slate-50 font-sans text-slate-900">
       <Head>
         <title>{L.title}</title>
+        <meta name="description" content={L.subtitle} />
+        <meta name="robots" content="noindex, nofollow" />
+        <SeoHead title={L.title} description={L.subtitle} path="/nps" />
+
         <meta name="robots" content="noindex, nofollow" />
       </Head>
       <Navbar />

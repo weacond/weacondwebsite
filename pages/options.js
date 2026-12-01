@@ -6,6 +6,7 @@ import { useLanguage } from "../contexts/LanguageContext";
 import { computeOptionChain, impliedVol, ivRank, ivPercentile, classifyIVRank, volSmile, impliedMove } from "../lib/options.js";
 import { analyzeStrategy, strategyTemplates, probOfProfit, strategyGreeks, deltaHedge, probInRange } from "../lib/optionsStrategies.js";
 import Head from "next/head";
+import SeoHead from "../components/SeoHead.js";
 import CalcLd from "../components/CalcLd";
 import StructuredData from "../components/StructuredData";
 import { howToLd, breadcrumbLd } from "../lib/jsonLd";
@@ -88,7 +89,11 @@ export default function OptionsPage() {
 
   return (
     <div className="min-h-screen bg-slate-50 font-sans text-slate-900">
-      <Head><title>{L.title} — Weacond</title></Head>
+      <Head><title>{L.title} — Weacond</title>
+        <meta name="description" content={L.subtitle} />
+        <meta name="robots" content="index, follow" />
+        <SeoHead title={L.title} description={L.subtitle} path="/options" />
+</Head>
       <CalcLd slug="options" />
       <StructuredData items={[
         howToLd(L.howToTitle, L.howTo, "/options"),

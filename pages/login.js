@@ -10,6 +10,7 @@ import Navbar from "../components/Navbar";
 import { useLanguage } from "../contexts/LanguageContext";
 import { useState } from "react";
 import Head from "next/head";
+import SeoHead from "../components/SeoHead.js";
 import { useRouter } from "next/router";
 import { resolveOAuthProviders, OAUTH_PROVIDER_NAMES, oauthRedirectUri } from "../lib/oauth.js";
 
@@ -132,6 +133,10 @@ export default function LoginPage() {
     <div className="min-h-screen bg-slate-50 flex items-center justify-center px-4">
       <Head>
         <title>{L.title}</title>
+        <meta name="description" content={L.subtitle} />
+        <meta name="robots" content="noindex, nofollow" />
+        <SeoHead title={L.title} description={L.subtitle} path="/login" />
+
       </Head>
       <Navbar />
       <div className="w-full max-w-md mt-24">

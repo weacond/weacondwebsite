@@ -5,6 +5,7 @@ import Navbar from "../components/Navbar";
 import Footer from "../components/Footer";
 import { useLanguage } from "../contexts/LanguageContext";
 import Head from "next/head";
+import SeoHead from "../components/SeoHead.js";
 import Link from "next/link";
 import { search, indexStats } from "../lib/search";
 
@@ -21,6 +22,10 @@ export default function SearchPage() {
     <div className="min-h-screen bg-slate-50 font-sans text-slate-900">
       <Head>
         <title>{L.title}</title>
+        <meta name="description" content={L.subtitle} />
+        <meta name="robots" content="noindex, nofollow" />
+        <SeoHead title={L.title} description={L.subtitle} path="/search" />
+
       </Head>
       <Navbar />
       <section className="pt-24 pb-16 px-4">

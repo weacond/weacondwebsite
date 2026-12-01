@@ -4,7 +4,13 @@
 // 已把 checkDeploy.mjs 的 main() 守卫为 isMain，故可安全 import 其纯函数。
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { varState, integrationState, PLACEHOLDER } from "../../scripts/checkDeploy.mjs";
+import { varState, integrationState, PLACEHOLDER, FILES } from "../../scripts/checkDeploy.mjs";
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const ROOT = path.join(__dirname, "..", "..");
 
 // —— varState：空 / 占位 / 真值 三态 ——
 test("varState：空值 / undefined / null → missing", () => {
@@ -54,4 +60,24 @@ test("真实 Stripe/Supabase/JWT 形值不被 PLACEHOLDER 误判", () => {
   assert.equal(PLACEHOLDER.test("sk_live_51Abc123"), false);
   assert.equal(PLACEHOLDER.test("eyJhbGciOiJIUzI1NiJ9.payload.sig"), false); // JWT 形
   assert.equal(PLACEHOLDER.test("https://abc123def4.supabase.co"), false);
+});
+
+// —— FILES：自检须列出全部 supabase migration，而非只 schema.sql ——
+// 旧盲区：checkDeploy 仅列 schema.sql，易让人误以为「schema.sql 在 = 库已就绪」，
+// 实则 §8 三张表（strategy_sales/strategy_revenue_ledger/strategy_submissions/nps_responses）
+// 在 marketplace.sql 须另跑。补守卫防回退 + 确保所列文件确实存在（否则会被误报为阻断）。
+test("checkDeploy FILES 覆盖全部 supabase migration（防 schema.sql 盲区）", () => {
+  const rels = FILES.map((f) => f.rel);
+  for (const need of [
+    "supabase/schema.sql",
+    "supabase/marketplace.sql", // §8 分润/审核/销售三表 + nps
+    "supabase/price_alerts.sql",
+    "supabase/news_alerts.sql",
+  ]) {
+    assert.ok(rels.includes(need), `FILES 漏列 migration: ${need}`);
+  }
+  // 列出的每个文件确实存在，否则会被自检误判为阻断
+  for (const f of FILES) {
+    assert.ok(fs.existsSync(path.join(ROOT, f.rel)), `FILES 列出的 ${f.rel} 不存在，会被误报为阻断`);
+  }
 });

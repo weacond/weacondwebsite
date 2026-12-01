@@ -5,6 +5,7 @@ import Footer from "../components/Footer";
 import CrossLinks from "../components/CrossLinks";
 import { useLanguage } from "../contexts/LanguageContext";
 import Head from "next/head";
+import SeoHead from "../components/SeoHead.js";
 import CalcLd from "../components/CalcLd";
 import StructuredData from "../components/StructuredData";
 import { howToLd, breadcrumbLd } from "../lib/jsonLd";
@@ -120,7 +121,11 @@ export default function TrailingStopPage() {
   };
   return (
     <div className="min-h-screen bg-slate-50 font-sans text-slate-900">
-      <Head><title>{L.title}</title></Head>
+      <Head><title>{L.title}</title>
+        <meta name="description" content={L.subtitle} />
+        <meta name="robots" content="index, follow" />
+        <SeoHead title={L.title} description={L.subtitle} path="/trailing-stop" />
+</Head>
       <CalcLd slug="trailing-stop" />
       <StructuredData items={[
         howToLd(L.howToTitle, L.howTo, "/trailing-stop"),

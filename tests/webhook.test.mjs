@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createHmac } from "node:crypto";
-import webhookHandler from "../pages/api/checkout/webhook.js";
+import webhookHandler, { recordEvent } from "../pages/api/checkout/webhook.js";
 
 // 关键：用 Node crypto.createHmac（独立于路由内的 Web Crypto crypto.subtle）
 // 计算 Stripe 风格签名，跨实现校验路由的验签逻辑是否正确。
@@ -151,5 +151,114 @@ test("webhook: 合法签名但时间戳过期 → 400（防重放）", async () 
     );
     assert.equal(res.statusCode, 400);
     assert.equal(res.body.error, "Invalid signature");
+  });
+});
+
+// ─────────────────────────────────────────────────────────────────────────
+// §8 分润链最后一条：checkout.session.completed 若带 metadata.strategy_id → 幂等落
+// strategy_sales（onConflict stripe_payment_id；feed → buildSettlementRows → 分润）。
+// recordEvent 已被抽成纯函数（supabase 可注入 mock），此处补其入向落库覆盖——此前 0 覆盖。
+// ─────────────────────────────────────────────────────────────────────────
+
+// 轻量 mock supabase：只捕获 from(table).upsert(row, {onConflict}) 调用（recordEvent 仅此用）
+function makeMockSupabase() {
+  const writes = [];
+  const client = {
+    from: (table) => ({
+      upsert: async (row, opts) => {
+        writes.push({ table, row, onConflict: (opts && opts.onConflict) || null });
+        return { error: null };
+      },
+    }),
+  };
+  return { client, writes };
+}
+
+// 构造一次「策略销售」checkout.session.completed 事件（metadata 带 strategy_id）
+function strategyEvent({ strategyId, amountCents = "1900", saleType, paymentIntent = "pi_test_strategy" } = {}) {
+  const metadata = { slug: "momentum-2024", amount_cents: amountCents };
+  if (strategyId) metadata.strategy_id = strategyId;
+  if (saleType) metadata.sale_type = saleType;
+  return {
+    type: "checkout.session.completed",
+    data: {
+      object: {
+        customer_email: "buyer@example.com",
+        id: "cs_test_strategy",
+        payment_intent: paymentIntent,
+        metadata,
+      },
+    },
+  };
+}
+
+// 抑制 recordEvent 成功路径的 console 噪声（不影响断言）
+async function quiet(fn) {
+  const ol = console.log;
+  const oe = console.error;
+  console.log = () => {};
+  console.error = () => {};
+  try {
+    await fn();
+  } finally {
+    console.log = ol;
+    console.error = oe;
+  }
+}
+
+// 核心资金不变量：策略销售 → 落 strategy_sales，幂等键 = stripe_payment_id，收全额，sale_type one_time
+test("recordEvent: 策略销售 → 幂等落 strategy_sales（stripe_payment_id 去重 + 收全额 + one_time）", async () => {
+  await quiet(async () => {
+    const { client, writes } = makeMockSupabase();
+    await recordEvent(strategyEvent({ strategyId: "strat_123" }), client);
+    const sales = writes.filter((w) => w.table === "strategy_sales");
+    assert.equal(sales.length, 1, "一次事件应恰好一次 strategy_sales 写入（不重复计）");
+    const sale = sales[0];
+    assert.equal(sale.onConflict, "stripe_payment_id", "幂等键应为 stripe_payment_id（DB 唯一部分索引去重）");
+    assert.equal(sale.row.strategy_id, "strat_123");
+    assert.equal(sale.row.email, "buyer@example.com");
+    assert.equal(sale.row.amount_cents, 1900, "应收全额（分润在结算环节扣，非收净额）");
+    assert.equal(sale.row.sale_type, "one_time");
+    assert.equal(sale.row.stripe_payment_id, "pi_test_strategy", "幂等键取 payment_intent");
+  });
+});
+
+// sale_type 归一：refund/subscription 透传；非法/缺省 → one_time（与 schema 三值一致）
+test("recordEvent: sale_type 归一（refund/subscription 透传；bogus/缺省 → one_time）", async () => {
+  await quiet(async () => {
+    for (const [inType, expected] of [
+      ["refund", "refund"],
+      ["subscription", "subscription"],
+      ["bogus", "one_time"],
+      [undefined, "one_time"],
+    ]) {
+      const { client, writes } = makeMockSupabase();
+      await recordEvent(strategyEvent({ strategyId: "s1", saleType: inType }), client);
+      const sale = writes.find((w) => w.table === "strategy_sales");
+      assert.equal(sale.row.sale_type, expected, "sale_type " + String(inType) + " 应归一为 " + expected);
+    }
+  });
+});
+
+// 非策略销售（无 strategy_id）→ 不写 strategy_sales；book 的 purchases 写入不受影响
+test("recordEvent: 非策略销售（无 strategy_id）→ 不写 strategy_sales，purchases 仍写", async () => {
+  await quiet(async () => {
+    const { client, writes } = makeMockSupabase();
+    await recordEvent(strategyEvent({ strategyId: null }), client);
+    assert.equal(writes.find((w) => w.table === "strategy_sales"), undefined, "无 strategy_id 应 no-op");
+    assert.ok(writes.some((w) => w.table === "purchases"), "book 销售仍应写 purchases");
+  });
+});
+
+// 未配 supabase → 不写库、不抛错（诚实降级，无密钥环境不阻塞）
+test("recordEvent: 未配 supabase → 不抛错、不写库", async () => {
+  await quiet(async () => {
+    let threw = false;
+    try {
+      await recordEvent(strategyEvent({ strategyId: "s1" }), null);
+    } catch (_e) {
+      threw = true;
+    }
+    assert.equal(threw, false, "supabase 为 null 时不应抛错");
   });
 });

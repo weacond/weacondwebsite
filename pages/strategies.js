@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import Navbar from "../components/Navbar";
 import { useLanguage } from "../contexts/LanguageContext";
 import Head from "next/head";
+import SeoHead from "../components/SeoHead.js";
 import Link from "next/link";
 import { STRATEGY_REGISTRY } from "../lib/backtest";
 import CreatorRevenue from "../components/CreatorRevenue";
@@ -29,7 +30,12 @@ export default function StrategiesPage() {
   }, []);
   return (
     <div className="min-h-screen bg-slate-50 font-sans text-slate-900">
-      <Head><title>{L.title}</title></Head>
+      <Head>
+        <title>{L.title}</title>
+        <meta name="description" content={L.subtitle} />
+        <meta name="robots" content="index, follow" />
+        <SeoHead title={L.title} description={L.subtitle} path="/strategies" />
+      </Head>
       <Navbar />
       <section className="pt-24 pb-16 px-4">
         <div className="max-w-5xl mx-auto">
@@ -63,6 +69,11 @@ export default function StrategiesPage() {
                         <div><div className="text-xs text-slate-400">{L.trades}</div><div className="font-bold text-sm">{s.backtest.trades ?? "—"}</div></div>
                       </div>
                     ) : null}
+                    {s.trust && (
+                      <div className="mb-3">
+                        <TrustPill trust={s.trust} L={L} lang={lang} />
+                      </div>
+                    )}
                     <div className="flex items-center justify-between">
                       <span className="font-bold text-indigo-600">{!s.price_cents ? L.free : `$${(s.price_cents / 100).toFixed(2)}`}</span>
                       <span className="text-sm text-indigo-600 hover:underline">{L.view} →</span>
@@ -148,6 +159,30 @@ export default function StrategiesPage() {
   );
 }
 
+// 紧凑信任徽章（列表卡片用）：band 分档 → 全字面 Tailwind 类（JIT 不识别动态拼接，逐档写死）+ 图标 + 分数。
+// 与详情页 TrustPanel 同视觉语言；卡片只露「一眼可扫」的 pill，详情看完整面板。
+const TRUST_PILL_META = {
+  high_trust: { icon: "✅", cls: "bg-emerald-50 text-emerald-700 border-emerald-200", labelKey: "trustHigh" },
+  verify: { icon: "🔎", cls: "bg-amber-50 text-amber-700 border-amber-200", labelKey: "trustVerify" },
+  caution: { icon: "⚠️", cls: "bg-orange-50 text-orange-700 border-orange-200", labelKey: "trustCaution" },
+  reject: { icon: "⛔", cls: "bg-red-50 text-red-700 border-red-200", labelKey: "trustReject" },
+  insufficient: { icon: "➖", cls: "bg-slate-50 text-slate-600 border-slate-200", labelKey: "trustInsufficient" },
+};
+function TrustPill({ trust, L, lang }) {
+  const meta = TRUST_PILL_META[trust.band] || TRUST_PILL_META.insufficient;
+  const label = L[meta.labelKey] || trust.band;
+  const score = trust.score != null ? ` ${trust.score}/100` : "";
+  return (
+    <span
+      className={`inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-full border ${meta.cls}`}
+      title={L.trustTitle}
+    >
+      <span>{meta.icon}</span>
+      <span>{label}{score}</span>
+    </span>
+  );
+}
+
 const zh = {
   title: "策略市场",
   subtitle: "发现、评估、分享量化策略。创作者分润，用户零代码使用",
@@ -170,6 +205,12 @@ const zh = {
   becomeCreator: "开始创建",
   submitNow: "已登录？直接投稿",
   disclaimer: "策略表现基于历史回测，不代表未来收益。使用策略前请充分理解风险。",
+  trustTitle: "可信度体检",
+  trustHigh: "高可信",
+  trustVerify: "需核实",
+  trustCaution: "需谨慎",
+  trustReject: "低可信",
+  trustInsufficient: "数据不足",
 };
 const en = {
   title: "Strategy Marketplace",
@@ -193,4 +234,10 @@ const en = {
   becomeCreator: "Start Creating",
   submitNow: "Already signed in? Submit now",
   disclaimer: "Strategy performance is based on historical backtests and does not guarantee future results. Understand risks before use.",
+  trustTitle: "Trust check",
+  trustHigh: "High trust",
+  trustVerify: "Verify",
+  trustCaution: "Caution",
+  trustReject: "Low trust",
+  trustInsufficient: "Insufficient data",
 };

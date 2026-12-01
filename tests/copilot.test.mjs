@@ -14,6 +14,7 @@ import {
   buildCoPilotPrompt,
   parsePortfolioText,
   parsePortfolioCSV,
+  buildRebalancePlan,
 } from "../lib/copilot.js";
 
 // ---------- THRESHOLDS ----------
@@ -378,3 +379,93 @@ test("parsePortfolioCSV: 空 / 纯注释 → []", () => {
   assert.deepEqual(parsePortfolioCSV(""), []);
   assert.deepEqual(parsePortfolioCSV("# only a comment\n; another"), []);
 });
+
+// ---------- buildRebalancePlan（续作⑥：集中度 → 可执行等权再平衡交易清单）----------
+
+test("buildRebalancePlan: 空诊断 / null / {} → available:false，trades 空", () => {
+  for (const d of [{ holdings: [] }, null, undefined, {}]) {
+    const p = buildRebalancePlan(d);
+    assert.equal(p.available, false, `d=${JSON.stringify(d)}`);
+    assert.deepEqual(p.trades, []);
+    assert.equal(p.turnover, 0);
+  }
+});
+
+test("buildRebalancePlan: 集中 3:1 → 等权 0.5/0.5，1 买 1 卖，turnover≈0.5，netFlow≈0（再分配守恒）", () => {
+  const p = buildRebalancePlan({ holdings: [{ ticker: "A", weight: 0.75 }, { ticker: "B", weight: 0.25 }] });
+  assert.equal(p.available, true);
+  assert.equal(p.n, 2);
+  assert.ok(Math.abs(p.targetWeight - 0.5) < 1e-9, "等权目标=0.5");
+  assert.equal(p.activeTrades.length, 2);
+  const a = p.activeTrades.find((t) => t.ticker === "A");
+  const b = p.activeTrades.find((t) => t.ticker === "B");
+  assert.equal(a.action, "sell", "0.75→0.5 减仓");
+  assert.equal(b.action, "buy", "0.25→0.5 加仓");
+  assert.ok(Math.abs(p.turnover - 0.5) < 1e-6, "单边换手=Σ|Δ|=0.5");
+  assert.ok(Math.abs(p.netFlow) < 1e-6, "再分配守恒 → netFlow≈0");
+});
+
+test("buildRebalancePlan: 3 只 [0.6,0.3,0.1] → activeTrades 按 |Δ| 降序，等效资产升至 3", () => {
+  const p = buildRebalancePlan({
+    holdings: [
+      { ticker: "A", weight: 0.6 },
+      { ticker: "B", weight: 0.3 },
+      { ticker: "C", weight: 0.1 },
+    ],
+  });
+  // 目标 1/3；|Δ|: A=0.2667 > C=0.2333 > B=0.0333 → 降序 A,C,B
+  assert.deepEqual(p.activeTrades.map((t) => t.ticker), ["A", "C", "B"], "按 |Δ| 降序");
+  assert.ok(Math.abs(p.turnover - 0.5333) < 1e-3, "换手≈0.5333");
+  assert.ok(Math.abs(p.netFlow) < 1e-3, "netFlow≈0");
+  assert.ok(p.concentrationAfter > p.concentrationBefore, "等权后等效资产上升");
+  assert.ok(Math.abs(p.concentrationAfter - 3) < 1e-6, "3 只等权 → 等效资产=3");
+});
+
+test("buildRebalancePlan: 已等权 → available 但 activeTrades 空、turnover 0", () => {
+  const p = buildRebalancePlan({ holdings: [{ ticker: "A", weight: 0.5 }, { ticker: "B", weight: 0.5 }] });
+  assert.equal(p.available, true);
+  assert.equal(p.activeTrades.length, 0, "已等权 → 无交易");
+  assert.equal(p.turnover, 0);
+});
+
+test("buildRebalancePlan: 单持仓 → available 但无法再分散进自身（activeTrades 空）", () => {
+  const p = buildRebalancePlan({ holdings: [{ ticker: "A", weight: 1 }] });
+  assert.equal(p.available, true);
+  assert.equal(p.n, 1);
+  assert.equal(p.activeTrades.length, 0, "单持仓 100% 已是等权");
+  assert.ok(Math.abs(p.targetWeight - 1) < 1e-9);
+});
+
+test("buildRebalancePlan: eps 阈值过滤噪音（Δ<eps 视为 hold）；默认 eps 下显著偏差仍交易", () => {
+  const tiny = buildRebalancePlan(
+    { holdings: [{ ticker: "A", weight: 0.5001 }, { ticker: "B", weight: 0.4999 }] },
+    { eps: 0.01 },
+  );
+  assert.equal(tiny.activeTrades.length, 0, "Δ=0.0001 < eps=0.01 → 滤成 hold");
+  assert.equal(tiny.turnover, 0);
+  const big = buildRebalancePlan({ holdings: [{ ticker: "A", weight: 0.7 }, { ticker: "B", weight: 0.3 }] });
+  assert.equal(big.activeTrades.length, 2, "默认 eps=1e-4 下 0.7/0.3 偏差 → 交易");
+});
+
+test("buildRebalancePlan: holdings 缺失时回退 input 经 normalizePortfolio 归一", () => {
+  const p = buildRebalancePlan({ input: [{ ticker: "A", weight: 3 }, { ticker: "B", weight: 1 }] });
+  assert.equal(p.available, true);
+  assert.equal(p.activeTrades.length, 2, "3:1 → 等权 → 2 笔");
+});
+
+test("buildRebalancePlan: PII-free 不变量（输出绝不夹带 creator_email / 假设自由文本）", () => {
+  const p = buildRebalancePlan({
+    creator_email: "creator@secret.com",
+    holdings: [
+      { ticker: "AAPL", weight: 0.8, creator_email: "evil@example.com", assumptions: "secret free text 假设" },
+      { ticker: "MSFT", weight: 0.2 },
+    ],
+  });
+  const blob = JSON.stringify(p);
+  assert.ok(!/example\.com|secret\.com|creator_email|assumptions|secret free text/.test(blob), "输出不含 PII / 自由文本");
+  for (const t of p.trades) {
+    assert.ok(typeof t.ticker === "string" && Number.isFinite(t.from) && Number.isFinite(t.to) && Number.isFinite(t.delta));
+    assert.ok(!/creator_email|assumptions/.test(JSON.stringify(t)), "逐笔不含 PII 字段");
+  }
+});
+

@@ -5,6 +5,7 @@ import Footer from "../components/Footer";
 import CrossLinks from "../components/CrossLinks";
 import { useLanguage } from "../contexts/LanguageContext";
 import Head from "next/head";
+import SeoHead from "../components/SeoHead.js";
 import CalcLd from "../components/CalcLd";
 import StructuredData from "../components/StructuredData";
 import { howToLd, breadcrumbLd } from "../lib/jsonLd";
@@ -25,6 +26,23 @@ const zh = {
   bandText: { negative: "负", low: "低", moderate: "中", high: "高", "very-high": "极高", invalid: "无效" },
   learnTitle: "学习",
   learn: "TWRR 几何链接各子期收益，对资金进出中性，适合评估投资经理。总收益=Π(1+r_i)−1；年化几何=[Π(1+r_i)]^(年/期)−1。算术年化=均值×每年期数；几何通常更低，差额=波动拖累（AM≥GM）。连续大波动会显著拉低复合收益。"
+};
+const en = {
+  title: "Time-Weighted Return (TWRR) Calculator",
+  subtitle: "Total return = Π(1+r)−1 (geometric linking, flow-neutral); annualized geometric vs arithmetic; volatility drag. Educational reference, not investment advice.",
+  howToTitle: "How to use the Time-Weighted Return (TWRR) calculator",
+  howTo: [
+    "Enter the sub-period return series (space/comma separated, e.g. 0.02 -0.01 0.03).",
+    "Set the periods per year (PPY).",
+    "The calculator links geometrically: total return = Π(1+r_i)−1 (neutral to cash flows in/out).",
+    "View annualized geometric vs arithmetic and volatility drag (AM ≥ GM).",
+  ],
+  returnsLabel: "Period returns % (comma/space separated)", ppyLabel: "Periods per year (PPY)",
+  presetLabels: { steady: "Steady +1%/mo", volatile: "Choppy ±3%", bullRun: "Bull 6mo", daily: "Daily 0.1%", losses: "Consecutive losses" },
+  resultTitle: "Results", countLabel: "Periods", totalLabel: "Total Return", annLabel: "Annualized (Geo)", dragLabel: "Vol. Drag", bandLabel: "Annual Level",
+  bandText: { negative: "Negative", low: "Low", moderate: "Moderate", high: "High", "very-high": "Very high", invalid: "Invalid" },
+  learnTitle: "Learn",
+  learn: "TWRR links sub-period returns geometrically and is neutral to cash flows, so it suits evaluating a money manager. Total return = Π(1+r_i)−1; annualized geometric = [Π(1+r_i)]^(years/periods)−1. Arithmetic annualization = mean × periods-per-year; geometric is usually lower, and the gap is the volatility drag (AM ≥ GM). A run of large swings materially depresses compounded returns.",
 };
 
 function fmtPct(x) {
@@ -56,6 +74,10 @@ export default function TwrrPage() {
     <div className="min-h-screen bg-white">
       <Head>
         <title>{L.title} — Weacond</title>
+        <meta name="description" content={L.subtitle} />
+        <meta name="robots" content="index, follow" />
+        <SeoHead title={L.title} description={L.subtitle} path="/twrr" />
+
         <meta name="description" content={L.subtitle} />
       </Head>
       <CalcLd slug="twrr" />

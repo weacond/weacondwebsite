@@ -10,8 +10,9 @@ import { useState } from "react";
 import Navbar from "../components/Navbar";
 import { useLanguage } from "../contexts/LanguageContext";
 import Head from "next/head";
+import SeoHead from "../components/SeoHead.js";
 import Link from "next/link";
-import { RISK_LEVELS } from "../lib/marketplace.js";
+import { RISK_LEVELS, attachIntegrityFingerprint } from "../lib/marketplace.js";
 import { STRATEGY_REGISTRY } from "../lib/backtest.js";
 import MySubmissions from "../components/MySubmissions";
 
@@ -81,7 +82,7 @@ export default function SubmitPage() {
       if (n !== null && Number.isFinite(n)) backtest[k] = n;
     }
 
-    const payload = {
+    let payload = {
       name,
       category,
       riskLevel,
@@ -91,6 +92,22 @@ export default function SubmitPage() {
     };
     // 可选执行模型：选了「基于内置策略」→ 附可执行规范（服务端 buildStrategySubmission 校验/夹紧到注册表）
     if (baseStrategy) payload.executable = { strategyKey: baseStrategy, params: baseParams };
+
+    // §8 完整性指纹：选了内置策略 → 提交前跑一次 /api/backtest 取权威 SHA-256，并入 payload
+    // （防「展示 A、卖 B」篡改；审计器可用同一 executable 重算比对）。best-effort：取指纹失败
+    // （限流/网络）不阻断投稿；attachIntegrityFingerprint 仅在指纹合法时并入（单一事实源，绝不夹带脏指纹）。
+    if (baseStrategy) {
+      try {
+        const btRes = await fetch("/api/backtest", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ strategy: baseStrategy, params: baseParams }),
+        });
+        payload = attachIntegrityFingerprint(payload, await btRes.json().catch(() => ({})));
+      } catch (_e) {
+        /* 取指纹失败 → 仍投稿，仅不带指纹 */
+      }
+    }
 
     try {
       const r = await fetch("/api/marketplace", {
@@ -113,6 +130,8 @@ export default function SubmitPage() {
         setWinRate("");
         setTrades("");
         setDescription("");
+        setBaseStrategy("");
+        setBaseParams({});
         setRefresh((n) => n + 1); // 投稿成功 → 刷新「我的投稿」
         return;
       }
@@ -144,6 +163,10 @@ export default function SubmitPage() {
     <div className="min-h-screen bg-slate-50 font-sans text-slate-900">
       <Head>
         <title>{L.title}</title>
+        <meta name="description" content={L.subtitle} />
+        <meta name="robots" content="index, follow" />
+        <SeoHead title={L.title} description={L.subtitle} path="/submit" />
+
       </Head>
       <Navbar />
       <section className="pt-24 pb-16 px-4">
@@ -250,6 +273,9 @@ export default function SubmitPage() {
                   </div>
                 )}
                 <p className="text-xs text-slate-400 mt-2">{L.baseHint}</p>
+                {baseStrategy && (
+                  <p className="text-xs text-emerald-600/80 mt-1">🔒 {L.fpNote}</p>
+                )}
               </div>
 
               <div>
@@ -314,6 +340,7 @@ const zh = {
   baseTitle: "基于内置策略（可选）",
   baseNone: "不基于内置策略（纯文本投稿）",
   baseHint: "选内置策略并调参，审核通过后可在回测页一键复现；不选则为纯文本投稿。",
+  fpNote: "提交时自动生成可复现指纹，防「展示 A、卖 B」篡改。",
   submit: "提交审核",
   submitting: "提交中…",
   ok: "已收到！你的策略已进入审核队列，通过后会上架。",
@@ -346,6 +373,7 @@ const en = {
   baseTitle: "Base on a built-in strategy (optional)",
   baseNone: "None (text-only submission)",
   baseHint: "Pick a built-in strategy and tune params so it can be reproduced in the backtest lab after approval. Skip for a text-only submission.",
+  fpNote: "A reproducibility fingerprint is auto-generated on submit (guards against 'show A, sell B' tampering).",
   submit: "Submit for review",
   submitting: "Submitting…",
   ok: "Received! Your strategy is in the review queue and will be listed once approved.",

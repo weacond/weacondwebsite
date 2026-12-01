@@ -1,11 +1,13 @@
 import Navbar from "../components/Navbar";
 import Head from "next/head";
+import SeoHead from "../components/SeoHead.js";
 import { useState } from "react";
 import { useLanguage } from "../contexts/LanguageContext";
 
 
 const zh = {
   title: "联系我们",
+  subtitle: "联系 Weacond：产品反馈、合作洽谈、隐私与法律事务。客服 SLA：VIP ≤5 分钟，普通 ≤2 小时，退款 ≤24 小时。",
   lead: "客服目标：VIP 首次响应 ≤5 分钟，普通用户 ≤2 小时，退款 ≤24 小时。",
   sent: "✓ 消息已发送，我们会尽快回复。",
   name: "姓名", email: "邮箱", topic: "问题类型", message: "消息", submit: "发送消息",
@@ -15,6 +17,7 @@ const zh = {
 };
 const en = {
   title: "Contact Us",
+  subtitle: "Contact Weacond: product feedback, partnerships, privacy & legal. SLA: VIP first response ≤5 min, standard ≤2 h, refunds ≤24 h.",
   lead: "SLA: VIP first response ≤5 min, standard users ≤2 h, refunds ≤24 h.",
   sent: "✓ Message sent — we'll get back to you soon.",
   name: "Name", email: "Email", topic: "Topic", message: "Message", submit: "Send message",
@@ -36,7 +39,12 @@ export default function ContactPage() {
 
   return (
     <div className="min-h-screen bg-slate-50 font-sans text-slate-900">
-      <Head><title>{L.title} — Weacond</title></Head>
+      <Head>
+        <title>{L.title} — Weacond</title>
+        <meta name="description" content={L.subtitle} />
+        <meta name="robots" content="index, follow" />
+        <SeoHead title={L.title} description={L.subtitle} path="/contact" />
+      </Head>
       <Navbar />
       <section className="pt-28 pb-16 px-4">
         <div className="max-w-2xl mx-auto">

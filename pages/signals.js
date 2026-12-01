@@ -10,6 +10,7 @@ import StructuredData from "../components/StructuredData";
 import { webApplicationLd, faqLd } from "../lib/jsonLd";
 import { useLanguage } from "../contexts/LanguageContext";
 import Head from "next/head";
+import SeoHead from "../components/SeoHead.js";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import StaleBadge from "../components/StaleBadge";
@@ -125,7 +126,11 @@ export default function SignalsPage() {
 
   return (
     <div className="min-h-screen bg-slate-50 font-sans text-slate-900">
-      <Head><title>{L.title}</title></Head>
+      <Head><title>{L.title}</title>
+        <meta name="description" content={L.subtitle} />
+        <meta name="robots" content="index, follow" />
+        <SeoHead title={L.title} description={L.subtitle} path="/signals" />
+</Head>
       <Navbar />
       <StructuredData data={[webApplicationLd(), faqLd(SIGNALS_FAQ)]} />
       <section className="pt-24 pb-16 px-4">

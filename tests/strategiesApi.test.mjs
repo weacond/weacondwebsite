@@ -273,6 +273,75 @@ test("strategies detail: 有 client + approved → 200 + PII-free", async () => 
   }
 });
 
+// 详情页专属：信任层接地解释（buildTrustExplanation）注入 strategy.explain；PII-free；无回测 → 不附带（向后兼容）。
+test("strategies detail: 有回测 → 附 explain 接地解释（context/system 接地 + PII-free）", async () => {
+  const { __setTestServiceClient } = await import("../lib/supabase.js");
+  clearEnv();
+  const row = {
+    id: 8,
+    strategy_name: "双均线趋势",
+    category: "趋势",
+    risk_level: "medium",
+    status: "approved",
+    author_handle: "traderX",
+    creator_email: "secret@creator.com",
+    description: "不该出现的私有描述",
+    assumptions: ["secret assumption text"],
+    backtest: { sharpe: 1.8, maxDD: 12, winRate: 62, trades: 45 },
+    sales_count: 10,
+    price_cents: 1900,
+  };
+  __setTestServiceClient(makeFakeClient({ detailRow: row }));
+  try {
+    const res = makeRes();
+    await detailHandler(
+      { method: "GET", headers: { "cf-connecting-ip": uniqIp() }, query: { id: "8" } },
+      res
+    );
+    assert.equal(res.statusCode, 200);
+    const s = res.body.strategy;
+    assert.ok(s.explain, "有回测 → 附 explain 接地解释");
+    assert.equal(s.explain.available, true);
+    assert.ok(Array.isArray(s.explain.reasonsFor) && Array.isArray(s.explain.reasonsAgainst), "explain 含 reasonsFor/reasonsAgainst 数组");
+    assert.ok(typeof s.explain.context === "string" && s.explain.context.length > 0, "explain.context 为接地事实文本");
+    assert.ok(typeof s.explain.system === "string" && s.explain.system.includes(s.explain.context), "explain.system 内嵌接地上下文");
+    // 接地解释绝不夹带 PII（含新引入的 context/system 文本 + 假设自由文本）
+    const json2 = JSON.stringify(s.explain);
+    assert.ok(!json2.includes("secret@creator.com"), "explain 不含 creator_email");
+    assert.ok(!json2.includes("secret assumption text"), "explain 不含假设自由文本");
+  } finally {
+    __setTestServiceClient(null);
+  }
+});
+
+test("strategies detail: 无回测 → 不附 explain（向后兼容，旧静态策略保持精简）", async () => {
+  const { __setTestServiceClient } = await import("../lib/supabase.js");
+  clearEnv();
+  const row = {
+    id: 9,
+    strategy_name: "静态策略",
+    category: "其他",
+    risk_level: "low",
+    status: "approved",
+    author_handle: "x",
+    backtest: null,
+    sales_count: 0,
+    price_cents: null,
+  };
+  __setTestServiceClient(makeFakeClient({ detailRow: row }));
+  try {
+    const res = makeRes();
+    await detailHandler(
+      { method: "GET", headers: { "cf-connecting-ip": uniqIp() }, query: { id: "9" } },
+      res
+    );
+    assert.equal(res.statusCode, 200);
+    assert.equal(res.body.strategy.explain, undefined, "无回测 → 不附 explain");
+  } finally {
+    __setTestServiceClient(null);
+  }
+});
+
 test("strategies detail: client 行 null → 404", async () => {
   const { __setTestServiceClient } = await import("../lib/supabase.js");
   clearEnv();

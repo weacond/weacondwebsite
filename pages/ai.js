@@ -5,6 +5,9 @@ import Navbar from "../components/Navbar";
 import Footer from "../components/Footer";
 import { useLanguage } from "../contexts/LanguageContext";
 import Head from "next/head";
+import SeoHead from "../components/SeoHead.js";
+import { useRouter } from "next/router";
+import { buildStrategyAiQuestion } from "../lib/marketplace.js";
 import {
   loadLocalModel,
   localInferenceStream,
@@ -14,6 +17,7 @@ import {
   MODEL_METADATA,
   DEFAULT_MODEL,
 } from "../lib/ai";
+import { recommendLocalModel, buildDeviceProfile, formatRecommendationBadge } from "../lib/modelRecommend.js";
 import { buildGroundedSystemPrompt, appendSources, looksUncertain } from "../lib/aiRag";
 import PrivacyProof from "../components/PrivacyProof";
 import StructuredData from "../components/StructuredData";
@@ -57,6 +61,7 @@ export default function AIPage() {
   const { lang } = useLanguage();
   const L = lang === "en" ? en : zh;
   const [selectedModel, setSelectedModel] = useState(null);
+  const [recBadge, setRecBadge] = useState(""); // 设备推荐「为何/隐私」透明说明（手动选模型时清除）
   const [engine, setEngine] = useState(null); // 已加载的 web-llm engine（本地推理用）
   const [loading, setLoading] = useState(false);
   const [status, setStatus] = useState("idle"); // idle | loading | ready
@@ -69,10 +74,55 @@ export default function AIPage() {
   const [extraModels, setExtraModels] = useState([]);
   const [showExtra, setShowExtra] = useState(false);
   const [loadingExtra, setLoadingExtra] = useState(false);
+  // deep-link ?strategy=<id>：接地到某策略的本机审计（explain）——预填问句 + 横幅 + 注入发给模型的上下文
+  const [strategyCtx, setStrategyCtx] = useState(null);
+  const [strategyName, setStrategyName] = useState("");
 
   useEffect(() => {
     setWebgpuSupported(checkWebGPUSupport());
   }, []);
+
+  // 设备感知默认模型（手册「不同硬件配置的本地模型推荐，考虑 Windows/Mac」）：
+  // 用户尚未手选时，按设备画像预置推荐模型；绝不覆盖手动选择；不支持 WebGPU → 保持 null 走云端兜底。
+  // ultra-light 档的 DEFAULT_MODEL(0.5B) 不在 UI 简写表 MODELS → 回退 UI 最小档，保证下拉/展示能命中。
+  useEffect(() => {
+    if (selectedModel) return; // 已手选 → 不覆盖
+    const profile = buildDeviceProfile(typeof navigator !== "undefined" ? navigator : {});
+    const rec = recommendLocalModel(profile);
+    setRecBadge(formatRecommendationBadge(rec, lang)); // 透明：为何推荐 + 隐私（数据不出设备）
+    if (rec.mode !== "local" || !rec.modelId) return; // 不支持本地 → 仅展示说明，不预置模型
+    if (MODELS.some((m) => m.id === rec.modelId)) {
+      setSelectedModel(rec.modelId);
+    } else {
+      setSelectedModel(MODELS[0] ? MODELS[0].id : null);
+    }
+  }, [selectedModel, lang]);
+
+  // deep-link ?strategy=<id>（来自策略详情页「在本地 AI 中深入解释」）：抓该策略 explain → 预填接地问句 + 置横幅。
+  // 旧静态/无审计策略 explain 缺失 → 不预填、不置横幅（graceful，默认流不变）；自定义 ?q= 优先于默认问句。
+  useEffect(() => {
+    if (!router.isReady) return;
+    const sid = router.query.strategy;
+    if (!sid) return;
+    const customQ = typeof router.query.q === "string" ? router.query.q.trim() : "";
+    let cancelled = false;
+    fetch(`/api/strategies/${encodeURIComponent(sid)}`)
+      .then((r) => (r.ok ? r.json() : {}))
+      .then((d) => {
+        if (cancelled) return;
+        const strategy = d && d.strategy;
+        const explain = strategy && strategy.explain;
+        if (!explain) return; // 旧静态/无审计 → 不预填、不置横幅
+        setStrategyCtx(explain);
+        setStrategyName((strategy && strategy.strategy_name) || "");
+        setInput(customQ || buildStrategyAiQuestion(explain, { lang }));
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [router.isReady, router.query.strategy]);
 
   // 首次展开：拉取 web-llm 真实可用模型列表（getAvailableModels，失败回退 MODEL_MAP）
   const loadMoreModels = async () => {
@@ -94,6 +144,7 @@ export default function AIPage() {
 
   // 加载本地模型到 WebGPU（带进度；失败回退并提示用云端）
   const loadModel = async (uiId) => {
+    setRecBadge(""); // 用户手动选择 → 清除「设备推荐」说明
     setLoading(true);
     setStatus("loading");
     setSelectedModel(uiId);
@@ -136,12 +187,30 @@ export default function AIPage() {
       });
 
     try {
-      // 幻觉控制 + RAG 接地：检索站点知识库，构造严格系统提示（仅依上下文/查不到说不知道/不编造）
+      // 幻觉控制 + RAG 接地：检索站点知识库，构造严格系统提示 + 取来源（仅依上下文/查不到说不知道/不编造）
       const grounding = buildGroundedSystemPrompt(text, { lang });
+      // deep-link 接地（续作⑤·最优）：把该策略的「审计系统提示」strategyCtx.system（已内嵌确定性
+      // 审计事实 + 反幻觉指令）作为【系统提示】下发（本地+云端），问句进 user——把已确定的事实
+      // 放进 system（模型视为权威约束）比拼进 user 消息更稳，且避免通用 RAG 与审计提示双重接地。
+      // 来源仍来自对问句的 RAG（与 strategy 相关）。默认（无 strategyCtx）auditSystem 为空：
+      // 本地 systemPrompt 为空 → 回退通用 RAG 系统提示、云端走 grounding.prompt、用户消息恒为纯问句，
+      // 行为与既往完全一致（向后兼容）。
+      const auditSystem =
+        strategyCtx && typeof strategyCtx.system === "string" ? strategyCtx.system : "";
       if (engine) {
-        const msgs = history.map((h) => ({ role: h.role, content: h.content }));
+        const msgs = history.map((h, i) =>
+          h.role === "user" && i === history.length - 1
+            ? { role: "user", content: text }
+            : { role: h.role, content: h.content },
+        );
         let acc = "";
-        for await (const token of localInferenceStream(engine, msgs, { maxTokens: 512, temperature: 0.7, query: text, lang })) {
+        for await (const token of localInferenceStream(engine, msgs, {
+          maxTokens: 512,
+          temperature: 0.7,
+          query: text,
+          lang,
+          systemPrompt: auditSystem || undefined,
+        })) {
           acc += token;
           updateLast({ content: acc });
         }
@@ -149,7 +218,7 @@ export default function AIPage() {
         updateLast({ content: finalText, streaming: false, model: "local", sources: grounding.sources, uncertain: looksUncertain(finalText) });
       } else {
         updateLast({ content: L.thinking });
-        const resp = await cloudFallback(text, grounding.prompt);
+        const resp = await cloudFallback(text, auditSystem || grounding.prompt);
         const finalText = appendSources(resp, grounding.sources, lang);
         updateLast({ content: finalText, streaming: false, model: "cloud", sources: grounding.sources, uncertain: looksUncertain(finalText) });
       }
@@ -161,7 +230,12 @@ export default function AIPage() {
   };
 
   return (    <div className="min-h-screen bg-slate-50 font-sans text-slate-900">
-      <Head><title>{L.title}</title></Head>
+      <Head>
+        <title>{L.title}</title>
+        <meta name="description" content={L.subtitle} />
+        <meta name="robots" content="index, follow" />
+        <SeoHead title={L.title} description={L.subtitle} path="/ai" />
+      </Head>
       <Navbar />
       <StructuredData data={[webApplicationLd(), faqLd(AI_FAQ)]} />
       <section className="pt-24 pb-16 px-4">
@@ -172,9 +246,28 @@ export default function AIPage() {
             {webgpuSupported ? L.gpuSupported : L.gpuNotSupported}
           </div>
           <PrivacyProof lang={lang} />
+          {strategyCtx && (
+            <div className="mb-4 flex items-center justify-between gap-2 p-3 rounded-lg border border-indigo-200 bg-indigo-50 text-sm text-indigo-800">
+              <span>
+                🧭 {L.analyzingStrategy}「{strategyName || "?"}」· {L.strategyScore}{" "}
+                {strategyCtx.score != null ? strategyCtx.score : "—"}/100 · {L.groundedAudit}
+              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  setStrategyCtx(null);
+                  setStrategyName("");
+                }}
+                className="shrink-0 text-xs text-indigo-500 hover:underline"
+              >
+                {L.clearStrategy}
+              </button>
+            </div>
+          )}
           {status !== "ready" ? (
             <div className="bg-white rounded-xl p-6 shadow-sm border border-slate-100 mb-6">
               <h3 className="font-semibold mb-4">{L.selectModel}</h3>
+              {recBadge && <p className="mt-0 text-xs text-slate-500 leading-relaxed">{recBadge}</p>}
               <div className="grid md:grid-cols-2 gap-4">
                 {MODELS.map((m) => (
                   <button key={m.id} onClick={() => loadModel(m.id)} disabled={loading}
@@ -306,6 +399,10 @@ const zh = {
   privacyNote: "所有推理在本地完成，交易数据和策略参数不会上传到服务器",
   uncertain: "模型表示不确定或信息不足，请自行核实",
   sourcesLabel: "参考来源",
+  analyzingStrategy: "正在分析策略",
+  strategyScore: "可信度",
+  groundedAudit: "接地于本机确定性审计",
+  clearStrategy: "清除",
 };
 const en = {
   title: "Local AI Assistant",
@@ -332,4 +429,8 @@ const en = {
   privacyNote: "All inference runs locally. Trading data and strategy params never leave your device.",
   uncertain: "The model is unsure or data is insufficient — please verify",
   sourcesLabel: "Sources",
+  analyzingStrategy: "Analyzing strategy",
+  strategyScore: "Trust",
+  groundedAudit: "grounded in on-device audit",
+  clearStrategy: "Clear",
 };

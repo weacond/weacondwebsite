@@ -1,6 +1,7 @@
 import Navbar from "../components/Navbar";
 import { useLanguage } from "../contexts/LanguageContext";
 import Head from "next/head";
+import SeoHead from "../components/SeoHead.js";
 
 
 export default function AboutPage() {
@@ -8,7 +9,12 @@ export default function AboutPage() {
   const L = lang === "en" ? en : zh;
   return (
     <div className="min-h-screen bg-slate-50 font-sans text-slate-900">
-      <Head><title>{L.title}</title></Head>
+      <Head>
+        <title>{L.title}</title>
+        <meta name="description" content={L.subtitle} />
+        <meta name="robots" content="index, follow" />
+        <SeoHead title={L.title} description={L.subtitle} path="/about" />
+      </Head>
       <Navbar />
       <section className="pt-28 pb-16 px-4">
         <div className="max-w-4xl mx-auto">
@@ -60,6 +66,7 @@ export default function AboutPage() {
 
 const zh = {
   title: "关于 Weacond",
+  subtitle: "Weacond 的使命、理念与技术栈：隐私优先、中英双语、理性透明的量化投资教育平台。",
   missionTitle: "使命",
   mission: "Weacond 致力于让每一个个人投资者都能获得专业级的金融分析能力。我们相信，投资应基于数据与逻辑，而非情绪。通过 AI + 量化 + 教育的三位一体，我们让投资决策变得简单、透明、可追溯。",
   roadmapTitle: "路线图",
@@ -83,6 +90,7 @@ const zh = {
 };
 const en = {
   title: "About Weacond",
+  subtitle: "Weacond's mission, philosophy, and tech stack: a privacy-first, bilingual, rational and transparent quant investing education platform.",
   missionTitle: "Mission",
   mission: "Weacond aims to give every individual investor professional-grade financial analysis. Investing should be based on data, not emotion.",
   roadmapTitle: "Roadmap",

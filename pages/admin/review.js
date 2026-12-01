@@ -23,6 +23,27 @@ const ACTION_LABEL = {
   submitted: { zh: "重提", en: "Resubmit" },
 };
 
+// 审核页：把可复现性审计状态压成一行——让审核员「先审计后定夺」，闭合 续作⑧ 留的
+// 「审计结果可被 review 人工流转消费」开放点。配色沿用详情页 IntegrityBadge 语义
+// （reproduced 绿 / tampered 琥珀 / undetermined 灰；仅携带指纹未审→浅灰提示）。
+function auditLine(bt, L) {
+  const audit =
+    bt && typeof bt === "object" && bt.audit && typeof bt.audit === "object" ? bt.audit : null;
+  const when =
+    audit && typeof audit.auditedAt === "string" ? " · " + audit.auditedAt.slice(0, 10) : "";
+  if (audit) {
+    if (audit.status === "reproduced")
+      return <div className="text-emerald-700">✅ {L.auditReproduced}{when}</div>;
+    if (audit.status === "tampered")
+      return <div className="text-amber-700">⚠️ {L.auditTampered}{when}</div>;
+    return <div className="text-slate-500">➖ {L.auditUndetermined}</div>;
+  }
+  // 仅携带完整性指纹、尚未被审核员审计（默认 / 向后兼容旧投稿）
+  if (bt && typeof bt === "object" && bt.integrityFingerprint)
+    return <div className="text-slate-400">{L.auditPending}</div>;
+  return null;
+}
+
 export default function AdminReview() {
   const { lang } = useLanguage();
   const L = lang === "en" ? LOCALE_EN : LOCALE_ZH;
@@ -170,6 +191,7 @@ export default function AdminReview() {
                   <div>{L.assumptions}: {it.assumptions.join("；")}</div>
                 )}
                 {it.description && <div className="line-clamp-3">{it.description}</div>}
+                {auditLine(it.backtest, L)}
               </div>
 
               {/* 动作：仅渲染合法转移 */}
@@ -215,6 +237,10 @@ const LOCALE_ZH = {
   note: "备注",
   assumptions: "假设",
   noAction: "该状态无可执行操作",
+  auditReproduced: "已审计 · 可复现",
+  auditTampered: "⚠ 指纹不符（待人审）",
+  auditUndetermined: "审计无法判定",
+  auditPending: "已携带可复现凭证，尚未审计",
 };
 const LOCALE_EN = {
   title: "Strategy Review Console",
@@ -235,5 +261,9 @@ const LOCALE_EN = {
   note: "Note",
   assumptions: "Assumptions",
   noAction: "No actions available for this state",
+  auditReproduced: "Audited · Reproducible",
+  auditTampered: "⚠ Fingerprint mismatch (needs review)",
+  auditUndetermined: "Audit undetermined",
+  auditPending: "Has reproducibility proof, not yet audited",
 };
 

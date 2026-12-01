@@ -8,6 +8,7 @@ export default function ZhAlias() {
     <>
       <Head>
         <title>中文版 — Weacond</title>
+        <meta name="robots" content="noindex, nofollow" />
       </Head>
       <LocaleAlias locale="zh" />
     </>

@@ -6,9 +6,10 @@ import Footer from "../components/Footer";
 import FundamentalsTag from "../components/FundamentalsTag";
 import { useLanguage } from "../contexts/LanguageContext";
 import Head from "next/head";
+import SeoHead from "../components/SeoHead.js";
 import Link from "next/link";
 import { useRouter } from "next/router";
-import { STRATEGY_REGISTRY, histogram, rsi, macd, stochastic, supertrend, cci, roc, adx, mfi, cmf, signalConsensus, optimizeStrategy } from "../lib/backtest";
+import { STRATEGY_REGISTRY, histogram, rsi, macd, stochastic, supertrend, cci, roc, adx, mfi, cmf, signalConsensus, optimizeStrategy, backtestFingerprint, verifyFingerprint } from "../lib/backtest";
 import { PRESET_MARKETS, generateMockCandles, runFullBacktest } from "../lib/marketdata";
 import { riskProfileFromEquity, kellyFraction, fractionalKelly, riskBudget, probabilityOfRuin, maxDrawdownStats } from "../lib/risk.js";
 import { assessWinRate } from "../lib/winRateStats.js";
@@ -90,6 +91,8 @@ export default function BacktestPage() {
   // §8 执行模型「重跑」入口：免费策略的 backtest.executable（经 entitlement gate 暴露 + 注册表校验）
   // → 预填策略实验室，让用户在自选行情/周期上复现。付费策略无此字段（配方保密，须先购买）。
   const [reproducedMsg, setReproducedMsg] = useState("");
+  // 完整性指纹的复制反馈（短暂显示"已复制"）
+  const [fpCopied, setFpCopied] = useState(false);
   const reproducibleSpec =
     submittedStrategy?.backtest?.executable ?? submittedStrategy?.executable ?? null;
   // 指标经 strategyMetrics 从嵌套投影抽取（单一事实源）——避免误读扁平路径致 banner 恒显 "—"。
@@ -256,7 +259,11 @@ export default function BacktestPage() {
   }, [result, config.initialCapital]);
   return (
     <div className="min-h-screen bg-slate-50 font-sans text-slate-900">
-      <Head><title>{L.title}</title></Head>
+      <Head><title>{L.title}</title>
+        <meta name="description" content={L.subtitle} />
+        <meta name="robots" content="index, follow" />
+        <SeoHead title={L.title} description={L.subtitle} path="/backtest" />
+</Head>
       <Navbar />
       <section className="pt-24 pb-16 px-4">
         <div className="max-w-6xl mx-auto">
@@ -459,6 +466,38 @@ export default function BacktestPage() {
                   </div>
                 );
               })()}
+            </div>
+          )}
+
+          {/* 完整性指纹：防"展示 A、卖 B"——本结果可由相同 spec 重算复现 */}
+          {result?.fingerprint && (
+            <div className="bg-emerald-50 rounded-xl p-6 shadow-sm border border-emerald-100 mb-8">
+              <div className="flex items-center justify-between mb-2">
+                <h3 className="font-semibold text-sm uppercase tracking-wider text-emerald-700">{L.integrityTitle}</h3>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const fp = result?.fingerprint;
+                    if (!fp || typeof navigator === "undefined" || !navigator.clipboard) return;
+                    navigator.clipboard
+                      .writeText(fp)
+                      .then(() => {
+                        setFpCopied(true);
+                        setTimeout(() => setFpCopied(false), 1500);
+                      })
+                      .catch(() => {});
+                  }}
+                  className="text-xs text-emerald-700 hover:underline"
+                >
+                  {fpCopied ? L.integrityCopied : L.integrityCopy}
+                </button>
+              </div>
+              <div className="text-emerald-800 text-sm font-medium mb-1">{L.integrityVerified}</div>
+              <code className="block text-xs font-mono text-emerald-700 break-all bg-white/60 rounded px-2 py-1">
+                {result.fingerprint}
+              </code>
+              <p className="mt-2 text-xs text-emerald-700/80">{L.integritySelfNote}</p>
+              <p className="mt-1 text-xs text-emerald-600/70">{L.integrityHint}</p>
             </div>
           )}
 
@@ -1135,6 +1174,10 @@ const zh = {
   upSignal: "↑ 多头", downSignal: "↓ 空头",
   consensus: "信号共识", agreement: "共识强度", bull: "看多", bear: "看空", adxStrength: "趋势强度 (ADX)", trendStrong: "强", trendWeak: "弱", confidence: "置信度", cci: "CCI", roc: "ROC", adx: "ADX", cciExtreme: "超买/超卖", mfi: "MFI", cmf: "CMF", cmfInflow: "资金流入", cmfOutflow: "资金流出", cmfVote: "共识纳入 CMF 资金流投票（5 指标）", keltner: "Keltner", keltnerVote: "共识纳入 Keltner 通道投票（收盘突破上/下轨）",
   disclaimer: "回测结果不代表未来表现。模拟数据用于演示，不构成投资建议。",
+  integrityTitle: "完整性指纹", integrityCopy: "复制", integrityCopied: "已复制",
+  integrityVerified: "✅ 可由相同「策略+参数+配置+数据区间」重算复现",
+  integritySelfNote: "本结果由当前参数/配置/数据现场生成、自洽一致。发布到策略市场时，他人可用此指纹校验你展示的回测未被篡改。",
+  integrityHint: "SHA-256 摘要覆盖 策略/参数/配置/数据区间；任何改动都会改变摘要，防止「展示 A、卖 B」。",
 };
 const en = {
   title: "Strategy Backtest", subtitle: "Select strategy, configure parameters, run backtest, view metrics",
@@ -1173,5 +1216,9 @@ const en = {
   upSignal: "↑ Bullish", downSignal: "↓ Bearish",
   consensus: "Signal Consensus", agreement: "Agreement", bull: "Bull", bear: "Bear", adxStrength: "Trend Strength (ADX)", trendStrong: "Strong", trendWeak: "Weak", confidence: "Confidence", cci: "CCI", roc: "ROC", adx: "ADX", cciExtreme: "Extreme", mfi: "MFI", cmf: "CMF", cmfInflow: "Money In", cmfOutflow: "Money Out", cmfVote: "Include CMF money-flow vote in consensus (5 indicators)", keltner: "Keltner", keltnerVote: "Include Keltner Channel vote in consensus (close breaking above/below bands)",
   disclaimer: "Past performance does not guarantee future results. Simulated data for demo only. Not investment advice.",
+  integrityTitle: "Integrity Fingerprint", integrityCopy: "Copy", integrityCopied: "Copied",
+  integrityVerified: "✅ Reproducible from the same strategy + params + config + data window",
+  integritySelfNote: "This result is generated live from the current params/config/data and is self-consistent. When you publish to the strategy marketplace, others can use this fingerprint to verify your displayed backtest hasn't been tampered with.",
+  integrityHint: "The SHA-256 digest covers strategy/params/config/data window; any change alters it, preventing 'show A, sell B'.",
 };
 

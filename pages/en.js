@@ -8,6 +8,7 @@ export default function EnAlias() {
     <>
       <Head>
         <title>English — Weacond</title>
+        <meta name="robots" content="noindex, nofollow" />
       </Head>
       <LocaleAlias locale="en" />
     </>
