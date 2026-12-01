@@ -19,8 +19,33 @@ import {
   zoomViewport,
   panViewport,
 } from "../lib/candleChart.js";
+import { useLanguage } from "../contexts/LanguageContext";
 
 const MIN_SPAN = 5; // 视口最少蜡烛数（再小就没意义）
+
+// 控件/提示文案 i18n（zh 默认）；箭头 ←/→ 为通用符号，仅 aria-label 译
+const CTRL_ZH = {
+  empty: "悬停查看 K 线 OHLC",
+  emptyInteractive: "，滚轮缩放、拖动平移",
+  overlayFallback: "指标",
+  zoomIn: "放大",
+  zoomOut: "缩小",
+  panLeft: "向左平移",
+  panRight: "向右平移",
+  reset: "复位",
+  showVolume: "显示成交量",
+};
+const CTRL_EN = {
+  empty: "Hover for candle OHLC",
+  emptyInteractive: ", scroll to zoom, drag to pan",
+  overlayFallback: "Indicator",
+  zoomIn: "Zoom in",
+  zoomOut: "Zoom out",
+  panLeft: "Pan left",
+  panRight: "Pan right",
+  reset: "Reset",
+  showVolume: "Show volume",
+};
 
 export default function CandleChart(props) {
   const {
@@ -35,6 +60,10 @@ export default function CandleChart(props) {
     width = 800,
     interactive = true,
   } = props;
+
+  // 控件/提示文案随 UI 语言切换（无 Provider 时回退 zh）
+  const { lang = "zh" } = useLanguage() || {};
+  const C = lang === "en" ? CTRL_EN : CTRL_ZH;
 
   // 归一叠加线为数组：单条 overlay { data, color, label } → [overlay]
   const ov = useMemo(() => {
@@ -174,10 +203,10 @@ export default function CandleChart(props) {
             <span>H {fmt(c.high)}</span>
             <span>L {fmt(c.low)}</span>
             <span className={cUp ? "text-emerald-600" : "text-rose-600"}>C {fmt(c.close)}</span>
-            {c.volume != null && <span>V {fmtVol(c.volume)}</span>}
+            {c.volume != null && <span>V {fmtVol(c.volume, lang)}</span>}
           </>
         ) : (
-          <span className="text-slate-400">悬停查看 K 线 OHLC{interactive ? "，滚轮缩放、拖动平移" : ""}</span>
+          <span className="text-slate-400">{C.empty}{interactive ? C.emptyInteractive : ""}</span>
         )}
         {ov.map((o, i) => (
           <span key={i} className="text-slate-500">
@@ -185,7 +214,7 @@ export default function CandleChart(props) {
               className="inline-block w-2 h-2 rounded-sm align-middle mr-1"
               style={{ background: o.color || "#e11d48" }}
             />
-            {o.label || "指标"}
+            {o.label || C.overlayFallback}
           </span>
         ))}
       </div>
@@ -194,20 +223,20 @@ export default function CandleChart(props) {
       {showControls && (
         <div className="flex items-center gap-1 text-xs text-slate-500 mb-2 px-1">
           <button type="button" className={btnCls} onClick={() => setViewport((vp) => zoomViewport(vp[0], vp[1], n, 1 / 1.5, 0.5, MIN_SPAN))}>
-            放大
+            {C.zoomIn}
           </button>
           <button type="button" className={btnCls} onClick={() => setViewport((vp) => zoomViewport(vp[0], vp[1], n, 1.5, 0.5, MIN_SPAN))}>
-            缩小
+            {C.zoomOut}
           </button>
-          <button type="button" className={btnCls} onClick={() => setViewport((vp) => panViewport(vp[0], vp[1], n, -panStep, MIN_SPAN))} disabled={start === 0}>
+          <button type="button" className={btnCls} onClick={() => setViewport((vp) => panViewport(vp[0], vp[1], n, -panStep, MIN_SPAN))} disabled={start === 0} aria-label={C.panLeft}>
             ←
           </button>
-          <button type="button" className={btnCls} onClick={() => setViewport((vp) => panViewport(vp[0], vp[1], n, panStep, MIN_SPAN))} disabled={end === n - 1}>
+          <button type="button" className={btnCls} onClick={() => setViewport((vp) => panViewport(vp[0], vp[1], n, panStep, MIN_SPAN))} disabled={end === n - 1} aria-label={C.panRight}>
             →
           </button>
           {isZoomed && (
             <button type="button" className={btnCls} onClick={() => setViewport([0, n - 1])}>
-              复位
+              {C.reset}
             </button>
           )}
           <span className="ml-auto font-mono">
@@ -225,9 +254,9 @@ export default function CandleChart(props) {
             type="checkbox"
             checked={showVol}
             onChange={(e) => setShowVol(e.target.checked)}
-            aria-label="显示成交量"
+            aria-label={C.showVolume}
           />
-          显示成交量
+          {C.showVolume}
         </label>
       )}
 
@@ -259,8 +288,14 @@ function fmt(v) {
   return v.toFixed(3);
 }
 
-function fmtVol(v) {
+function fmtVol(v, lang) {
   if (v == null || !Number.isFinite(v)) return "—";
+  if (lang === "en") {
+    if (v >= 1e9) return (v / 1e9).toFixed(2) + "B";
+    if (v >= 1e6) return (v / 1e6).toFixed(2) + "M";
+    if (v >= 1e3) return (v / 1e3).toFixed(1) + "K";
+    return String(Math.round(v));
+  }
   if (v >= 1e8) return (v / 1e8).toFixed(2) + "亿";
   if (v >= 1e4) return (v / 1e4).toFixed(1) + "万";
   return String(Math.round(v));

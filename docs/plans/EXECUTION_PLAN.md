@@ -1016,6 +1016,16 @@ public/ebooks/index.json       重写为新 25 本目录（清下划线、字段
 - **设计取舍 / 风险**：纯增量、零回归——3 列输入解析输出逐字不变，开关默认关时量能区不占位；`showVol` 为组件内部状态、不新增对外 prop 契约。量能区高度沿用既有 `layoutCandles` 的 18% 约定。
 - **后续**：双指标对比图、真 OHLC 高低价输入字段（Bollinger/MACD 目前 close-based，high=low=close）；控件/开关文案 i18n（现硬编码中文）。
 
+## 0ac. 2026-12-01 续（已落地：CandleChart 控件/提示 i18n，消除 §0aa 遗留的硬编码中文债）
+
+**承接 §0aa / §0ab**：§0aa 把控件条「放大/缩小/复位」等硬编码中文列为后续，§0ab 又新增「显示成交量」勾选亦为硬编码。本轮统一 i18n，使 K 线图控件随 UI 语言（zh/en）切换。
+
+- **接入语言**：`components/CandleChart.js` 引入 `useLanguage`（与 `WatchlistButton`/`Navbar` 等 client 组件同一模式；无 Provider 时 `useLanguage() || {}` 回退 `lang="zh"`）。新增模块级 `CTRL_ZH`/`CTRL_EN` 文案常量（empty 提示、interactive 后缀、overlay 回退、放大/缩小/复位、显示成交量、平移 aria-label）。
+- **替换 6 类硬编码**：① 空读数提示「悬停查看 K 线 OHLC…滚轮缩放、拖动平移」→ `C.empty`/`C.emptyInteractive`；② overlay 标签回退「指标」→ `C.overlayFallback`；③ 控件按钮 放大/缩小/复位 → `C.zoomIn`/`C.zoomOut`/`C.reset`；④ ←/→ 保留通用箭头视觉、补 `aria-label={C.panLeft/panRight}`（无障碍改进）；⑤ 量能开关「显示成交量」文案与 aria-label → `C.showVolume`；⑥ 量数格式化 `fmtVol` 改语言感知：zh 用「万/亿」、en 用「K/M/B」（调用点 `fmtVol(c.volume, lang)`）。
+- **验证**：`node --test tests/*.test.mjs` 全量 **2419/2419 通过、0 fail**；`npx next build` **EXIT 0**、Compiled successfully、Linting 通过（无 ESLint 报错）。
+- **设计取舍 / 风险**：组件耦合 `LanguageContext`（全站在 Provider 内，安全）；`C` 每渲染派生、成本可忽略；箭头 `←/→` 跨语言通用，仅 aria-label 译，视觉不变。组件无直接单测（测试覆盖 `lib/candleChart.js`），改动由构建 + Linting 守护。
+- **后续**：双指标对比图、真 OHLC 高低价输入字段（Bollinger/MACD close-based）。
+
 
 
 
