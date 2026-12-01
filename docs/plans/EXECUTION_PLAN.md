@@ -993,6 +993,17 @@ public/ebooks/index.json       重写为新 25 本目录（清下划线、字段
 - **验证**：`node --test tests/*.test.mjs` 全量 **2406/2406 通过、0 fail**（+2）；`npx next build` **EXIT 0**。
 - **设计取舍 / 范围**：close-based K 线（无 OHLC 高低价）足以表达价格背景与布林带形态；若日后要真 OHLC K 线，需补 high/low 输入字段（已在 §0x 列为后续，本轮未做）。`Bollinger`/`MACD` 接入后，**全部指标页均已具备交互 K 线**，§0x K 线扩线主目标达成。不加新路由/工具，`toolsIndex`、`sitemap.xml` 无需改。
 
+## 0aa. 2026-12-01 续（已落地：CandleChart 交互升级——缩放/平移/复位，一处改动惠及 8 个指标页 K 线图）
+
+**承接 §0z**：K 线扩线主目标达成后，下一步做交互增强。设计核心是**把缩放/平移做成 `lib/candleChart.js` 的纯函数**（单一事实源、可单测），组件只做「切片窗口 + 交互」，故**默认全量窗口时 `winCandles === clean`，渲染与旧版完全一致**——8 个指标页零改动、零行为变化，新增能力是纯增量。
+
+- **`lib/candleChart.js` 新增 3 个纯函数**：`clampViewport(start,end,count,minSpan=5)`（钳到 `0≤s≤e≤count-1` 且窗口≥minSpan，`count<minSpan` 取全量）、`zoomViewport(start,end,count,factor,anchor,minSpan)`（围绕锚点 `anchor∈[0,1]` 缩放，`factor<1` 放大）、`panViewport(start,end,count,delta,minSpan)`（平移并越界钳制）。均确定性、无副作用、不抛。
+- **`components/CandleChart.js` 接入交互**：新增 `viewport=[start,end]` 状态（默认全量，数据量变化时复位）；`winCandles`/`winLabels` 只切窗口段喂给 `layoutCandles`/`renderCandleChart`；**滚轮缩放**（原生非 passive 监听以 `preventDefault` 避免整页滚动，锚点取光标水平位置）、**按住拖动平移**（按总位移从按下起点重算窗口避免漂移）、**控件条**（放大/缩小/←/→/复位，边界自动 `disabled`，缩放中才显示复位）；新增 `interactive` prop（默认 `true`，可关闭退化为旧版静态渲染）。读数浮层改用 `winLabels[hover.index]` 与 `#start+index+1` 定位。
+- **测试**：`tests/candleChart.guard.test.mjs` +5（clamp 边界/取全量、zoom 锚点+越界、pan 越界、窗口子集渲染无 NaN 合法 svg）。
+- **验证**：`node --test tests/*.test.mjs` 全量 **2411/2411 通过、0 fail**（+5）；`npx next build` **EXIT 0**（186/186 路由不变、无 ESLint 报错；`R2 index error: fetch failed` 为本地无 R2 凭证的环境噪音，与本轮无关、构建仍 0 退出）。
+- **设计取舍 / 风险**：纯函数化 + 默认全量窗口 = 零回归；交互逻辑全部 gate 在 `interactive`（默认开），任何页面若要静态图可传 `interactive={false}` 退回旧行为。控件文案沿用组件既有「硬编码中文」风格（与现有「悬停查看 K 线 OHLC」一致，未 i18n，列为后续）。
+- **后续**：成交量直方图（volume 数据需补）、双指标对比、真 OHLC 高低价输入；以及 169 个未提交 backlog（rsi/max-pain/sha256/strategyAuditor/modelRecommend 等新单元，已可用未入库）的整理提交。
+
 
 
 

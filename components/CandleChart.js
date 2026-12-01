@@ -10,8 +10,17 @@
 // 用法：
 //   <CandleChart candles={c} overlay={{ data: c.supertrend, color: "#e11d48", label: "Supertrend" }} volume labels={dates} />
 // candle 形状：{ open?, high, low, close, volume? }（缺 open 时按「前一根收盘」补）。
-import { useMemo, useRef, useState } from "react";
-import { layoutCandles, renderCandleChart, withOpen } from "../lib/candleChart.js";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  layoutCandles,
+  renderCandleChart,
+  withOpen,
+  clampViewport,
+  zoomViewport,
+  panViewport,
+} from "../lib/candleChart.js";
+
+const MIN_SPAN = 5; // 视口最少蜡烛数（再小就没意义）
 
 export default function CandleChart(props) {
   const {
@@ -24,6 +33,7 @@ export default function CandleChart(props) {
     title = "蜡烛图",
     empty,
     width = 800,
+    interactive = true,
   } = props;
 
   // 归一叠加线为数组：单条 overlay { data, color, label } → [overlay]
@@ -35,30 +45,98 @@ export default function CandleChart(props) {
   }, [overlay, overlays]);
 
   const clean = useMemo(() => withOpen(candles), [candles]);
-  const hasData = clean.length >= 2;
+  const n = clean.length;
+  const hasData = n >= 2;
+
+  // 视口 [start, end]：默认全量；数据量变化时复位
+  const [viewport, setViewport] = useState(() => [0, Math.max(0, n - 1)]);
+  useEffect(() => {
+    setViewport([0, Math.max(0, n - 1)]);
+  }, [n]);
+  const [vpStart, vpEnd] = viewport;
+  const [start, end] = useMemo(() => clampViewport(vpStart, vpEnd, n, MIN_SPAN), [vpStart, vpEnd, n]);
+  const isZoomed = start > 0 || end < n - 1;
+
+  // 仅对窗口做布局/渲染；全量窗口时 winCandles === clean，默认渲染与旧版一致
+  const winCandles = useMemo(() => clean.slice(start, end + 1), [clean, start, end]);
+  const winLabels = useMemo(() => (labels && labels.length ? labels.slice(start, end + 1) : []), [labels, start, end]);
 
   const G = useMemo(
-    () => layoutCandles({ candles, overlay: ov, volume, width, height }),
-    [candles, ov, volume, width, height]
+    () => layoutCandles({ candles: winCandles, overlay: ov, volume, width, height }),
+    [winCandles, ov, volume, width, height]
   );
 
-  const [hover, setHover] = useState(null); // { index, y }
+  const [hover, setHover] = useState(null); // { index, y } —— index 指向窗口内下标
   const ref = useRef(null);
+  const drag = useRef(null); // 平移中：{ startX, startStart, startEnd }
 
   const svg = useMemo(
-    () => renderCandleChart({ candles, overlays: ov, volume, crosshair: hover, labels, width, height, title }),
-    [candles, ov, volume, hover, labels, width, height, title]
+    () =>
+      renderCandleChart({
+        candles: winCandles,
+        overlays: ov,
+        volume,
+        crosshair: hover,
+        labels: winLabels,
+        width,
+        height,
+        title,
+      }),
+    [winCandles, ov, volume, hover, winLabels, width, height, title]
   );
 
+  // 把图区水平像素映射到窗口内下标
+  const indexAtX = useCallback(
+    (rx) => {
+      if (G.count < 1) return 0;
+      const idx = Math.round((rx - G.plotLeft) / G.step - 0.5);
+      return Math.max(0, Math.min(G.count - 1, idx));
+    },
+    [G]
+  );
+
+  // 滚轮缩放：用原生非 passive 监听以允许 preventDefault（避免整页滚动）
+  useEffect(() => {
+    if (!interactive || !hasData) return;
+    const el = ref.current;
+    if (!el) return;
+    function onWheel(e) {
+      e.preventDefault();
+      const rect = el.getBoundingClientRect();
+      if (!rect.width) return;
+      const rx = ((e.clientX - rect.left) / rect.width) * width;
+      const anchor = (rx - G.plotLeft) / Math.max(1, G.plotW);
+      const factor = e.deltaY > 0 ? 1.25 : 1 / 1.25;
+      setViewport((vp) => zoomViewport(vp[0], vp[1], n, factor, anchor, MIN_SPAN));
+    }
+    el.addEventListener("wheel", onWheel, { passive: false });
+    return () => el.removeEventListener("wheel", onWheel);
+  }, [interactive, hasData, n, width, G.plotLeft, G.plotW]);
+
   function onMove(e) {
-    if (!hasData || !ref.current || G.count < 1) return;
+    if (!ref.current || G.count < 1 || !hasData) return;
     const rect = ref.current.getBoundingClientRect();
     if (!rect.width || !rect.height) return;
+    // 平移中：按总位移从按下起点重算窗口（避免漂移）
+    if (interactive && drag.current) {
+      const d = drag.current;
+      const dpx = e.clientX - d.startX;
+      const stepPx = (G.plotW / Math.max(1, G.count)) * (rect.width / width);
+      if (stepPx > 0) setViewport(panViewport(d.startStart, d.startEnd, n, Math.round(-dpx / stepPx), MIN_SPAN));
+      return;
+    }
     const rx = ((e.clientX - rect.left) / rect.width) * width;
     const ry = ((e.clientY - rect.top) / rect.height) * height;
-    let idx = Math.round((rx - G.plotLeft) / G.step - 0.5);
-    idx = Math.max(0, Math.min(G.count - 1, idx));
-    setHover({ index: idx, y: ry });
+    setHover({ index: indexAtX(rx), y: ry });
+  }
+
+  function onDown(e) {
+    if (!interactive || !hasData) return;
+    drag.current = { startX: e.clientX, startStart: start, startEnd: end };
+    setHover(null);
+  }
+  function onUp() {
+    drag.current = null;
   }
 
   if (!hasData) {
@@ -74,6 +152,9 @@ export default function CandleChart(props) {
 
   const c = hover ? G.candles[hover.index] : null;
   const cUp = c ? c.close >= c.open : false;
+  const showControls = interactive && (isZoomed || n > MIN_SPAN);
+  const panStep = Math.max(1, Math.round((end - start + 1) * 0.3));
+  const btnCls = "px-2 py-0.5 rounded border border-slate-200 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed";
 
   return (
     <div className="w-full">
@@ -84,7 +165,7 @@ export default function CandleChart(props) {
       >
         {c ? (
           <>
-            <span>{labels[hover.index] != null ? labels[hover.index] : `#${hover.index + 1}`}</span>
+            <span>{winLabels[hover.index] != null ? winLabels[hover.index] : `#${start + hover.index + 1}`}</span>
             <span>O {fmt(c.open)}</span>
             <span>H {fmt(c.high)}</span>
             <span>L {fmt(c.low)}</span>
@@ -92,7 +173,7 @@ export default function CandleChart(props) {
             {c.volume != null && <span>V {fmtVol(c.volume)}</span>}
           </>
         ) : (
-          <span className="text-slate-400">悬停查看 K 线 OHLC</span>
+          <span className="text-slate-400">悬停查看 K 线 OHLC{interactive ? "，滚轮缩放、拖动平移" : ""}</span>
         )}
         {ov.map((o, i) => (
           <span key={i} className="text-slate-500">
@@ -104,11 +185,43 @@ export default function CandleChart(props) {
           </span>
         ))}
       </div>
+
+      {/* 缩放/平移控件 */}
+      {showControls && (
+        <div className="flex items-center gap-1 text-xs text-slate-500 mb-2 px-1">
+          <button type="button" className={btnCls} onClick={() => setViewport((vp) => zoomViewport(vp[0], vp[1], n, 1 / 1.5, 0.5, MIN_SPAN))}>
+            放大
+          </button>
+          <button type="button" className={btnCls} onClick={() => setViewport((vp) => zoomViewport(vp[0], vp[1], n, 1.5, 0.5, MIN_SPAN))}>
+            缩小
+          </button>
+          <button type="button" className={btnCls} onClick={() => setViewport((vp) => panViewport(vp[0], vp[1], n, -panStep, MIN_SPAN))} disabled={start === 0}>
+            ←
+          </button>
+          <button type="button" className={btnCls} onClick={() => setViewport((vp) => panViewport(vp[0], vp[1], n, panStep, MIN_SPAN))} disabled={end === n - 1}>
+            →
+          </button>
+          {isZoomed && (
+            <button type="button" className={btnCls} onClick={() => setViewport([0, n - 1])}>
+              复位
+            </button>
+          )}
+          <span className="ml-auto font-mono">
+            {start + 1}–{end + 1} / {n}
+          </span>
+        </div>
+      )}
+
       <div
         ref={ref}
         className="relative rounded-lg border border-slate-200 bg-white cursor-crosshair select-none"
         onMouseMove={onMove}
-        onMouseLeave={() => setHover(null)}
+        onMouseDown={onDown}
+        onMouseUp={onUp}
+        onMouseLeave={() => {
+          onUp();
+          setHover(null);
+        }}
         role="img"
         aria-label={title}
       >

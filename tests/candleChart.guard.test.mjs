@@ -15,6 +15,9 @@ import {
   renderCandleChart,
   priceTicks,
   timeTicks,
+  clampViewport,
+  zoomViewport,
+  panViewport,
 } from "../lib/candleChart.js";
 
 // 一段确定性 K 线（high,low,close；无 open，测试推导）
@@ -96,4 +99,47 @@ test("renderCandleChart：成交量柱（volume=true）出现在图中", () => {
   const svg = renderCandleChart({ candles: withVol, volume: true, width: 600, height: 320 });
   assert.ok(svg.includes('opacity="0.7"'), "成交量柱应有半透明填充");
   assert.ok(!svg.includes("NaN"), "含量柱也不得含 NaN");
+});
+
+// ── 视口数学（缩放/平移/钳制）：组件交互的纯函数，单一事实源、可单测 ──────────
+test("clampViewport：输出 0≤start≤end≤count-1 且窗口≥minSpan", () => {
+  for (const [s, e] of [[0, 3], [48, 52], [-5, 10], [100, 200], [30, 30], [NaN, NaN]]) {
+    const [cs, ce] = clampViewport(s, e, 50, 5);
+    assert.ok(cs >= 0 && ce <= 49, `[${s},${e}] 应落在边界内 → [${cs},${ce}]`);
+    assert.ok(cs <= ce, "start 应≤end");
+    assert.ok(ce - cs + 1 >= 5, "窗口应≥minSpan(5)");
+  }
+});
+
+test("clampViewport：count<minSpan 时取全量；count=0 → [0,0]", () => {
+  const [cs, ce] = clampViewport(0, 0, 3, 5);
+  assert.ok(cs === 0 && ce === 2, "count=3<5 应取全量 [0,2]");
+  assert.ok(clampViewport(0, 0, 0, 5).join(",") === "0,0", "count=0 → [0,0]");
+});
+
+test("zoomViewport：放大/缩小窗口、围绕锚点、越界钳制", () => {
+  const zIn = zoomViewport(10, 40, 100, 0.5, 0.5, 5);
+  assert.ok(zIn[1] - zIn[0] + 1 < 31, "放大后窗口应更小");
+  assert.ok(zIn[1] - zIn[0] + 1 >= 5, "窗口仍≥minSpan");
+  const mid = (zIn[0] + zIn[1]) / 2;
+  assert.ok(Math.abs(mid - 25.5) <= 1, `锚点 0.5 中点应≈25.5，实际 ${mid}`);
+  const zOut = zoomViewport(0, 4, 100, 3, 0.5, 5);
+  assert.ok(zOut[1] - zOut[0] + 1 > 5, "缩小后窗口应更大");
+  const big = zoomViewport(0, 4, 100, 100, 0.5, 5);
+  assert.ok(big[0] === 0 && big[1] === 99, "大幅缩小应钳到全量 [0,99]");
+});
+
+test("panViewport：平移并按边界钳制、窗口不变", () => {
+  const [ps, pe] = panViewport(10, 40, 100, 20, 5);
+  assert.ok(ps === 30 && pe === 60, "右移 20 → [30,60]");
+  const right = panViewport(10, 40, 100, 1000, 5);
+  assert.ok(right[1] === 99 && right[1] - right[0] + 1 >= 5, "右移到头钳到 99 且窗口≥minSpan");
+  const left = panViewport(10, 40, 100, -1000, 5);
+  assert.ok(left[0] === 0, "左移到头钳到 0");
+});
+
+test("renderCandleChart：窗口子集渲染仍为合法 svg 且无 NaN（缩放路径不破）", () => {
+  const svg = renderCandleChart({ candles: candles.slice(1, 4), width: 600, height: 300 });
+  assert.ok(svg.startsWith("<svg") && svg.includes("</svg>"), "窗口渲染应为合法 svg");
+  assert.ok(!svg.includes("NaN"), "窗口渲染不得含 NaN");
 });
