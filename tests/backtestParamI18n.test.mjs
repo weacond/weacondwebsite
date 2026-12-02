@@ -33,3 +33,22 @@ test("回测页参数渲染走 labelEn(英文优先、缺省回退 label)", () =
     "backtest.js 参数标签应按语言切到 p.labelEn(缺省回退 p.label)"
   );
 });
+
+test("回测权益曲线 SVG 图例随语言切换(非硬编码中文)", () => {
+  const pageSrc = fs.readFileSync(path.join(__dirname, "..", "pages", "backtest.js"), "utf8");
+  // drawEquityCurve 须接受 lang 参数
+  assert.ok(
+    /function\s+drawEquityCurve\([^)]*lang/.test(pageSrc),
+    "drawEquityCurve 应接受 lang 参数以本地化图例"
+  );
+  // 调用处须传 lang
+  assert.ok(
+    /drawEquityCurve\([^)]*result\.marketEquity,\s*lang\)/.test(pageSrc),
+    "调用 drawEquityCurve 应传入 lang"
+  );
+  // 图例文本应按语言切换(基准/策略 → Benchmark/Strategy)
+  assert.ok(
+    /基准\(买入持有\)/.test(pageSrc) && /Benchmark \(B&H\)/.test(pageSrc),
+    "图例应同时含中英文(基准(买入持有) / Benchmark (B&H))"
+  );
+});

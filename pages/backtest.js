@@ -255,8 +255,8 @@ export default function BacktestPage() {
 
   useEffect(() => {
     if (!result?.equityCurve || !chartRef.current) return;
-    drawEquityCurve(result.equityCurve, chartRef.current, config.initialCapital, result.marketEquity);
-  }, [result, config.initialCapital]);
+    drawEquityCurve(result.equityCurve, chartRef.current, config.initialCapital, result.marketEquity, lang);
+  }, [result, config.initialCapital, lang]);
   return (
     <div className="min-h-screen bg-slate-50 font-sans text-slate-900">
       <Head><title>{L.title}</title>
@@ -1088,7 +1088,7 @@ export default function BacktestPage() {
 }
 
 /** 纯 SVG 绘制权益曲线 */
-function drawEquityCurve(curve, svgEl, initialCapital, marketCurve) {
+function drawEquityCurve(curve, svgEl, initialCapital, marketCurve, lang = "zh") {
   if (!svgEl) return;
   const w = 800, h = 256, pad = 30;
   const values = curve.map((c) => c.value);
@@ -1115,7 +1115,7 @@ function drawEquityCurve(curve, svgEl, initialCapital, marketCurve) {
       return `${x},${y}`;
     });
     marketLine = `<polyline points="${mPoints.join(" ")}" fill="none" stroke="rgb(148,163,184)" stroke-width="1.5" stroke-dasharray="5,3" stroke-linejoin="round"/>`;
-    legend = `<line x1="${w - 232}" y1="14" x2="${w - 212}" y2="14" stroke="rgb(148,163,184)" stroke-width="1.5" stroke-dasharray="5,3"/><text x="${w - 208}" y="18" fill="rgb(148,163,184)" font-size="10">基准(买入持有)</text><line x1="${w - 122}" y1="14" x2="${w - 102}" y2="14" stroke="rgb(99,102,241)" stroke-width="2"/><text x="${w - 98}" y="18" fill="rgb(99,102,241)" font-size="10">策略</text>`;
+    legend = `<line x1="${w - 232}" y1="14" x2="${w - 212}" y2="14" stroke="rgb(148,163,184)" stroke-width="1.5" stroke-dasharray="5,3"/><text x="${w - 208}" y="18" fill="rgb(148,163,184)" font-size="10">${lang === "en" ? "Benchmark (B&H)" : "基准(买入持有)"}</text><line x1="${w - 122}" y1="14" x2="${w - 102}" y2="14" stroke="rgb(99,102,241)" stroke-width="2"/><text x="${w - 98}" y="18" fill="rgb(99,102,241)" font-size="10">${lang === "en" ? "Strategy" : "策略"}</text>`;
   }
   // 回撤叠加：运行峰值线 + 曲线与峰值之间的"水下"红色填充
   let peak = -Infinity;

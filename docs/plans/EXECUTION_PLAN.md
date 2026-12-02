@@ -1094,6 +1094,12 @@ public/ebooks/index.json       重写为新 25 本目录（清下划线、字段
 - **改动**：① 一次性脚本按「中文 label → 英文」映射给 43 个 param 补 `labelEn`（幂等、跳过已含者；脚本跑完即删，不入仓库）；② `pages/backtest.js:368` 渲染改 `lang === "en" ? p.labelEn || p.label : p.label`（英文优先、缺省回退中文，安全）。
 - **守卫**：`tests/backtestParamI18n.test.mjs`（3：解析到 ≥40 个 param / 每个 param 均有非空 labelEn / 渲染走 labelEn）。`npm test` **2493/2493**；`npx next build` **EXIT 0**、构建期 ESLint 通过。
 
+## §0al 全库裸渲染中文 i18n 审计 + 权益曲线 SVG 图例本地化（✅ 已落地）
+- **审计方法**：Node 扫描器（`/[\u4e00-\u9fff]/` 按 CJK 基本区，剔除主字典行号区间、行内注释、`lang`/`zh:`/`en:`/`{zh,en}`/`*En` 行）扫 132 个页，找渲染区残留未本地化中文。
+- **结论**：绝大多数命中为 ①JSX 注释 `{/*…*/}`、②跨行 `lang==="en"?…:…` 三元被拆行、③`black-swan.js` 的 `RISK_FACTORS`/`HEDGE_SUGGESTIONS` 中文示意数据（页面明示「示意数据，非实时」，留作已知项）；唯一**真·硬编码渲染中文**是 `backtest.js:1118` 权益曲线 SVG 图例（「基准(买入持有)」「策略」）。
+- **改动**：`drawEquityCurve` 增 `lang="zh"` 形参，图例文本按 `lang==="en"` 切「Benchmark (B&H) / Strategy」；调用处（useEffect）传 `lang` 并入依赖。
+- **守卫**：`tests/backtestParamI18n.test.mjs` 增至 4 条（+SVG 图例本地化）。`npm test` **2494/2494**；`npx next build` **EXIT 0**。
+
 
 
 
