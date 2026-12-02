@@ -1336,3 +1336,16 @@ public/ebooks/index.json       重写为新 25 本目录（清下划线、字段
 
 
 
+
+### §0v-perf 性能审计(生产构建 chunk 分析)— 2026-11-28
+- 生产构建 `next build` EXIT 0,185 路由。**最大单 chunk 5.97 MB = `@mlc-ai/web-llm`**
+  (浏览器内 LLM,398×MLC / 45×gemma / 6×webllm 标识)。
+- **关键确认:该 6 MB 巨兽已被正确惰性化**——`lib/ai.js:45,82` 经动态 `import("@mlc-ai/web-llm")`
+  仅在 AI 运行时加载,**不进任何页面首屏 First Load JS**。这是唯一可能拖垮首屏的点,已正确处理。
+- 路由首屏体积健康:多数 109–135 kB(含 97.7 kB 共享 framework/main/polyfills);离群点仅
+  `/watchlist` 181 kB(+~40 kB 来自 useWatchlist+useAlerts+useNewsAlerts+newsFeed 多 hook 叠加),
+  属可接受范围,非必改项(惰性化 news 段可省 ~40 kB,但非首屏关键,风险/收益不划算,刻意不动)。
+- 代码惯例:项目用**原生动态 `import()`**(如 `components/PlanCta.js:78` 惰性拉 subscribeClient)
+  而非 `next/dynamic`/`React.lazy`——合理,首屏体积已优化。
+- **结论:性能无关键问题(6 MB web-llm 已正确惰性化),代码侧性能健康**;上线前无需强制优化。
+- 不强制改 `/watchlist`(避免为 ~40 kB 边际收益改特性页行为);如需极致首屏可后续惰性化其 news 段。
