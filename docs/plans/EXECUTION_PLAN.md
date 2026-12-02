@@ -1308,8 +1308,17 @@ public/ebooks/index.json       重写为新 25 本目录（清下划线、字段
   在配 provider 前消除开放中继风险;per-isolate 冷却与全局限流同理属无状态运行时务实降级(扩缩容会重置)。
 - **API 安全审计结论**(本轮):36 个 API 端点逐核——admin/*、checkout、manage-subscription、
   purchase、marketplace、subscribe、mcp、alerts 均有 per-IP 限流 + 鉴权;webhook 用签名鉴权(RL=0 正确);
-  cron/* 用 `cronGuard` 密钥守卫(未配则放行 + warn,dev/灰度);`download`/`ebook-content` 经 `resolveEmail`
-  用 cookie token 验真实 email(绝不信任 query.email)。唯一缺口 = send-digest 开放中继(已补)。
+  cron/* 用 `cronGuard` 密钥守卫(未配则放行 + warn,dev/灰度)+ 已有 4 套测试;`download`/`ebook-content`
+  经 `resolveEmail` 用 cookie token 验真实 email(绝不信任 query.email)。唯一缺口 = send-digest 开放中继(已补)。
+- **更广注入面审计(本轮)**:开放重定向 0(download 重定向到 `getDownloadUrl` 派生的 R2 签名 URL、
+  OAuth 回调用 `NEXT_PUBLIC_SITE_URL` 固定自家 origin,均非用户可控 host);SSRF 0(所有服务端 fetch 的
+  host 固定为 `DATA_SOURCES.*.baseUrl`/`R2_PUBLIC_URL`/`api.cloudflare.com`/硬编码,用户输入仅进 `encodeURIComponent`
+  过的 query param);原型污染 0(`strategyExecution.js` 是允许名单合并只遍历 `STRATEGY_REGISTRY` 固定 key、
+  用户 `overrides` 的 `__proto__` 永不读;`pushSender.js` 的浅合并 `out` 是局部对象且立即序列化,不触 `Object.prototype`);
+  命令注入 0(仅正则 `.exec`,无 child_process/eval/new Function)。
+- **`subscribe.js` 复核**:是 Stripe Checkout 创建(非发邮件),`STRIPE_SECRET_KEY` 门控(未配 503)+
+  `isValidEmail` 校验 + 限流 + 重定向到 Stripe 托管页——与 send-digest 不同模式,无开放中继风险。
+- **结论**:代码侧安全成熟,唯一真缺口已消除;剩余高价值工作均用户门控(凭据 / sink / governingLaw / 设计决策)。
 
 
 
