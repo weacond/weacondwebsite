@@ -1287,6 +1287,30 @@ public/ebooks/index.json       重写为新 25 本目录（清下划线、字段
 - `npm test` **2607/2607**(较 §0x +2);`npx next build` **EXIT 0**、构建期 ESLint 通过。
 - **结论**:漏斗顶端补「购买/探索意向」信号;§0t→§0y 漏斗现为 page_view→cta_click→(意图)→signup,四段完整。
 
+## §0v-sec 安全加固:公共邮件中继反滥用纵深防御,✅ 已落地(2026-11-28)
+- **背景**:API 安全审计发现真实潜在缺口(激活即暴露)。`pages/api/send-digest.js` 是公共订阅端点,
+  收件人 `to` 完全由请求体控制、仅靠 10/min per-IP 限流。一旦配好 `EMAIL_SEND_URL/TOKEN`,它就变成
+  「可向任意第三方邮箱发品牌邮件」的开放中继——攻击者换 IP 即绕限流,可 spam 任意地址 + 放大 relay 配额。
+  默认未配 provider 仅预览(安全),故在配 provider 之前先备好防御。
+- **改动**:新增 `lib/emailRelayGuard.js`(纯函数 + 工厂,可注入时钟/字段名,零依赖 Edge 安全)——
+  ① `isHoneypot(body, field?)`:人类永不填的隐藏字段(`website`),bot 常填 → 跳过发送(仅看是否非空,零 PII);
+  ② `makeRecipientCooldown(windowMs, now?)`:同一 `to`(大小写归一)窗口内(默认 60s,`DIGEST_RECIPIENT_COOLDOWN_MS`
+  可调)只发一次,防配额放大 + 反复骚扰同一受害者。**仅发送路径查/记录窗口,预览不消费**,避免堵死首次真发。
+  接入 send-digest(蜜罐先查早拦)+ `pages/digest.js` 加隐藏蜜罐输入(屏幕阅读器/键盘不可达、人类视不可见)
+  随 POST 上报 `website` + `.env.example` 记 `DIGEST_RECIPIENT_COOLDOWN_MS`。
+- **不变量**:graceful 恒 200;`delivery.reason` 区分 `honeypot`/`recipient_cooldown`/`invalid_email`/
+  `provider_not_configured`;响应 PII-free(绝不回传请求内容 / 收件人邮箱,防泄露 + 反中继侦察)。
+- **测试**:`tests/emailRelayGuard.test.mjs`(+11):蜜罐判定(缺失/空/空白/填/自定义字段名)/ 冷却(注入时钟
+  确定性:首次 ok、窗内 not ok + retryAfterMs、过窗恢复)/ 大小写归一 / 独立收件人 / 空收件人 + 端点契约
+  (蜜罐拦截 / 预览 / 非法邮箱 / PII-free 不变量)。
+- `npm test` **2620/2620**(较 §0y +11);`npx next build` **EXIT 0**、构建期 ESLint 通过;commit `993268d`。
+- **结论**:公共邮件中继从「仅 per-IP 限流(可被换 IP 绕过)」补到「蜜罐 + 每收件人冷却」纵深防御,
+  在配 provider 前消除开放中继风险;per-isolate 冷却与全局限流同理属无状态运行时务实降级(扩缩容会重置)。
+- **API 安全审计结论**(本轮):36 个 API 端点逐核——admin/*、checkout、manage-subscription、
+  purchase、marketplace、subscribe、mcp、alerts 均有 per-IP 限流 + 鉴权;webhook 用签名鉴权(RL=0 正确);
+  cron/* 用 `cronGuard` 密钥守卫(未配则放行 + warn,dev/灰度);`download`/`ebook-content` 经 `resolveEmail`
+  用 cookie token 验真实 email(绝不信任 query.email)。唯一缺口 = send-digest 开放中继(已补)。
+
 
 
 
