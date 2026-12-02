@@ -10,6 +10,7 @@ import Link from "next/link";
 import { groupedTools, TOOLS } from "../lib/toolsIndex";
 import StructuredData from "../components/StructuredData";
 import { itemLd } from "../lib/jsonLd";
+import ToolRouter from "../components/ToolRouter.js";
 
 
 export default function CalculatorsPage() {
@@ -49,6 +50,9 @@ export default function CalculatorsPage() {
           <p className="text-slate-500 mb-4">
             {L.subtitle} <span className="text-xs text-slate-400">{TOOLS.length} {L.tools}</span>
           </p>
+
+          {/* 决策辅助(人体工程学+行为心理学):把 95 工具的选择过载收敛为「按意图直达」;搜索框紧随其后。 */}
+          <ToolRouter />
 
           <div className="flex flex-wrap items-center gap-2 mb-3">
             <input

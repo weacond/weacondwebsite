@@ -1134,6 +1134,21 @@ public/ebooks/index.json       重写为新 25 本目录（清下划线、字段
   未知→回退、i18n 零 CJK、诚实守卫无虚构社会证明如 `数字+users/reviews/★`）。
 - `npm test` **2560/2560**（较 §0o +8）；`npx next build` **EXIT 0**、`/pricing` 构建 5.25 kB。
 
+## §0q 计算工具「我想 ___」意图路由器（人体工程学 + 行为心理学，✅ 已落地，新特性）
+- **背景/判断**：`/calculators` 有 95 个工具 + 已有搜索框。搜索是「过滤」(要求用户【已知】该搜什么词),新手卡在「我不知道用哪个工具」。
+  补「决策」层(与搜索互补):自然语言意图 → 直达【最对的那个工具】。
+- **改进**(对齐 §0p 的 lib/planMatch 模式:纯函数 + 双语 + SSR 安全 + 单一事实源 + 守卫测试):
+  - `lib/toolRouter.js`:`ROUTES`(10 个高频意图 ↔ 10 个真实工具,如 定头寸→position-size / 怕回撤→risk /
+    胜率是否 edge→winrate / 卖 Put→putseller)+ `getRoutes(lang)` + `routeToIntent(intentId, lang)`
+    (经 `getTool` 解析,单一事实源=TOOLS;未知意图→回退首个意图,绝不抛错)。
+  - `components/ToolRouter.js`:决策辅助 UI(点意图→显示推荐工具 + 理由 + 跳转工具页,可访问)。
+  - `pages/calculators.js`:副标题后、搜索框前接入 `<ToolRouter />`。
+- **心理学/人体工程学依据**(写进注释):选择架构/助推(Thaler-Sunstein,「95 选 1」→「10 选 1」、
+  降低认知负荷)、承诺一致性(Cialdini)。**诚实约束**:why 只陈述该工具真实用途(取自 toolsIndex desc),绝不编造数字/评分。
+- **守卫**:`tests/toolRouter.test.mjs`(6:每个 toolId 经 getTool 可解析=指向真实工具页、意图集完整双语、
+  已知→对应/未知→回退、i18n 零 CJK、诚实守卫无虚构社会证明)。**关键**:toolId 漂移会被 `getTool` 守卫拦截。
+- `npm test` **2566/2566**(较 §0p +6)；`npx next build` **EXIT 0**、`/calculators` 7.6 kB。
+
 
 
 
