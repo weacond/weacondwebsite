@@ -1057,6 +1057,14 @@ public/ebooks/index.json       重写为新 25 本目录（清下划线、字段
 - **重要口径纠正**：此前各轮只跑 `node --test tests/*.test.mjs`（2425），**漏了 `tests/deploy/*.test.mjs`（6 文件 38 用例）**；官方 `npm test` 真实全量 = **2463**。后续一律以 `npm test` 为准。
 - **后续**：双指标对比图、真 OHLC 高低价输入字段（Bollinger/MACD close-based）。
 
+## §0ag 双震荡器对比页 `pages/osc-compare.js`（✅ 已落地，新特性）
+- **目标**：同一价格序列上叠加 **RSI 与随机指标 %K**，二者同处 0–100，**零归一化**即可直接对比超买/超卖共振与背离（RSI 70/30、随机指标 80/20）。
+- **设计**：随机指标吃 OHLC（`stochasticSummary`），RSI 由同段 K 线**收盘价派生**（`rsiSummary({prices: stoch.chart.closes})`）；两序列按 K 线索引同长，`commonValidStart` 取更晚预热起点后切片，叠到一张 `IndicatorChart`（实线=RSI、蓝虚线=%K，80/70/30/20 四条带）。含 K 线背景图、结果卡（RSI 值+带、%K/%D 值+带、%K/%D 金叉/死叉）、学习卡、i18n(zh/en)、`CalcLd`/`SeoHead`/`CrossLinks`、`getStaticProps` howtoSteps。
+- **集成**：在 `lib/toolsIndex.js` 注册一条 `id:"osc-compare"`（technical 类）——`calculatorRoutes()` 自动派生，故 **sitemap / 首页工具列表 / CrossLinks 自动覆盖**，无需逐项改。
+- **级联处理**：新条目使静态 `public/sitemap.xml` 过期 → 跑 `npm run generate:sitemap`（119 URL，含 /osc-compare）；`tests/oscCompare.test.mjs`（3 守卫：TOOLS 注册字段完整 / 页面 CalcLd+SeoHead+CrossLinks slug 一致 / RSI 与 %K 同 0–100 且等长可叠加）。
+- **坑**：`stochasticSummary` 的 `k/d` 顶层是**末值**、全序列在 `.chart.k/.chart.d`；页端图用 `stoch.chart.k`，结果卡显示末值用 `stoch.k`（已修正）。
+- **验证**：`npm test` **2466/2466 通过、0 fail**（基线 2463 + 新 3 测）；`npx next build` **EXIT 0**、`/osc-compare` 已入构建（SSG 6.88 kB）、构建期 ESLint 通过。
+
 
 
 
