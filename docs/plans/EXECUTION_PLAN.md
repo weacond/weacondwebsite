@@ -1085,6 +1085,7 @@ public/ebooks/index.json       重写为新 25 本目录（清下划线、字段
 - **页改动**：`pages/bollinger.js`、`pages/macd.js` 加「使用真实 OHLC」复选框——勾选后 textarea 按 `parseCandles` 解析（每行 high,low,close[,vol]）喂 `candles`；图例按 `synthesizedCandles` 在「合成/真实」间切换；i18n 新增 `ohlcToggle`/`seriesLabelOhlc`/`ohlcHint`/`candleLegendReal`（中英）。close-only 序列在 OHLC 模式下优雅降级为「数据不足」，无错误结果。
 - **守卫**：`tests/closeCandles.test.mjs`（7：真实/合成路径、与同收盘价序列指标值一致、非法剔除、异常不抛）；`tests/ohlcToggle.test.mjs`（6：两页 import parseCandles / useOHLC 条件喂 candles / i18n 文案）。
 - **验证**：`npm test` **2482/2482 通过、0 fail**（2469 + 新 13 守卫）；`npx next build` **EXIT 0**、`/bollinger`(5.76kB)、`/macd`(5.74kB) 已入构建、构建期 ESLint 通过。
+- **§0aj 复审修复（运行时 bug，`e101589` 后追加）**：自查发现两处运行时问题并修复——① **空指针崩溃**：OHLC 模式下清空输入 → `parseCandles([])` 为空 → 原 `res=null`，结果卡 6 处 `res.valid` 无 null 守卫 → 崩溃；改为 OHLC 空数据返回 `{valid:false}` 对象（非 null）。② **预设误解析**：`applyPreset` 不重置 `useOHLC`，勾选 OHLC 后点收盘预设会把收盘序列当 OHLC 解析；改为 `applyPreset` 末尾 `setUseOHLC(false)`。守卫：`tests/ohlcToggle.test.mjs` 增 4 条（空数据安全返回 valid:false / 不再三元返回 null / applyPreset 重置 useOHLC）。`npm test` **2486/2486**；`npx next build` **EXIT 0**。
 
 
 

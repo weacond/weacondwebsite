@@ -129,7 +129,8 @@ export default function MacdPage() {
   const res = useMemo(() => {
     if (useOHLC) {
       const candles = parseCandles(series);
-      return candles.length ? macdSummary({ candles, fast, slow, signal }) : null;
+      if (!candles.length) return { valid: false, minLen: 35, count: 0 };
+      return macdSummary({ candles, fast, slow, signal });
     }
     return macdSummary({ series, fast, slow, signal });
   }, [series, fast, slow, signal, useOHLC]);
@@ -138,6 +139,7 @@ export default function MacdPage() {
     setFast(p.fast);
     setSlow(p.slow);
     setSignal(p.signal);
+    setUseOHLC(false);
   };
 
   // 图表数据：MACD 线 + 信号线(叠加) + 柱状图(histogram)，三序列同起点；0 轴为基准

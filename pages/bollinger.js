@@ -117,7 +117,8 @@ export default function BollingerPage() {
   const res = useMemo(() => {
     if (useOHLC) {
       const candles = parseCandles(series);
-      return candles.length ? bollingerSummary({ candles, period, stdDev }) : null;
+      if (!candles.length) return { valid: false, period, count: 0 };
+      return bollingerSummary({ candles, period, stdDev });
     }
     return bollingerSummary({ series, period, stdDev });
   }, [series, period, stdDev, useOHLC]);
@@ -125,6 +126,7 @@ export default function BollingerPage() {
     setSeries(p.series);
     setPeriod(p.period);
     setStdDev(p.stdDev);
+    setUseOHLC(false);
   };
 
   // 图表数据：收盘价主线上叠加 上/中/下三轨（预热期前为 null，渲染器自动断线）

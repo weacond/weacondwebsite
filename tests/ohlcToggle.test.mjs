@@ -34,4 +34,24 @@ for (const slug of ["bollinger", "macd"]) {
     assert.ok(/ohlcToggle:/.test(src), "应有 ohlcToggle i18n 键");
     assert.ok(/candleLegendReal:/.test(src), "应有真实 OHLC 图例文案");
   });
+
+  test(`${slug}.js OHLC 空数据安全(返回 valid:false 对象, 非 null, 杜绝结果卡崩溃)`, () => {
+    // useOHLC 分支空数据须返回 { valid: false ... }, 而非 null —— 否则结果卡 res.valid 空指针崩溃
+    assert.ok(
+      /if\s*\(\s*!candles\.length\s*\)\s*return\s*\{\s*valid:\s*false/.test(src),
+      "OHLC 空数据应返回 { valid: false ... } 对象而非 null"
+    );
+    assert.ok(!/candles\.length\s*\?\s*\w+\(.*\)\s*:\s*null/.test(src), "不应再用三元返回 null");
+  });
+
+  test(`${slug}.js applyPreset 重置 useOHLC(收盘预设不被误当 OHLC 解析)`, () => {
+    const presetBody = src
+      .split("applyPreset")
+      .slice(1)[0]
+      .split("};")[0];
+    assert.ok(
+      /setUseOHLC\(\s*false\s*\)/.test(presetBody || src),
+      "applyPreset 应 setUseOHLC(false)"
+    );
+  });
 }
