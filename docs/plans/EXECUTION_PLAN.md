@@ -1249,6 +1249,16 @@ public/ebooks/index.json       重写为新 25 本目录（清下划线、字段
 - `npm test` **2603/2603**(较 §0v +5);`npx next build` **EXIT 0**、构建期 ESLint 通过。
 - **结论**:§0u 端点从「校验核心已测」补到「端点路由 + 隐私不变量直接守护」;分析 P0 闭环含完整测试层。
 
+## §0x 漏斗补转化终点(north-star):`signup` 事件,✅ 已落地
+- **背景**:§0t 埋了「意图」事件(plan_matched/onboarding_intent/tool_open/page_view),但漏斗**没有终点**——用户「实际转化」(注册成功)从未被衡量。
+  发现 `lib/analytics.js` 白名单**已含 `signup`** 却全仓从未埋点——既有基础设施,只差在转化点接线。
+- **改动**:`pages/login.js` 两条注册成功路径各埋一次 `trackEvent("signup", { channel })`——
+  ① 休眠回退(无 Supabase 凭据,localStorage 模拟,`channel:"local"`)、② 真 Supabase 注册(`channel:"supabase"`)。
+  `channel` 为枚举字符串(PII-free),让分析师区分「真转化 / 开发态回退」;`normalizeEvent` 保留它、不凭空多 PII。
+- **测试**:`tests/analyticsClient.test.mjs` +2(白名单含 `signup`;`signup` 转化 payload PII-free 且保留 `channel`)。
+- `npm test` **2605/2605**(较 §0w +2);`npx next build` **EXIT 0**、构建期 ESLint 通过。
+- **结论**:漏斗从「只测意图」补到「测到转化终点」;§0t→§0x 完成「意图→转化」完整漏斗,全程不卡凭据(注册代理本就休眠)。
+
 
 
 

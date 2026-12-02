@@ -102,6 +102,27 @@ test("ALLOWED_EVENTS 含 §0t 漏斗事件(plan_matched / onboarding_intent / to
   assert.ok(ALLOWED_EVENTS.has("tool_open"), "缺 tool_open");
 });
 
+// §0x 转化(north-star):signup 事件已在白名单(login.js 两条成功路径埋点)
+test("ALLOWED_EVENTS 含 §0x 转化事件 signup", () => {
+  assert.ok(ALLOWED_EVENTS.has("signup"), "缺 signup");
+});
+
+// §0x 转化:trackEvent("signup", { channel }) → PII-free payload,channel 保留、无 PII 凭空多出
+test("trackEvent:signup 转化 → PII-free 且保留 channel", () => {
+  const b = browser(true);
+  const p = trackEvent("signup", { channel: "supabase" }, b);
+  assert.ok(p && p.event, "应返回 payload");
+  assert.equal(p.event.type, "signup");
+  assert.equal(p.event.channel, "supabase", "channel 应保留");
+  const keys = new Set(Object.keys(p.event));
+  for (const k of keys) {
+    assert.ok(["type", "channel", "ts", "locale"].includes(k), `不应出现意外字段(疑 PII):${k}`);
+  }
+  for (const pii of ["email", "name", "phone", "ip", "userId"]) {
+    assert.ok(!(pii in p.event), `不应含 PII 字段:${pii}`);
+  }
+});
+
 // §0u 交付:consent 后 fire-and-forget POST 到 endpoint(PII-free payload)
 test("trackEvent:已同意 → 交付到 endpoint(POST,1 次)", () => {
   const b = browser(true);

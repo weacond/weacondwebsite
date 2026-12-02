@@ -13,6 +13,7 @@ import Head from "next/head";
 import SeoHead from "../components/SeoHead.js";
 import { useRouter } from "next/router";
 import { resolveOAuthProviders, OAUTH_PROVIDER_NAMES, oauthRedirectUri } from "../lib/oauth.js";
+import { trackEvent } from "../lib/analytics.client";
 
 
 export default function LoginPage() {
@@ -75,6 +76,7 @@ export default function LoginPage() {
         trialStart: new Date().toISOString(),
         trialEnd: new Date(Date.now() + 3 * 86400000).toISOString(),
       }));
+      trackEvent("signup", { channel: "local" }); // §0x 转化(north-star):休眠回退也算转化,channel 区分(PII-free)
       router.push("/dashboard");
       return;
     }
@@ -88,6 +90,7 @@ export default function LoginPage() {
         },
       });
       if (supaErr) throw supaErr;
+      trackEvent("signup", { channel: "supabase" }); // §0x 转化(north-star):真注册成功
       router.push("/dashboard");
     } catch (err) {
       setError(err.message || L.signupFailed);
