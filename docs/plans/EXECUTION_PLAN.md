@@ -1079,6 +1079,13 @@ public/ebooks/index.json       重写为新 25 本目录（清下划线、字段
 - **守卫**：`tests/closeCandleLegend.test.mjs`（close-based 页图例须含「合成/synthesized」，防回退到裸「hover for OHLC」）。
 - **验证**：`npm test` **2469/2469 通过、0 fail**（2468 + 新 1 守卫）；`npx next build` **EXIT 0**、构建期 ESLint 通过。
 
+## §0aj 布林/MACD「可选真实 OHLC」输入（✅ 已落地，新特性）
+- **背景**：§0ai 后，close-based 页 K 线如实标注为「收盘价合成」(high=low=close)。§0aj 进一步让用户**可选提供真实 OHLC**，K 线显示真实影线；缺省仍回退收盘价合成（向后兼容、零回归）。
+- **库改动（向后兼容）**：`lib/bollinger.js`、`lib/macd.js` 的 `bollingerSummary`/`macdSummary` 增可选入参 `candles`（真实 `{high,low,close}`）。提供时：① 以真实 high/low 显影线；② 收盘价喂指标数学（指标本就基于收盘价，结果与喂其收盘价序列逐字一致）；③ `chart` 新增 `synthesizedCandles` 标志（提供 candles=false，缺省=true）。非法/非正蜡烛先滤，保证与收盘价序列剔除口径一致。
+- **页改动**：`pages/bollinger.js`、`pages/macd.js` 加「使用真实 OHLC」复选框——勾选后 textarea 按 `parseCandles` 解析（每行 high,low,close[,vol]）喂 `candles`；图例按 `synthesizedCandles` 在「合成/真实」间切换；i18n 新增 `ohlcToggle`/`seriesLabelOhlc`/`ohlcHint`/`candleLegendReal`（中英）。close-only 序列在 OHLC 模式下优雅降级为「数据不足」，无错误结果。
+- **守卫**：`tests/closeCandles.test.mjs`（7：真实/合成路径、与同收盘价序列指标值一致、非法剔除、异常不抛）；`tests/ohlcToggle.test.mjs`（6：两页 import parseCandles / useOHLC 条件喂 candles / i18n 文案）。
+- **验证**：`npm test` **2482/2482 通过、0 fail**（2469 + 新 13 守卫）；`npx next build` **EXIT 0**、`/bollinger`(5.76kB)、`/macd`(5.74kB) 已入构建、构建期 ESLint 通过。
+
 
 
 

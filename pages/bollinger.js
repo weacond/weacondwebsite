@@ -12,6 +12,7 @@ import { howToLd, breadcrumbLd } from "../lib/jsonLd";
 import { bollingerSummary, BOLLINGER_PRESETS } from "../lib/bollinger";
 import IndicatorChart from "../components/IndicatorChart";
 import CandleChart from "../components/CandleChart";
+import { parseCandles } from "../lib/candleInput.js";
 const zh = {
   title: "布林带(Bollinger Bands)计算器",
   subtitle:
@@ -51,6 +52,10 @@ const zh = {
   chartLegend: "实线为收盘价;红/绿虚线为上下轨、橙虚线为中轨(SMA)。价格触及上轨偏超买、跌破下轨偏超卖。",
   candleTitle: "K 线图",
   candleLegend: "收盘价 K 线(绿涨红跌;高/低/收同价、开取前收,均为收盘价合成,悬停查看数值);红/橙/绿虚线为上/中/下轨,价格触及上轨偏超买、跌破下轨偏超卖。",
+  ohlcToggle: "使用真实 OHLC(每行 high,low,close[,vol])",
+  seriesLabelOhlc: "OHLC 序列(每行 high,low,close[,vol],换行/分号分隔)",
+  ohlcHint: "空或非法行将被忽略;指标仍基于收盘价,真实 OHLC 仅用于 K 线影线。",
+  candleLegendReal: "真实 OHLC K 线(绿涨红跌,悬停看 OHLC);红/橙/绿虚线为上/中/下轨,价格触及上轨偏超买、跌破下轨偏超卖。",
 };
 const en = {
   title: "Bollinger Bands Calculator",
@@ -91,6 +96,10 @@ const en = {
   chartLegend: "Solid = close price; red/green dashed = upper/lower bands, orange dashed = middle (SMA). Touching the upper band leans overbought, breaking the lower leans oversold.",
   candleTitle: "Candlestick chart",
   candleLegend: "Close-based candlesticks (green up / red down; high/low equal close and open is the prior close — all synthesized, hover for values); red/orange/green dashed = upper/middle/lower bands. Touching the upper leans overbought, breaking the lower leans oversold.",
+  ohlcToggle: "Use real OHLC (high,low,close[,vol] per line)",
+  seriesLabelOhlc: "OHLC series (high,low,close[,vol] per line, newline/semicolon separated)",
+  ohlcHint: "Empty or invalid rows are ignored; the indicator still uses closes — real OHLC only drives the candle wicks.",
+  candleLegendReal: "Real OHLC candles (green up / red down, hover for OHLC); red/orange/green dashed = upper/middle/lower bands. Touching the upper leans overbought, breaking the lower leans oversold.",
 };
 function fmtX(x, d = 2) {
   if (x == null || !Number.isFinite(x)) return "—";
@@ -103,11 +112,15 @@ export default function BollingerPage() {
   const [series, setSeries] = useState(BOLLINGER_PRESETS.uptrend.series);
   const [period, setPeriod] = useState(20);
   const [stdDev, setStdDev] = useState(2);
+  const [useOHLC, setUseOHLC] = useState(false);
 
-  const res = useMemo(
-    () => bollingerSummary({ series, period, stdDev }),
-    [series, period, stdDev],
-  );
+  const res = useMemo(() => {
+    if (useOHLC) {
+      const candles = parseCandles(series);
+      return candles.length ? bollingerSummary({ candles, period, stdDev }) : null;
+    }
+    return bollingerSummary({ series, period, stdDev });
+  }, [series, period, stdDev, useOHLC]);
   const applyPreset = (p) => {
     setSeries(p.series);
     setPeriod(p.period);
@@ -159,13 +172,25 @@ export default function BollingerPage() {
           </div>
           <div className="grid grid-cols-3 gap-3 mb-6">
             <label className="block col-span-3">
-              <span className="text-xs text-slate-500">{L.seriesLabel}</span>
+              <span className="text-xs text-slate-500">
+                {useOHLC ? L.seriesLabelOhlc : L.seriesLabel}
+              </span>
               <textarea
                 value={series}
                 rows={4}
                 onChange={(e) => setSeries(e.target.value)}
                 className="w-full mt-1 px-3 py-2 rounded-lg border border-slate-200 text-sm font-mono"
               />
+              <label className="mt-2 flex items-center gap-2 text-xs text-slate-500">
+                <input
+                  type="checkbox"
+                  checked={useOHLC}
+                  onChange={(e) => setUseOHLC(e.target.checked)}
+                  className="rounded border-slate-300"
+                />
+                <span>{L.ohlcToggle}</span>
+              </label>
+              {useOHLC ? <p className="mt-1 text-xs text-slate-400">{L.ohlcHint}</p> : null}
             </label>
             <label className="block">
               <span className="text-xs text-slate-500">{L.periodLabel}</span>
@@ -253,7 +278,9 @@ export default function BollingerPage() {
                 title={L.candleTitle}
                 empty={L.needMore}
               />
-              <p className="text-xs text-slate-400 mt-2">{L.candleLegend}</p>
+              <p className="text-xs text-slate-400 mt-2">
+                {chart && chart.synthesizedCandles === false ? L.candleLegendReal : L.candleLegend}
+              </p>
             </div>
           ) : null}
           {res.valid ? (
