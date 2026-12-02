@@ -163,7 +163,7 @@ export default function StochasticPage() {
                   key={p.id}
                   value={p.id}
                 >
-                  {L[p.labelEn] || L[p.label] || p.label}
+                  {lang === "en" ? p.labelEn : p.label}
                 </option>
               ))}
             </select>

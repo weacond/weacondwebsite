@@ -161,7 +161,7 @@ export default function OscComparePage() {
             >
               {Object.values(STOCH_PRESETS).map((p) => (
                 <option key={p.id} value={p.id}>
-                  {L[p.labelEn] || L[p.label] || p.label}
+                  {lang === "en" ? p.labelEn : p.label}
                 </option>
               ))}
             </select>

@@ -1065,6 +1065,13 @@ public/ebooks/index.json       重写为新 25 本目录（清下划线、字段
 - **坑**：`stochasticSummary` 的 `k/d` 顶层是**末值**、全序列在 `.chart.k/.chart.d`；页端图用 `stoch.chart.k`，结果卡显示末值用 `stoch.k`（已修正）。
 - **验证**：`npm test` **2466/2466 通过、0 fail**（基线 2463 + 新 3 测）；`npx next build` **EXIT 0**、`/osc-compare` 已入构建（SSG 6.88 kB）、构建期 ESLint 通过。
 
+## §0ah 预设下拉 i18n 修复（5 震荡器页，✅ 已落地）
+- **缺陷**：预设下拉统一用 `L[p.labelEn] || L[p.label] || p.label`——但 L 字典以**预设 id** 为键（如 `L.overbought`），`p.labelEn`（如 `"Overbought (high)"`）并非 L 的键，三查皆 undefined → 恒回退 `p.label`（中文），**英文模式下 5 页预设标签全显中文**。
+- **范围**：`pages/adx.js`、`cci.js`、`osc-compare.js`、`stochastic.js`、`williams.js`（均用此范式；`lang` 已在各页 `useLanguage` 作用域内）。
+- **修复**：统一改为 `lang === "en" ? p.labelEn : p.label`——每预设自带 `labelEn`/`label`，**不依赖 L 键**，稳健无回退。
+- **守卫**：`tests/presetI18n.test.mjs`（2 守卫：全 pages 禁现 `L[p.labelEn]` 范式 / 5 页均用 `lang` 三元写法），防回退。
+- **验证**：`npm test` **2468/2468 通过、0 fail**（2466 + 新 2 守卫）；`npx next build` **EXIT 0**、构建期 ESLint 通过。
+
 
 
 
