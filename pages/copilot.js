@@ -227,8 +227,8 @@ export default function CopilotPage() {
         updateLast({ content: acc || L.noOutput, streaming: false, model: "local" });
       } else {
         updateLast({ content: L.thinking });
-        const resp = await cloudFallback(text, system);
-        updateLast({ content: resp || L.noOutput, streaming: false, model: "cloud" });
+        const { text: resp, simulated } = await cloudFallback(text, system);
+        updateLast({ content: resp || L.noOutput, streaming: false, model: simulated ? "simulated" : "cloud" });
       }
     } catch (e) {
       updateLast({ content: L.error + " " + ((e && e.message) || ""), streaming: false });
@@ -537,6 +537,7 @@ export default function CopilotPage() {
                       {m.content}
                       {m.model === "local" && <div className="text-xs text-slate-400 mt-2">🔒 {L.processedLocally}</div>}
                       {m.model === "cloud" && <div className="text-xs text-amber-500 mt-2">☁️ {L.processedCloud}</div>}
+                      {m.model === "simulated" && <div className="text-xs text-amber-600 mt-2">🤖 {L.processedSimulated}</div>}
                     </div>
                   </div>
                 ))}
@@ -621,6 +622,7 @@ const zh = {
   noOutput: "（模型未返回内容）",
   processedLocally: "本地处理，数据未上传",
   processedCloud: "云端处理（降级）",
+  processedSimulated: "模拟响应（未接云端密钥，非真实 AI 推理）",
   error: "推理出错：",
   privacyNote: "所有推理在本地完成，持仓与策略参数不会上传到服务器",
   rebalanceTitle: "再平衡计划（等权目标）",
@@ -679,6 +681,7 @@ const en = {
   noOutput: "(model returned no content)",
   processedLocally: "Processed locally, no upload",
   processedCloud: "Processed in cloud (fallback)",
+  processedSimulated: "Simulated response (no cloud key — not a real AI answer)",
   error: "Inference error: ",
   privacyNote: "All inference runs locally. Holdings and strategy params never leave your device.",
   rebalanceTitle: "Rebalance plan (equal-weight target)",

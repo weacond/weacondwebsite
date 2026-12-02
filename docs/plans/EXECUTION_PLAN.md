@@ -1176,6 +1176,27 @@ public/ebooks/index.json       重写为新 25 本目录（清下划线、字段
 - `npm test` **2574/2574**(较 §0r +2)；`npx next build` **EXIT 0**、构建期 ESLint 通过。
 - **结论**:`/copilot` 能力诚实性已达标;copilot 真机风险由页面自身降级机制吸收,非漏斗死端。
 
+## §0r3 `/copilot` 真机验证 + 模拟态诚实披露(诚实性加固 + 上线验证清单,✅ 已落地)
+- **验证结论(深读 lib/ai.js / lib/modelRecommend.js / pages/api/ai.js 后,修正前轮夸大)**:
+  - **诊断(`analyzePortfolio`)纯 JS,任意设备可用**、不需 WebGPU(最坏情况也能给价值)。
+  - **本地 LLM 聊天**需 WebGPU;UI 模型最大 **≈3GB**(Llama 3.2 3B),**并非「多 GB」**;默认 Qwen2.5-0.5B(最小)。
+  - **无 WebGPU → 云端降级** `/api/ai`;`/api/ai` **无 `OPENAI_API_KEY` 时返回诚实占位**(`model:"simulated"`,文本明示 "Configure OPENAI_API_KEY…"),**不卡死**;且限流(30/min)防滥用。
+  - **`launch-check` 已覆盖 `OPENAI_API_KEY`**(`lib/launchReadiness.js` 第 138 行,`severity:"optional"`)——上线即可机读得知 AI 是否「真实云端」。
+- **唯一真代码缺口(已修):模拟态被 UI 误标成「☁️ 云端处理」**。无密钥时 `/api/ai` 回 `model:"simulated"`(占位),
+  但 copilot/ai 页仍把它 badge 成 `model:"cloud"` → 误导「真跑了云端」。修复(3 文件 + i18n + 测试):
+  - `lib/ai.js`:`cloudFallback` 返回 `{ text, simulated, model }`(向后兼容:`text` 即原 response 串;`simulated ⇔ 后端 model==="simulated"`)。
+  - `pages/copilot.js` + `pages/ai.js`:解构 `{ text, simulated }`,`model: simulated ? "simulated" : "cloud"`;
+    新增 `model==="simulated"` badge「🤖 模拟响应(未接云端密钥,非真实 AI 推理)」+ i18n `processedSimulated`(zh/en)。
+  - 守卫:`tests/aiCloudFallback.test.mjs`(4,fetch-mock):真实云端→`simulated=false`、模拟态→`simulated=true`、
+    缺 model→默认 false、HTTP 非 200→抛错。**核心:锁「模拟态不得被当云端处理」不变量**。
+- **上线验证清单(`/copilot` 体验项)**:
+  - [ ] **WebGPU 覆盖**:Chrome/Edge/新 Safari 有;Firefox 稳定版无 → 自动云端降级(已实现,验证降级路径可见 badge)。
+  - [ ] **AI posture 决策**:`OPENAI_API_KEY` 配则云端补盲(真实);不配则无 WebGPU 用户得诚实占位(已在 UI 标注)。二选一,无死端。
+  - [ ] **模型体积体感**:默认 0.5B(最快);进阶 3B≈3GB 需 VRAM/内存充足,`recBadge` 已按设备预置档位。
+  - [ ] **真机冒烟**:无 WebGPU 设备确认「诊断可用 + 聊天降级 + badge 诚实」。
+- `npm test` **2578/2578**(较 §0r2 +4)；`npx next build` **EXIT 0**、构建期 ESLint 通过。
+- **结论**:`/copilot` 在「无密钥」与「无 WebGPU」组合下均不卡死、且诚实标注;唯一误导(模拟态当云端)已修并锁死。
+
 
 
 
