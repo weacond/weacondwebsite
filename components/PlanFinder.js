@@ -8,6 +8,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useLanguage } from "../contexts/LanguageContext";
 import { getMatchQuestions, recommendPlan } from "../lib/planMatch";
+import { trackEvent } from "../lib/analytics.client";
 
 export default function PlanFinder({ plans = [] }) {
   const { lang } = useLanguage();
@@ -67,6 +68,7 @@ export default function PlanFinder({ plans = [] }) {
             </div>
             <Link
               href={href}
+              onClick={() => trackEvent("plan_matched", { plan: plan.key })}
               className="shrink-0 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-500 transition-colors"
             >
               {L.choose}

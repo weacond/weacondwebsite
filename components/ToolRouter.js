@@ -7,6 +7,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useLanguage } from "../contexts/LanguageContext";
 import { getRoutes, routeToIntent } from "../lib/toolRouter.js";
+import { trackEvent } from "../lib/analytics.client";
 
 export default function ToolRouter() {
   const { lang } = useLanguage();
@@ -61,6 +62,7 @@ export default function ToolRouter() {
           <p className="text-xs text-slate-600 mt-2 leading-relaxed">{match.why}</p>
           <Link
             href={match.toolHref}
+            onClick={() => trackEvent("tool_open", { tool: match.toolId })}
             className="inline-block mt-4 rounded-lg bg-indigo-600 text-white text-sm font-medium px-5 py-2.5 shadow-sm hover:bg-indigo-700 transition-colors"
           >
             {L.cta}

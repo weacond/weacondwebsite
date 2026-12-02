@@ -1197,6 +1197,26 @@ public/ebooks/index.json       重写为新 25 本目录（清下划线、字段
 - `npm test` **2578/2578**(较 §0r2 +4)；`npx next build` **EXIT 0**、构建期 ESLint 通过。
 - **结论**:`/copilot` 在「无密钥」与「无 WebGPU」组合下均不卡死、且诚实标注;唯一误导(模拟态当云端)已修并锁死。
 
+## §0t 漏斗埋点接入——让 §0p/§0q/§0r 决策辅助可衡量(隐私优先分析,✅ 已落地)
+- **背景**:原清单「Zero product analytics」已过时——`lib/analytics.js`(纯核心 + 事件白名单)、`lib/cookieConsent.js`(GDPR/CCPA 同意)、
+  `_app.js` 的 `page_view` 路由埋点、`/api/web-vitals` 基建**俱全**。真缺口:白名单里的 `cta_click`/`tool_open`/`signup` **一个都没真正发过**,
+  我新做的 §0p(选档)/§0q(工具路由)/§0r(引导意图)**完全没埋点** → 这些 nudge 是否有效团队无法衡量。
+- **设计(隐私优先 + 可测)**:新建 `lib/analytics.client.js` 薄封装 `trackEvent(type, props, ctx?)`——
+  复用 `track()`/白名单 + `cookieConsent` 同意判定,一行即**自动叠加 consent + DNT**(analytics 默认 opt-in 关、DNT 强制 opt-out)、
+  PII-free(只允许事件元数据 plan/intent/tool id)、SSR 安全(window 未定义直接返回 null)。`ctx` 支持依赖注入(测试无全局污染、确定性)。
+- **接入 3 个决策点(转化事件,PII-free)**:
+  - `components/PlanFinder.js` §0p:CTA 点击 → `trackEvent("plan_matched", { plan: plan.key })`。
+  - `components/ToolRouter.js` §0q:CTA 点击 → `trackEvent("tool_open", { tool: match.toolId })`。
+  - `components/FirstRunWelcome.js` §0r:选意图 → `trackEvent("onboarding_intent", { intent: it.id })`。
+  - `lib/analytics.js`:`ALLOWED_EVENTS` 加 `plan_matched` + `onboarding_intent`(`tool_open` 已在)——白名单守卫,防垃圾/误埋点。
+- **守卫**:`tests/analyticsClient.test.mjs`(8,依赖注入):SSR→null、无同意→不上报、同意→上报+push dataLayer、
+  非白名单→丢弃、DNT→强制 opt-out、**PII-free 不变量**(事件只含 type+props+ts/locale,无 email/name/ip 等 PII)、
+  dntActive 判定、白名单含新漏斗事件。**核心:锁「隐私优先 + PII-free」不变量**——埋点绝不泄漏用户标识。
+- **未做(留待决策)**:server 端 ingest 端点 + 存储(需决定存哪/留存期/GDPR 合规,类比 `/api/web-vitals` 但需凭据/存储),
+  目前事件 push 到 `window.dataLayer`(与 `page_view` 同口径),未来接 GA/Plausible/自建后端即通。
+- `npm test` **2586/2586**(较 §0r3 +8)；`npx next build` **EXIT 0**、构建期 ESLint 通过。
+- **结论**:漏斗事件已接入并锁死隐私不变量;决策辅助(§0p/§0q/§0r)从「不可衡量」变「可衡量」;server ingest 留待凭据/存储决策。
+
 
 
 

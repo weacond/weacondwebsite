@@ -17,6 +17,7 @@ import {
   isOrientationSeen,
   markOrientationSeen,
 } from "../lib/firstRun";
+import { trackEvent } from "../lib/analytics.client";
 
 export default function FirstRunWelcome() {
   const { lang } = useLanguage();
@@ -71,7 +72,10 @@ export default function FirstRunWelcome() {
             <button
               key={it.id}
               type="button"
-              onClick={() => setIntent(it.id)}
+              onClick={() => {
+                setIntent(it.id);
+                trackEvent("onboarding_intent", { intent: it.id }); // §0t 漏斗(PII-free:仅意图 id)
+              }}
               aria-pressed={intent === it.id}
               className={
                 "inline-flex items-center gap-1.5 text-xs rounded-full px-3 py-1.5 transition-all border " +
