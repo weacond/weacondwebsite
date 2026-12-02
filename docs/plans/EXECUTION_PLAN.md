@@ -1217,6 +1217,22 @@ public/ebooks/index.json       重写为新 25 本目录（清下划线、字段
 - `npm test` **2586/2586**(较 §0r3 +8)；`npx next build` **EXIT 0**、构建期 ESLint 通过。
 - **结论**:漏斗事件已接入并锁死隐私不变量;决策辅助(§0p/§0q/§0r)从「不可衡量」变「可衡量」;server ingest 留待凭据/存储决策。
 
+## §0u 漏斗事件服务端落点——闭合 §0t 的环(隐私优先 ingest,✅ 已落地)
+- **背景**:§0t 事件只 push 到 `window.dataLayer`(无落点)。深读 `/api/web-vitals.js` 后发现**它写 Cloudflare Logs(台账)、无需凭据、可选 sink 转发**——
+  故 `/api/events` **不卡凭据**,可低成本镜像。这一步把「事件发了但没落」补成「发了就落到台账,漏斗真正可衡量」。
+- **服务端校验核心** `lib/analyticsEvent.js`(纯函数,镜像 `lib/webVitals.js`):`buildAnalyticsEvent(body, {source, now})`
+  —— ① 白名单(type 须在 `ALLOWED_EVENTS`→否则 `invalid_event_type`)② 形状(字段须原始值,拒嵌套/函数→`invalid_shape`,防藏 PII + 防超大体)
+  ③ PII 防御(键名 denylist `email/phone/token/…` + 邮箱样值→`contains_pii`,即便客户端误传也拒)。归一化:服务端重打 ts(不信客户端)、url 截断 512。
+- **端点** `pages/api/events.js`(镜像 web-vitals:Edge + `toEdge` + 405/429/422/202 + `makeLimiter` 默认 60/min + `logStructured("analytics_event")`
+  + 可选 `ANALYTICS_SINK_URL` 转发,失败不影响 202;未配 sink 时仅写日志仍 202)。守护顺序 network-free 优先,422 绝不回传请求内容。
+- **客户端交付**:`lib/analytics.client.js` `trackEvent` consent 后 fire-and-forget `POST /api/events`(`keepalive`、`.catch` 吞拒绝、绝不阻塞/抛);
+  默认落点 `NEXT_PUBLIC_ANALYTICS_ENDPOINT || "/api/events"`(可置空禁用)。`fetch`/`endpoint` 可注入(测试无真网络)。
+- **守卫**:`tests/analyticsEvent.test.mjs`(8:合法归一化 / 非白名单 / 缺字段 / 非原始值 / PII 键名 / 邮箱样值 / 嵌套 PII / url 截断);
+  `tests/analyticsClient.test.mjs` +3(consent→POST 1 次 / DNT→不 POST / endpoint 置空→不 POST)。**核心:锁「PII-free + 白名单 + 隐私优先」不变量贯穿端点**。
+- `npm test` **2598/2598**(较 §0t +12);`npx next build` **EXIT 0**、`/api/events` 已注册(Edge,0 B)、构建期 ESLint 通过。
+- **结论**:漏斗事件从「发了没落」补成「发了落台账 + 可选转发」,无需凭据;隐私不变量(PII-free / 白名单 / DNT-opt-out)贯穿客户端→端点→校验。
+  剩余(留待决策):接真实分析平台 sink(`ANALYTICS_SINK_URL`,需账号)+ 留存期/GDPR 合规策略。
+
 
 
 

@@ -14,16 +14,26 @@ const consentStorage = (analytics) => ({
     return this._s[k] != null ? this._s[k] : null;
   },
 });
-const browser = (analytics = false, dataLayer = []) => ({
-  storage: consentStorage(analytics),
-  window: { location: { pathname: "/pricing" }, dataLayer },
-  readConsent: (s) => {
-    const raw = s && s.getItem("weacond.cookie-consent");
-    return raw ? JSON.parse(raw) : { version: 1, essential: true, analytics: false };
-  },
-  dataLayer,
-  dnt: false,
-});
+// 默认注入 no-op fetch + endpoint,避免真发网络;返回 { fetch, calls } 便于断言交付
+const browser = (analytics = false, dataLayer = []) => {
+  const calls = [];
+  return {
+    storage: consentStorage(analytics),
+    window: { location: { pathname: "/pricing" }, dataLayer },
+    readConsent: (s) => {
+      const raw = s && s.getItem("weacond.cookie-consent");
+      return raw ? JSON.parse(raw) : { version: 1, essential: true, analytics: false };
+    },
+    dataLayer,
+    dnt: false,
+    endpoint: "/api/events",
+    fetch: (url, opts) => {
+      calls.push({ url, opts });
+      return Promise.resolve({ ok: true });
+    },
+    __calls: calls,
+  };
+};
 
 // SSR:window 未定义 → null
 test("trackEvent:SSR(无 window)→ null", () => {
@@ -90,4 +100,30 @@ test("ALLOWED_EVENTS 含 §0t 漏斗事件(plan_matched / onboarding_intent / to
   assert.ok(ALLOWED_EVENTS.has("plan_matched"), "缺 plan_matched");
   assert.ok(ALLOWED_EVENTS.has("onboarding_intent"), "缺 onboarding_intent");
   assert.ok(ALLOWED_EVENTS.has("tool_open"), "缺 tool_open");
+});
+
+// §0u 交付:consent 后 fire-and-forget POST 到 endpoint(PII-free payload)
+test("trackEvent:已同意 → 交付到 endpoint(POST,1 次)", () => {
+  const b = browser(true);
+  const p = trackEvent("plan_matched", { plan: "pro" }, b);
+  assert.ok(p, "应返回 payload");
+  assert.equal(b.__calls.length, 1, "应 POST 1 次");
+  assert.equal(b.__calls[0].url, "/api/events");
+  assert.equal(b.__calls[0].opts.method, "POST");
+});
+
+// §0u 交付:DNT / 未同意 / 非白名单 → 不 POST(隐私优先)
+test("trackEvent:DNT → 不交付(不 POST)", () => {
+  const b = browser(true);
+  b.dnt = true;
+  assert.equal(trackEvent("plan_matched", { plan: "pro" }, b), null);
+  assert.equal(b.__calls.length, 0, "DNT → 不 POST");
+});
+
+// §0u 交付:endpoint 置空 → 显式禁用,不 POST
+test("trackEvent:endpoint 置空 → 不交付", () => {
+  const b = browser(true);
+  b.endpoint = "";
+  trackEvent("plan_matched", { plan: "pro" }, b);
+  assert.equal(b.__calls.length, 0, "endpoint 空 → 不 POST");
 });
