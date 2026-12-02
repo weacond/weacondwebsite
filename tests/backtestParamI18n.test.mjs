@@ -26,6 +26,15 @@ test("回测参数 labelEn 与 label 一一对应(无遗漏、非空)", () => {
   assert.equal(missing.length, 0, `以下 param 缺 labelEn: ${missing.join("\n")}`);
 });
 
+// §0ak 强化：每个 labelEn 必须为纯英文(不含 CJK)，防把中文 label 误抄进 labelEn。
+test("回测参数 labelEn 均为纯英文(无 CJK 误抄)", () => {
+  const bad = paramLines.filter((l) => {
+    const m = l.match(/labelEn:\s*"([^"]+)"/);
+    return !m || /[一-龥]/.test(m[1]);
+  });
+  assert.equal(bad.length, 0, `以下 param labelEn 含 CJK(误抄中文): ${bad.join("\n")}`);
+});
+
 test("回测页参数渲染走 labelEn(英文优先、缺省回退 label)", () => {
   const pageSrc = fs.readFileSync(path.join(__dirname, "..", "pages", "backtest.js"), "utf8");
   assert.ok(
