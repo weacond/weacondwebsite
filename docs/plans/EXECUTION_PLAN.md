@@ -1241,6 +1241,14 @@ public/ebooks/index.json       重写为新 25 本目录（清下划线、字段
 - `npm test` **2598/2598**;`npx next build` **EXIT 0**、构建期 ESLint 通过。
 - **结论**:分析管道从「代码就绪」补到「上线可机读验证」;§0t→§0u→§0v 完成「埋点→落点→可验证」完整闭环,全程不卡凭据。
 
+## §0w `/api/events` handler 契约测试(给 §0u 端点补直接守护,✅ 已落地)
+- **背景**:§0u 只测了校验核心 `buildAnalyticsEvent`,未直接测端点 `pages/api/events.js` 的路由(405/429/422/202)——我自建端点的真实缺口。
+- **改动**:新建 `tests/eventsApi.test.mjs`(5,镜像 `webVitalsApi.test.mjs`):429(超 5/min 限流 + Retry-After)/ 405(非 POST)/
+  202(合法漏斗事件 + `forwarded:false` + **响应仅回 `{ok,forwarded}`、绝不回传原始事件/PII**)/ 422 `invalid_event_type` / 422 `contains_pii`。
+- **核心不变量**:端点响应**永不回传请求内容**(隐私);PII 事件被 422 拒(防御纵深)。
+- `npm test` **2603/2603**(较 §0v +5);`npx next build` **EXIT 0**、构建期 ESLint 通过。
+- **结论**:§0u 端点从「校验核心已测」补到「端点路由 + 隐私不变量直接守护」;分析 P0 闭环含完整测试层。
+
 
 
 
