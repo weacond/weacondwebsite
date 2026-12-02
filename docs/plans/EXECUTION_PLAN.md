@@ -1089,6 +1089,11 @@ public/ebooks/index.json       重写为新 25 本目录（清下划线、字段
 - **§0aj 二次复审（图例恒显示 bug）**：bollinger 图例误用 `chart.synthesizedCandles`，而该页 `chart` 对象只含 close/upper/mid/lower/candles、**不含** `synthesizedCandles` → 恒为 undefined → 真实 OHLC 时图例仍显「合成版」；改为 `res.chart.synthesizedCandles`（与 macd 一致，`res.chart` 在 `res.valid` 块内必存）。macd 经核对用 `res.chart.synthesizedCandles` 正确，未受影响。守卫：`tests/ohlcToggle.test.mjs` 再增 2 条（图例须含 `synthesizedCandles===false` 切换 / 不得用裸 `chart && chart.synthesizedCandles`）。顺带审计全库 13 处三元返回 null，确认 calmar/sortino 的 `curve` 等均在 `res.valid` 块内渲染、无空指针。`npm test` **2488/2488**；`npx next build` **EXIT 0**、构建期 ESLint 通过。
 - **§0aj UX 增强（解析计数）**：OHLC 模式下收盘序列会被 `parseCandles` 误读为 1 根、用户仅见「需要至少 N 个价格」难判断；新增 `ohlcParsedCount`（`useMemo` 复用 `parseCandles(series).length`）+ i18n `ohlcParsed(n)`（中英），提示区在 `ohlcHint` 后追加「已解析 N 根 K 线 / Parsed N candle(s)」，即时反馈数据是否被正确读取。守卫：`tests/ohlcToggle.test.mjs` 再增 2 条。`npm test` **2490/2490**；`npx next build` **EXIT 0**。
 
+## §0ak 回测页参数 i18n 补全（STRATEGY_REGISTRY，✅ 已落地）
+- **背景**：§0ah 修震荡器页预设下拉未随语言切换；§0ak 发现同类问题在回测页——`lib/backtest.js` 的 `STRATEGY_REGISTRY` 共 **43 个 param** 仅有中文 `label`、无 `labelEn`，导致英文模式参数标签显中文。
+- **改动**：① 一次性脚本按「中文 label → 英文」映射给 43 个 param 补 `labelEn`（幂等、跳过已含者；脚本跑完即删，不入仓库）；② `pages/backtest.js:368` 渲染改 `lang === "en" ? p.labelEn || p.label : p.label`（英文优先、缺省回退中文，安全）。
+- **守卫**：`tests/backtestParamI18n.test.mjs`（3：解析到 ≥40 个 param / 每个 param 均有非空 labelEn / 渲染走 labelEn）。`npm test` **2493/2493**；`npx next build` **EXIT 0**、构建期 ESLint 通过。
+
 
 
 

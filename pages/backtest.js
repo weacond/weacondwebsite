@@ -365,7 +365,7 @@ export default function BacktestPage() {
                 {STRATEGY_REGISTRY[strategyKey]?.params?.map((p) => (
                   <div key={p.key}>
                     <label htmlFor={`bt-param-${p.key}`} className="flex justify-between text-sm mb-1">
-                      <span>{p.label}</span>
+                      <span>{lang === "en" ? p.labelEn || p.label : p.label}</span>
                       <span className="text-indigo-600 font-mono">{params[p.key] ?? p.default}</span>
                     </label>
                     <input id={`bt-param-${p.key}`} type="range" min={p.min} max={p.max} step={p.step || 1} value={params[p.key] ?? p.default}
