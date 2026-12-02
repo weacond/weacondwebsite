@@ -1320,6 +1320,18 @@ public/ebooks/index.json       重写为新 25 本目录（清下划线、字段
   `isValidEmail` 校验 + 限流 + 重定向到 Stripe 托管页——与 send-digest 不同模式,无开放中继风险。
 - **结论**:代码侧安全成熟,唯一真缺口已消除;剩余高价值工作均用户门控(凭据 / sink / governingLaw / 设计决策)。
 
+### §0v-sec2 测试缝补齐:newsAlertsClient 作者预留 __test 却无测试 — 2026-11-28
+- 审计 `lib/*.js` 找「作者留了 `__test` 测试缝却无人写测试」的刻意缺口:`newsAlertsClient.js` 的
+  `__test.resolveUserEmail` + `syncNewsAlertToServer`(与已完整测试的 `alertsClient.js` 同款,
+  注释明说「可注入 window/localStorage 单测其降级逻辑」),此前**零测试**。
+- `tests/newsAlertsClient.test.mjs`(+11,照搬 `alertsClient.test.mjs` harness):邮箱降级 5 例
+  (SSR→null / session 优先 / localStorage 回退 / 缺字段→null / 非法 JSON 不抛)+ 同步契约 6 例
+  (关键词告警无 ticker / 混合 ticker / create 强制 active / delete 透传 / fetch 抛错 best-effort / SSR no-op)。
+- 复核:补齐后**所有 `lib/*.js` 的 `__test` 缝均已被测试引用**;`subscribeClient`/`checkoutClient`
+  属 UI 胶水(`window.prompt`/`location`/`alert`),其邮箱降级已同款覆盖,再测属重复(padding),刻意不补;
+  二者真实在用(ebooks/PlanCta 调用),非死代码。
+- `npm test` **2631/2631**(较 §0v-sec +11);commit `d978f49`。
+
 
 
 
