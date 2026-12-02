@@ -504,6 +504,25 @@
 
 ---
 
+## 0v. 2026-11-28 更新（已落地：隐私优先产品分析漏斗 P0「零分析依赖」全链闭合）
+
+**把 P0「零产品分析」从缺口推进到「可发射 → 可接收 → 可落 sink → 可量化」四段闭环，全程隐私优先、PII-free、默认关闭、零第三方。**
+
+- **§0t 客户端发射**：`lib/analytics.client.js` 新增 `trackEvent()` 包装——consent + DNT + PII-free + 依赖注入（可测）；白名单 `plan_matched`/`onboarding_intent`；接 `PlanFinder`/`ToolRouter`/`FirstRunWelcome`。
+- **§0u 服务端接收 + 投递**：`pages/api/events.js` Edge 接收端点（405/429/422/202、60/min 限流、`ANALYTICS_SINK_URL` 转发）+ `lib/analyticsEvent.js` 校验器（白名单 + 原始值形状 + PII 拒绝名单）+ 客户端 fire-and-forget POST 投递。
+- **§0v 就绪检查 + 配置**：`ANALYTICS_SINK_URL`（可选、非阻塞）+ `ANALYTICS_RATE_LIMIT_PER_MIN=60` 入 `lib/launchReadiness.js`/`.env.example` + `tests/launchReadiness.test.mjs` 守卫（可选、非 blocker，用 `READINESS_CHECKS.length` 动态断言故加项不破计数）。
+- **§0w 接收端契约测试**：`tests/eventsApi.test.mjs`（5 用例：429/405/202/422×2 + PII-free 响应不变量）。
+- **§0x 北极星转化**：`signup`（早已在白名单却全仓零发射——复用既有基建、不新建事件）接 `pages/login.js` 两条成功路径（`channel:"local"`/`"supabase"`）+2 守卫。
+- **§0y CTA 点击**：`cta_click` 接首页 CTA band（`pages/index.js`，`cta:"home_signals"`/`"home_pricing"`）+2 守卫；`search`/`lang_switch` 经核无干净高价值落点——**刻意跳过**（避免 padding）。
+- **§0z（本次）链接完整性盲区**：既有 `tests/linkIntegrity.test.mjs` 只扫 `pages/`，漏 `components/` 内 href（Footer/Navbar/SignalCard/CookieConsent/MySubmissions）+ `router.push`/`replace` 程序化导航；扩 2 测试补盲区（复用 `normalizeHrefTarget`/`collectPageHrefs`/`validBase`，审计确认 0 死链）。
+- **漏斗现为 4 段**：`page_view → cta_click → intent（plan_matched/onboarding_intent/tool_open）→ signup`。
+- **PII 纵深防御**：客户端只发 PII-free id；服务端 `isPiiFree` 递归键拒绝名单 + 邮箱正则复核；422 绝不回传请求内容；DNT 强制 opt-out；分析默认关闭。
+- **仍待你做的（非代码）**：`ANALYTICS_SINK_URL` 填真实平台（Plausible/PostHog）——管道已就绪、缺账号；`signup`/`cta_click` 已发射，待 sink 落地即可量化转化。
+
+> 一句话：分析漏斗从「无」变成「隐私优先、PII-free、默认关、零第三方的四段可量化闭环」，代码侧就绪，只待接 sink 账号。
+
+---
+
 ## 1. 平台验证（你问的「用什么平台」）
 
 | 手册建议 | 当前实际（已落地） | 是否要改 |
