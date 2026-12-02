@@ -1119,6 +1119,21 @@ public/ebooks/index.json       重写为新 25 本目录（清下划线、字段
 - **回归**：更新 `tests/api.test.mjs` 未知策略用例标题(现由显式预校验拦截、先于 runFullBacktest)，断言不变(仍 400 + `Unknown strategy`)。
 - `npm test` **2552/2552**；`npx next build` **EXIT 0**、构建期 ESLint 通过。
 
+## §0p 定价页「找到适合你的计划」决策辅助（人体工程学 + 行为心理学，✅ 已落地，新特性）
+- **背景/判断**：`pricing.js` 平铺 5 档(Free/Basic/PutSeller/ProQuant/Enterprise)构成**选择过载**——
+  行为学「选择悖论」(Shepperd 2002)：选项越多、放弃/转化越低；高转化范式是「引导」而非「平铺」。
+  且用户从「我有需求」到「选哪档」之间是认知负荷 + 登录前无价值感的经典流失点。
+- **改进**（按 `lib/firstRun.js` 既有约定：纯函数 + 双语 + SSR 安全 + 单一事实源 + 守卫测试）：
+  - `lib/planMatch.js`：`MATCH_QUESTIONS`(5 个目标 ↔ 5 档) + `getMatchQuestions(lang)` + `recommendPlan(goalId, lang)`
+    （已知目标→对应档；未知→回退「最推荐」档 putseller，`fallback=true`；绝不抛错）。
+  - `components/PlanFinder.js`：定价页决策辅助 UI（点一个目标→显示推荐档 + 理由 + CTA，与 PlanCta 路由一致）。
+  - `pages/pricing.js`：5 档网格后接入 `<PlanFinder plans={plans} />`。
+- **心理学/人体工程学依据**（写进注释）：选择架构/助推(Thaler-Sunstein)、认知负荷(人体工程学)、
+  承诺一致性(Cialdini)。**诚实约束**：rationale 只陈述该档【真实】特性(取自 pricing features)，绝不编造数字/社会证明。
+- **守卫**：`tests/planMatch.test.mjs`（8：问题集完整双语、planKey∈合法 5 档、映射不漂移、
+  未知→回退、i18n 零 CJK、诚实守卫无虚构社会证明如 `数字+users/reviews/★`）。
+- `npm test` **2560/2560**（较 §0o +8）；`npx next build` **EXIT 0**、`/pricing` 构建 5.25 kB。
+
 
 
 

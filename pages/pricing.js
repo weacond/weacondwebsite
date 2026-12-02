@@ -3,6 +3,7 @@ import { useLanguage } from "../contexts/LanguageContext";
 import Head from "next/head";
 import SeoHead from "../components/SeoHead.js";
 import PlanCta from "../components/PlanCta";
+import PlanFinder from "../components/PlanFinder";
 
 
 export default function PricingPage() {
@@ -70,6 +71,8 @@ export default function PricingPage() {
               </div>
             ))}
           </div>
+          {/* 决策辅助(人体工程学+行为心理学)：把 5 档选择过载收敛为「按目标匹配 1 档」。 */}
+          <PlanFinder plans={plans} />
           {/* 支付方式 */}
           <div className="mt-16 max-w-3xl mx-auto bg-white rounded-xl p-8 border border-slate-100">
             <h3 className="text-xl font-bold mb-4">{L.paymentTitle}</h3>
