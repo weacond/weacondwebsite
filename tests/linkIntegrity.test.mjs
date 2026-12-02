@@ -186,3 +186,59 @@ test("页面不存在误用 lang 前缀的子路由（子路由非 lang 前缀�
   }
   assert.deepEqual(bad, [], `存在 /<lang>/X 子路由误用（应为字面 /X 或动态目录）: ${bad.join(" | ")}`);
 });
+
+// ── 组件 / router.push 内部链接完整性（补 pages 扫描的盲区）──────────────────────
+// 历史缺口：上面的「全页面内部 href」只扫 pages/*.js，漏了两类站内链接——
+//   (1) components/*.js 里的 <Link>/<a> 内部 href（Footer/Navbar/SignalCard/
+//       CookieConsent/MySubmissions 等），未来改坏不会被 pages 扫描抓到；
+//   (2) router.push()/router.replace() 程序化导航（登录后跳 /dashboard、回调跳 /login 等），
+//       同样不受 href 正则覆盖。这里把这两类也纳入路由基校验，补齐盲区。
+const componentFiles = fs
+  .readdirSync(path.join(__dirname, "..", "components"))
+  .filter((f) => f.endsWith(".js"));
+
+// router.push|replace 首参字符串导航（/login、/dashboard、/ 等）
+function collectRouterNav(src) {
+  const forms = [/router\.(?:push|replace)\(\s*["'`]([^"'`]+)["'`]/g];
+  const raws = [];
+  for (const re of forms) {
+    let m;
+    while ((m = re.exec(src)) !== null) raws.push(m[1]);
+  }
+  return raws;
+}
+
+test("组件内部 href 都解析到真实路由基（补 components 盲区）", () => {
+  const missing = [];
+  for (const f of componentFiles) {
+    const src = fs.readFileSync(path.join(__dirname, "..", "components", f), "utf8");
+    for (const raw of collectPageHrefs(src)) {
+      const base = normalizeHrefTarget(raw);
+      if (base == null) continue;
+      if (!validBase.has(base)) missing.push(`${f} → "${raw}"（基 /${base} 不存在）`);
+    }
+  }
+  assert.deepEqual(missing, [], `components 存在无法解析到真实路由的站内 href: ${missing.slice(0, 25).join(" | ")}`);
+});
+
+test("router.push/replace 程序化导航都解析到真实路由基（补 nav 盲区）", () => {
+  const missing = [];
+  const navFiles = [
+    ...fs.readdirSync(pagesDir).filter((f) => f.endsWith(".js")),
+    ...fs.readdirSync(path.join(__dirname, "..", "components")).filter((f) => f.endsWith(".js")),
+  ];
+  for (const f of navFiles) {
+    let src;
+    try {
+      src = fs.readFileSync(path.join(pagesDir, f), "utf8");
+    } catch {
+      src = fs.readFileSync(path.join(__dirname, "..", "components", f), "utf8");
+    }
+    for (const raw of collectRouterNav(src)) {
+      const base = normalizeHrefTarget(raw);
+      if (base == null) continue;
+      if (!validBase.has(base)) missing.push(`${f} → router.${raw}（基 /${base} 不存在）`);
+    }
+  }
+  assert.deepEqual(missing, []);
+});
