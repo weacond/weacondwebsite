@@ -288,7 +288,7 @@ const zh = {
   chartTitle: "K 线 / Supertrend 图",
   chartOverlay: "Supertrend",
   chartLegend:
-    "红绿 K 线为价格走势；橙色虚线 Supertrend 趋势线（收盘在其上为多头、其下为空头）。悬停看 OHLC。",
+    "红绿 K 线为价格走势（缺 open 时以前一根收盘近似）；橙色虚线 Supertrend 趋势线（收盘在其上为多头、其下为空头）。悬停看 OHLC。",
   learnTitle: "关于 Supertrend",
   learn:
     "Supertrend = 中价 ± mult×ATR，经「只向有利方向移动」过滤后成趋势线；收盘价穿越趋势线即翻向。",
@@ -327,7 +327,7 @@ const en = {
   chartTitle: "Candle / Supertrend chart",
   chartOverlay: "Supertrend",
   chartLegend:
-    "Red/green candles = price; orange dashed = Supertrend line (close above = long, below = short). Hover for OHLC.",
+    "Red/green candles = price (open approximated by prior close when absent); orange dashed = Supertrend line (close above = long, below = short). Hover for OHLC.",
   learnTitle: "About Supertrend",
   learn:
     "Supertrend = mid ± mult×ATR, filtered to move only in the favorable direction; a close crossing it flips the trend.",

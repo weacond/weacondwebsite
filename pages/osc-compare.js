@@ -341,7 +341,7 @@ const zh = {
     "两线同向超买（>70/80）= 动量共振、偏强；同向超卖（<30/20）= 共振、偏弱；一超买一超卖或价格/指标背离 = 警示信号。",
   candleTitle: "K 线图",
   candleLegend:
-    "K 线蜡烛图：绿涨红跌，悬停查看 OHLC；为两个震荡器提供价格背景。",
+    "K 线蜡烛图：绿涨红跌，悬停查看 OHLC（缺 open 时以前一根收盘近似）；为两个震荡器提供价格背景。",
   chartTitle: "RSI × 随机指标 %K 叠加图",
   chartLegend:
     "实线 = RSI，蓝色虚线 = 随机指标 %K；红/橙虚线为超买（80/70），绿虚线为超卖（20/30）。",
@@ -382,7 +382,7 @@ const en = {
     "Both overbought (>70/80) = momentum convergence, bullish; both oversold (<30/20) = convergence, bearish; one overbought + one oversold, or a price/indicator divergence = caution.",
   candleTitle: "Candlestick chart",
   candleLegend:
-    "Candlesticks (green up / red down), hover for OHLC; price context for both oscillators.",
+    "Candlesticks (green up / red down, open approximated by prior close when absent), hover for OHLC; price context for both oscillators.",
   chartTitle: "RSI × Stochastic %K overlay",
   chartLegend:
     "Solid = RSI; blue dashed = Stochastic %K; red/orange dashed = overbought (80/70), green dashed = oversold (20/30).",

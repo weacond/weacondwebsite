@@ -1105,6 +1105,11 @@ public/ebooks/index.json       重写为新 25 本目录（清下划线、字段
 - **改动**：各数据项补 `*En` 字段（nameEn/descEn、riskEn/actionEn/costEn/descEn、eventEn）；「恢复」入 `L.recovery`（zh/en）；5 处渲染改 `lang === "en" ? X.XEn : X.X`。
 - **守卫**：`tests/blackSwanI18n.test.mjs`（5：因子/建议/事件英文字段齐全 + 渲染走 lang + 无残留硬编码）。`npm test` **2499/2499**；`npx next build` **EXIT 0**、构建期 ESLint 通过。
 
+## §0an K 线图例「open 近似」披露一致性（✅ 已落地）
+- **背景**：7 个用三列 HLC 预设的页（adx/aroon/cci/osc-compare/stochastic/supertrend/williams）其 CandleChart 以「前一根收盘」补 open（H/L/C 真实、open 为近似）。aroon/williams/stochastic 图例已披露，但 adx/cci/supertrend/osc-compare **未披露**——同一行为、披露不一致（与 §0ai「诚实图例」同源）。
+- **改动**：adx/cci/supertrend/osc-compare 4 页 zh+en 图例统一加「（缺 open 时以前一根收盘近似）」/「(open approximated by prior close when absent)」，与 aroon/williams/stochastic 一致。bollinger/macd 为 close-only，走「由收盘价合成」披露（另由 closeCandleLegend 守卫）。
+- **守卫**：`tests/candleLegendDisclosure.test.mjs`（14：7 页 × zh/en 均含 open 近似披露）。`npm test` **2513/2513**；`npx next build` **EXIT 0**、构建期 ESLint 通过。
+
 
 
 
