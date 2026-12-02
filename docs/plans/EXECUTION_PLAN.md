@@ -1233,6 +1233,14 @@ public/ebooks/index.json       重写为新 25 本目录（清下划线、字段
 - **结论**:漏斗事件从「发了没落」补成「发了落台账 + 可选转发」,无需凭据;隐私不变量(PII-free / 白名单 / DNT-opt-out)贯穿客户端→端点→校验。
   剩余(留待决策):接真实分析平台 sink(`ANALYTICS_SINK_URL`,需账号)+ 留存期/GDPR 合规策略。
 
+## §0v 分析管道接进 launch-readiness(让 §0u 可机读验证,✅ 已落地)
+- **背景**:§0u 建了 `/api/events` + 客户端交付,但「分析管道是否配好」无法机读。镜像 `OPENAI_API_KEY`/`ERROR_SINK_URL` 的 `optional` 范式,
+  把 `ANALYTICS_SINK_URL` 接进 `lib/launchReadiness.js`,团队即可通过 `/api/launch-check` 机读得知「漏斗事件能否转发到真实平台」。
+- **改动**:`lib/launchReadiness.js` 加 `ANALYTICS_SINK_URL`(`severity:"optional"`,镜像 `ERROR_SINK_URL`——缺则 §0u 仅写 Cloudflare Logs,不阻塞上线);
+  `.env.example` 同步 `ANALYTICS_SINK_URL=` + `ANALYTICS_RATE_LIMIT_PER_MIN=60`;`tests/launchReadiness.test.mjs` +守卫(在 optional、非 blocker)。
+- `npm test` **2598/2598**;`npx next build` **EXIT 0**、构建期 ESLint 通过。
+- **结论**:分析管道从「代码就绪」补到「上线可机读验证」;§0t→§0u→§0v 完成「埋点→落点→可验证」完整闭环,全程不卡凭据。
+
 
 
 

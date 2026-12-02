@@ -74,6 +74,10 @@ console.assert(RECOMMENDED_ENV2.includes("NEXT_PUBLIC_COOKIE_BANNER_ENABLED"), "
 console.assert(RECOMMENDED_ENV2.includes("NEXT_PUBLIC_CONTACT_EMAIL"), "contact email should be recommended");
 console.assert(!BLOCKER_ENV.includes("NEXT_PUBLIC_COOKIE_BANNER_ENABLED"), "cookie banner must NOT be a blocker");
 console.assert(!BLOCKER_ENV.includes("NEXT_PUBLIC_CONTACT_EMAIL"), "contact email must NOT be a blocker");
+// §0u 分析管道：ANALYTICS_SINK_URL 为 optional（非阻塞）——缺则仅写日志，不阻塞上线
+const OPTIONAL_ENV = READINESS_CHECKS.filter((c) => c.severity === "optional").map((c) => c.var);
+console.assert(OPTIONAL_ENV.includes("ANALYTICS_SINK_URL"), "ANALYTICS_SINK_URL should be an optional check");
+console.assert(!BLOCKER_ENV.includes("ANALYTICS_SINK_URL"), "ANALYTICS_SINK_URL must NOT be a blocker");
 // 联系邮箱：gmail 非专业（recommended-missing），域名邮箱专业（configured）——验证 check 谓词生效
 const rGmail = assessReadiness(blockerEnv(), { governingLaw: "Singapore", contactEmail: "weacond@gmail.com" });
 const gmailItem = rGmail.checks.find((c) => c.var === "NEXT_PUBLIC_CONTACT_EMAIL");
