@@ -281,7 +281,9 @@ export default function BollingerPage() {
                 empty={L.needMore}
               />
               <p className="text-xs text-slate-400 mt-2">
-                {chart && chart.synthesizedCandles === false ? L.candleLegendReal : L.candleLegend}
+                {res.chart && res.chart.synthesizedCandles === false
+                  ? L.candleLegendReal
+                  : L.candleLegend}
               </p>
             </div>
           ) : null}

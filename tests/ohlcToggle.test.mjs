@@ -54,4 +54,15 @@ for (const slug of ["bollinger", "macd"]) {
       "applyPreset 应 setUseOHLC(false)"
     );
   });
+
+  test(`${slug}.js 图例从有效来源读 synthesizedCandles(非裸 chart 对象, 否则恒显示合成版)`, () => {
+    assert.ok(
+      /synthesizedCandles\s*===\s*false/.test(src),
+      "图例应含 synthesizedCandles===false 切换"
+    );
+    assert.ok(
+      !/chart\s*&&\s*chart\.synthesizedCandles/.test(src),
+      "不应从裸 chart 对象读 synthesizedCandles(bollinger chart 不含该字段, 恒 false)"
+    );
+  });
 }

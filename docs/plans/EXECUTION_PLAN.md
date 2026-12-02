@@ -1086,6 +1086,7 @@ public/ebooks/index.json       重写为新 25 本目录（清下划线、字段
 - **守卫**：`tests/closeCandles.test.mjs`（7：真实/合成路径、与同收盘价序列指标值一致、非法剔除、异常不抛）；`tests/ohlcToggle.test.mjs`（6：两页 import parseCandles / useOHLC 条件喂 candles / i18n 文案）。
 - **验证**：`npm test` **2482/2482 通过、0 fail**（2469 + 新 13 守卫）；`npx next build` **EXIT 0**、`/bollinger`(5.76kB)、`/macd`(5.74kB) 已入构建、构建期 ESLint 通过。
 - **§0aj 复审修复（运行时 bug，`e101589` 后追加）**：自查发现两处运行时问题并修复——① **空指针崩溃**：OHLC 模式下清空输入 → `parseCandles([])` 为空 → 原 `res=null`，结果卡 6 处 `res.valid` 无 null 守卫 → 崩溃；改为 OHLC 空数据返回 `{valid:false}` 对象（非 null）。② **预设误解析**：`applyPreset` 不重置 `useOHLC`，勾选 OHLC 后点收盘预设会把收盘序列当 OHLC 解析；改为 `applyPreset` 末尾 `setUseOHLC(false)`。守卫：`tests/ohlcToggle.test.mjs` 增 4 条（空数据安全返回 valid:false / 不再三元返回 null / applyPreset 重置 useOHLC）。`npm test` **2486/2486**；`npx next build` **EXIT 0**。
+- **§0aj 二次复审（图例恒显示 bug）**：bollinger 图例误用 `chart.synthesizedCandles`，而该页 `chart` 对象只含 close/upper/mid/lower/candles、**不含** `synthesizedCandles` → 恒为 undefined → 真实 OHLC 时图例仍显「合成版」；改为 `res.chart.synthesizedCandles`（与 macd 一致，`res.chart` 在 `res.valid` 块内必存）。macd 经核对用 `res.chart.synthesizedCandles` 正确，未受影响。守卫：`tests/ohlcToggle.test.mjs` 再增 2 条（图例须含 `synthesizedCandles===false` 切换 / 不得用裸 `chart && chart.synthesizedCandles`）。顺带审计全库 13 处三元返回 null，确认 calmar/sortino 的 `curve` 等均在 `res.valid` 块内渲染、无空指针。`npm test` **2488/2488**；`npx next build` **EXIT 0**、构建期 ESLint 通过。
 
 
 
