@@ -123,6 +123,23 @@ test("trackEvent:signup 转化 → PII-free 且保留 channel", () => {
   }
 });
 
+// §0y 漏斗顶端:cta_click 在首页 CTA 区埋点 → PII-free(仅 cta id,不含查询/标识)
+test("ALLOWED_EVENTS 含 cta_click", () => {
+  assert.ok(ALLOWED_EVENTS.has("cta_click"), "缺 cta_click");
+});
+
+test("trackEvent:cta_click → PII-free 且保留 cta id", () => {
+  const b = browser(true);
+  const p = trackEvent("cta_click", { cta: "home_pricing" }, b);
+  assert.ok(p && p.event, "应返回 payload");
+  assert.equal(p.event.type, "cta_click");
+  assert.equal(p.event.cta, "home_pricing", "cta id 应保留");
+  const keys = new Set(Object.keys(p.event));
+  for (const k of keys) {
+    assert.ok(["type", "cta", "ts", "locale"].includes(k), `不应出现意外字段(疑 PII):${k}`);
+  }
+});
+
 // §0u 交付:consent 后 fire-and-forget POST 到 endpoint(PII-free payload)
 test("trackEvent:已同意 → 交付到 endpoint(POST,1 次)", () => {
   const b = browser(true);

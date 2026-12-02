@@ -1259,6 +1259,15 @@ public/ebooks/index.json       重写为新 25 本目录（清下划线、字段
 - `npm test` **2605/2605**(较 §0w +2);`npx next build` **EXIT 0**、构建期 ESLint 通过。
 - **结论**:漏斗从「只测意图」补到「测到转化终点」;§0t→§0x 完成「意图→转化」完整漏斗,全程不卡凭据(注册代理本就休眠)。
 
+## §0y 漏斗顶端补 `cta_click`:首页转化 CTA 区埋点,✅ 已落地
+- **背景**:审计 `ALLOWED_EVENTS` 发现 3 个白名单事件从未埋点——`cta_click`/`search`/`lang_switch`。其中 `cta_click` 最有价值:
+  漏斗顶端「是否点了转化 CTA」(多少人表达购买/探索意向),补全 page_view→**cta_click**→意图→signup。
+- **改动**:`pages/index.js` 收尾 CTA 区两个按钮(`/signals`、`/pricing`)各埋一次 `trackEvent("cta_click", { cta })`——
+  `cta` 为枚举 id(`home_signals`/`home_pricing`,PII-free,不含查询/用户标识)。`search`/`lang_switch` 评估后无干净高价值落点,不埋(避免 padding)。
+- **测试**:`tests/analyticsClient.test.mjs` +2(白名单含 `cta_click`;`cta_click` payload PII-free 且保留 `cta` id)。
+- `npm test` **2607/2607**(较 §0x +2);`npx next build` **EXIT 0**、构建期 ESLint 通过。
+- **结论**:漏斗顶端补「购买/探索意向」信号;§0t→§0y 漏斗现为 page_view→cta_click→(意图)→signup,四段完整。
+
 
 
 

@@ -6,6 +6,7 @@ import { organizationLd, webApplicationLd, faqLd } from "../lib/jsonLd";
 import { TOOLS } from "../lib/toolsIndex";
 import FirstRunWelcome from "../components/FirstRunWelcome";
 import Head from "next/head";
+import { trackEvent } from "../lib/analytics.client";
 
 // 元数据已迁移到下方 <Head>：Pages Router 忽略 App Router 的 `export const metadata`，
 // 若只写该导出则 title/meta/OG 不会渲染（SEO 缺陷，曾出现于本首页）。
@@ -261,10 +262,10 @@ export default function Home() {
           <h2 className="text-3xl font-bold mb-4">{L.ctaBandTitle}</h2>
           <p className="text-indigo-100 mb-8 text-lg">{L.ctaBandSubtitle}</p>
           <div className="flex flex-wrap justify-center gap-4">
-            <Link href="/signals" className="bg-white text-indigo-700 hover:bg-indigo-50 font-semibold py-3 px-6 rounded-lg transition-colors">
+            <Link href="/signals" onClick={() => trackEvent("cta_click", { cta: "home_signals" })} className="bg-white text-indigo-700 hover:bg-indigo-50 font-semibold py-3 px-6 rounded-lg transition-colors">
               {L.ctaSignals}
             </Link>
-            <Link href="/pricing" className="bg-white/10 hover:bg-white/20 text-white font-semibold py-3 px-6 rounded-lg transition-colors border border-white/30 backdrop-blur">
+            <Link href="/pricing" onClick={() => trackEvent("cta_click", { cta: "home_pricing" })} className="bg-white/10 hover:bg-white/20 text-white font-semibold py-3 px-6 rounded-lg transition-colors border border-white/30 backdrop-blur">
               {L.ctaPricing}
             </Link>
           </div>
