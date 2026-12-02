@@ -11,6 +11,7 @@ import { buildOnboardingEmail } from "../../lib/onboarding.js";
 import { buildLoyaltyEmail } from "../../lib/loyalty.js";
 import { buildDailyDigest } from "../../lib/digest.js";
 import { makeLimiter, getClientIp, rateLimitResponse } from "../../lib/rateLimit.js";
+import { isHoneypot, makeRecipientCooldown } from "../../lib/emailRelayGuard.js";
 
 // 惰性限流器：邮件中继被滥用 / 配额放大防护，默认 10/min（简报/营销信发送频次低），
 // 可经 DIGEST_RATE_LIMIT_PER_MIN 调整。模式与 /api/checkout 一致。
@@ -18,6 +19,17 @@ let _limiter;
 function getDigestLimiter() {
   if (!_limiter) _limiter = makeLimiter(Number(process.env.DIGEST_RATE_LIMIT_PER_MIN) || 10);
   return _limiter;
+}
+
+// 每收件人冷却器（per-isolate）：同一 to 在窗口内只发一次，防「反复发给同一受害者」+ 配额放大。
+// 窗口可经 DIGEST_RECIPIENT_COOLDOWN_MS 调整，默认 60s。模式与上面 limiter 一致（惰性、per-isolate）。
+let _cooldown;
+function getRecipientCooldown() {
+  if (!_cooldown) {
+    const windowMs = Number(process.env.DIGEST_RECIPIENT_COOLDOWN_MS) > 0 ? Number(process.env.DIGEST_RECIPIENT_COOLDOWN_MS) : 60000;
+    _cooldown = makeRecipientCooldown(windowMs);
+  }
+  return _cooldown;
 }
 
 export const config = { runtime: "edge" };
@@ -72,31 +84,43 @@ async function handler(req, res) {
       );
     }
 
-    // 投递：配了 EMAIL_SEND_URL + TOKEN 才真正发；否则返回预览（诚实降级）
-    let delivery = { sent: false, reason: "provider_not_configured", preview: true };
+    // 投递：配了 EMAIL_SEND_URL + TOKEN 才真正发；否则返回预览（诚实降级）。
+    // 反滥用纵深防御（仅对「真要发」生效，graceful、不泄露 PII、不触网）：
+    //   ① 蜜罐：隐藏字段被填 → 判定 bot，跳过发送；
+    //   ② 每收件人冷却：仅当「真要发」时才查并记录窗口（预览不消费窗口，避免把首次真发堵死）。
     const sendUrl = process.env.EMAIL_SEND_URL;
     const sendToken = process.env.EMAIL_SEND_TOKEN;
+    let delivery;
     if (!isEmail) {
       delivery = { sent: false, reason: "invalid_email", preview: true };
+    } else if (isHoneypot(body)) {
+      delivery = { sent: false, reason: "honeypot", preview: true };
     } else if (sendUrl && sendToken) {
-      try {
-        const r = await fetch(sendUrl, {
-          method: "POST",
-          headers: {
-            "content-type": "application/json",
-            authorization: "Bearer " + sendToken,
-          },
-          body: JSON.stringify({
-            to,
-            subject: email.subject,
-            text: email.text,
-            html: email.html,
-          }),
-        });
-        delivery = { sent: r.ok, status: r.status, preview: false };
-      } catch (_e) {
-        delivery = { sent: false, reason: "send_failed", preview: true };
+      const cd = getRecipientCooldown()(to);
+      if (!cd.ok) {
+        delivery = { sent: false, reason: "recipient_cooldown", retryAfterMs: cd.retryAfterMs, preview: true };
+      } else {
+        try {
+          const r = await fetch(sendUrl, {
+            method: "POST",
+            headers: {
+              "content-type": "application/json",
+              authorization: "Bearer " + sendToken,
+            },
+            body: JSON.stringify({
+              to,
+              subject: email.subject,
+              text: email.text,
+              html: email.html,
+            }),
+          });
+          delivery = { sent: r.ok, status: r.status, preview: false };
+        } catch (_e) {
+          delivery = { sent: false, reason: "send_failed", preview: true };
+        }
       }
+    } else {
+      delivery = { sent: false, reason: "provider_not_configured", preview: true };
     }
 
     res.setHeader("Cache-Control", "no-store");

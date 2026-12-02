@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useState, useMemo, useRef } from "react";
 import Navbar from "../components/Navbar";
 import Footer from "../components/Footer";
 import { useLanguage } from "../contexts/LanguageContext";
@@ -19,6 +19,7 @@ export default function DigestPage() {
   const [showEmail, setShowEmail] = useState(false);
   const [subEmail, setSubEmail] = useState("");
   const [subStatus, setSubStatus] = useState(null); // null | { ok, msg }
+  const hpRef = useRef(null); // 蜜罐：人类不填、bot 常填；随订阅 POST 上报，端点据此拦
 
   const d = useMemo(
     () => buildDailyDigest({ date: today(), generatedAt: new Date().toISOString() }),
@@ -46,7 +47,7 @@ export default function DigestPage() {
       const r = await fetch("/api/send-digest", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ to, template: "digest", lang }),
+        body: JSON.stringify({ to, template: "digest", lang, website: hpRef.current ? hpRef.current.value : "" }),
       });
       const j = await r.json();
       setSubStatus({
@@ -163,6 +164,17 @@ export default function DigestPage() {
                 placeholder="you@example.com"
                 aria-label="email"
                 className="flex-1 px-3 py-2 rounded-lg border border-slate-200 text-sm"
+              />
+              {/* 蜜罐：屏幕阅读器/键盘不可达、人类视不可见；自动填表 bot 常把隐藏字段也填上 → 端点据此拦 */}
+              <input
+                ref={hpRef}
+                type="text"
+                name="website"
+                tabIndex={-1}
+                autoComplete="off"
+                aria-hidden="true"
+                className="hidden"
+                style={{ display: "none" }}
               />
               <button
                 type="submit"
