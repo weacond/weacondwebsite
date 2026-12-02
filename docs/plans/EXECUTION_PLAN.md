@@ -1100,6 +1100,11 @@ public/ebooks/index.json       重写为新 25 本目录（清下划线、字段
 - **改动**：`drawEquityCurve` 增 `lang="zh"` 形参，图例文本按 `lang==="en"` 切「Benchmark (B&H) / Strategy」；调用处（useEffect）传 `lang` 并入依赖。
 - **守卫**：`tests/backtestParamI18n.test.mjs` 增至 4 条（+SVG 图例本地化）。`npm test` **2494/2494**；`npx next build` **EXIT 0**。
 
+## §0am black-swan 页示意数据 i18n 补全（✅ 已落地）
+- **背景**：§0al 审计指出的唯一剩余裸渲染中文——`black-swan.js` 的 `RISK_FACTORS`（6 项 name/desc）、`HEDGE_SUGGESTIONS`（4 项 risk/action/cost/desc）、历史案例 event、及「恢复」标签，均为中文-only，英文模式直显中文。
+- **改动**：各数据项补 `*En` 字段（nameEn/descEn、riskEn/actionEn/costEn/descEn、eventEn）；「恢复」入 `L.recovery`（zh/en）；5 处渲染改 `lang === "en" ? X.XEn : X.X`。
+- **守卫**：`tests/blackSwanI18n.test.mjs`（5：因子/建议/事件英文字段齐全 + 渲染走 lang + 无残留硬编码）。`npm test` **2499/2499**；`npx next build` **EXIT 0**、构建期 ESLint 通过。
+
 
 
 

@@ -12,19 +12,19 @@ import { detectBlackSwan } from "../lib/signals.js";
 
 
 const RISK_FACTORS = [
-  { name: "VIX 恐慌指数", value: 18.5, level: "normal", desc: "当前市场恐慌水平" },
-  { name: "信用利差", value: "1.2%", level: "normal", desc: "投资级债券利差" },
-  { name: "期限利差", value: "1.8%", level: "normal", desc: "10Y-2Y 利差" },
-  { name: "融资余额", value: "$610B", level: "elevated", desc: "保证金交易规模" },
-  { name: "Put/Call 比率", value: "0.95", level: "normal", desc: "期权市场情绪" },
-  { name: "实际利率", value: "2.1%", level: "elevated", desc: "TIPS 收益率" },
+  { name: "VIX 恐慌指数", nameEn: "VIX Fear Index", value: 18.5, level: "normal", desc: "当前市场恐慌水平", descEn: "Current market fear level" },
+  { name: "信用利差", nameEn: "Credit Spread", value: "1.2%", level: "normal", desc: "投资级债券利差", descEn: "Investment-grade bond spread" },
+  { name: "期限利差", nameEn: "Term Spread", value: "1.8%", level: "normal", desc: "10Y-2Y 利差", descEn: "10Y-2Y spread" },
+  { name: "融资余额", nameEn: "Margin Balance", value: "$610B", level: "elevated", desc: "保证金交易规模", descEn: "Margin trading volume" },
+  { name: "Put/Call 比率", nameEn: "Put/Call Ratio", value: "0.95", level: "normal", desc: "期权市场情绪", descEn: "Options market sentiment" },
+  { name: "实际利率", nameEn: "Real Rate", value: "2.1%", level: "elevated", desc: "TIPS 收益率", descEn: "TIPS yield" },
 ];
 
 const HEDGE_SUGGESTIONS = [
-  { risk: "VIX > 30", action: "买入 SPY 1.0 Put", cost: "0.5% 权利金", desc: "尾部对冲" },
-  { risk: "信用利差 > 2%", action: "增配 TLT (长债)", cost: "分散化", desc: "流动性危机保护" },
-  { risk: "期限利差倒挂", action: "减配周期股", cost: "减仓", desc: "衰退预警" },
-  { risk: "融资余额 > $700B", action: "降低杠杆", cost: "风控", desc: "强制平仓风险" },
+  { risk: "VIX > 30", riskEn: "VIX > 30", action: "买入 SPY 1.0 Put", actionEn: "Buy SPY 1.0 Put", cost: "0.5% 权利金", costEn: "0.5% premium", desc: "尾部对冲", descEn: "Tail hedge" },
+  { risk: "信用利差 > 2%", riskEn: "Credit spread > 2%", action: "增配 TLT (长债)", actionEn: "Overweight TLT (long bonds)", cost: "分散化", costEn: "Diversification", desc: "流动性危机保护", descEn: "Liquidity-crisis hedge" },
+  { risk: "期限利差倒挂", riskEn: "Term-spread inversion", action: "减配周期股", actionEn: "Underweight cyclicals", cost: "减仓", costEn: "De-risk", desc: "衰退预警", descEn: "Recession warning" },
+  { risk: "融资余额 > $700B", riskEn: "Margin > $700B", action: "降低杠杆", actionEn: "Reduce leverage", cost: "风控", costEn: "Risk control", desc: "强制平仓风险", descEn: "Force-liquidation risk" },
 ];
 
 // 尾部风险度量样本（确定性示意数据，非实时）
@@ -152,9 +152,9 @@ export default function BlackSwanPage() {
             <div className="grid md:grid-cols-3 gap-4">
               {RISK_FACTORS.map((f) => (
                 <div key={f.name} className={`p-4 rounded-lg border ${f.level === "elevated" ? "border-amber-200 bg-amber-50" : "border-green-200 bg-green-50"}`}>
-                  <div className="text-xs text-slate-500">{f.name}</div>
+                  <div className="text-xs text-slate-500">{lang === "en" ? f.nameEn : f.name}</div>
                   <div className="text-2xl font-bold mt-1">{f.value}</div>
-                  <div className="text-xs text-slate-400 mt-1">{f.desc}</div>
+                  <div className="text-xs text-slate-400 mt-1">{lang === "en" ? f.descEn : f.desc}</div>
                 </div>
               ))}
             </div>
@@ -166,9 +166,9 @@ export default function BlackSwanPage() {
             <div className="space-y-3">
               {HEDGE_SUGGESTIONS.map((h, i) => (
                 <div key={i} className="flex items-center gap-4 p-3 bg-slate-50 rounded-lg">
-                  <span className="text-sm font-mono text-red-600 bg-red-50 px-2 py-1 rounded">{h.risk}</span>
-                  <span className="text-sm font-medium">{h.action}</span>
-                  <span className="text-xs text-slate-400">{h.cost} · {h.desc}</span>
+                  <span className="text-sm font-mono text-red-600 bg-red-50 px-2 py-1 rounded">{lang === "en" ? h.riskEn : h.risk}</span>
+                  <span className="text-sm font-medium">{lang === "en" ? h.actionEn : h.action}</span>
+                  <span className="text-xs text-slate-400">{lang === "en" ? h.costEn : h.cost} · {lang === "en" ? h.descEn : h.desc}</span>
                 </div>
               ))}
             </div>
@@ -276,20 +276,20 @@ export default function BlackSwanPage() {
             <h3 className="font-semibold mb-4">{L.history}</h3>
             <div className="space-y-4">
               {[
-                { year: "2020", event: "新冠冲击", vixPeak: "82.4", dd: "-33%", recovery: "47d" },
-                { year: "2018", event: "贸易战+缩表", vixPeak: "32.0", dd: "-18%", recovery: "12d" },
-                { year: "2016", event: "英国脱欧", vixPeak: "35.2", dd: "-12%", recovery: "1d" },
-                { year: "2008", event: "金融危机", vixPeak: "89.5", dd: "-50%", recovery: "320d" },
+                { year: "2020", event: "新冠冲击", eventEn: "Pandemic shock", vixPeak: "82.4", dd: "-33%", recovery: "47d" },
+                { year: "2018", event: "贸易战+缩表", eventEn: "Trade war + QT", vixPeak: "32.0", dd: "-18%", recovery: "12d" },
+                { year: "2016", event: "英国脱欧", eventEn: "Brexit", vixPeak: "35.2", dd: "-12%", recovery: "1d" },
+                { year: "2008", event: "金融危机", eventEn: "Financial crisis", vixPeak: "89.5", dd: "-50%", recovery: "320d" },
               ].map((e) => (
                 <div key={e.year} className="flex items-center justify-between p-3 bg-slate-50 rounded-lg">
                   <div>
                     <span className="font-bold">{e.year}</span>
-                    <span className="ml-2 text-sm text-slate-500">{e.event}</span>
+                    <span className="ml-2 text-sm text-slate-500">{lang === "en" ? e.eventEn : e.event}</span>
                   </div>
                   <div className="flex gap-4 text-sm">
                     <span className="text-red-500">VIX {e.vixPeak}</span>
                     <span className="text-slate-500">DD {e.dd}</span>
-                    <span className="text-green-600">恢复 {e.recovery}</span>
+                    <span className="text-green-600">{L.recovery} {e.recovery}</span>
                   </div>
                 </div>
               ))}
@@ -349,6 +349,7 @@ const zh = {
   fanBand: "5%–95% 分位带",
   fanPaths: "抽样路径",
   history: "历史案例",
+  recovery: "恢复",
   disclaimer: "黑天鹅事件不可预测。历史数据仅供参考，不构成投资建议。",
 };
 const en = {
@@ -386,5 +387,6 @@ const en = {
   fanBand: "5%–95% band",
   fanPaths: "Sample paths",
   history: "Historical Cases",
+  recovery: "Recovery",
   disclaimer: "Black swan events are unpredictable. Historical data for reference only. Not investment advice.",
 };
