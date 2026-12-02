@@ -1163,6 +1163,19 @@ public/ebooks/index.json       重写为新 25 本目录（清下划线、字段
   按 lang 本地化、i18n 零 CJK、诚实守卫无虚构社会证明)。
 - `npm test` **2572/2572**(较 §0q +6)；`npx next build` **EXIT 0**、构建期 ESLint 通过。
 
+## §0r2 引导「automate」意图的 copilot 能力诚实披露(诚实性加固,✅ 已落地)
+- **背景/判断(修正前一轮的夸大)**:§0r 把「用 AI 自动化」意图路由到 `/copilot`,我此前担心「死胡同/多 GB 模型」。
+  实读 `lib/ai.js` + `lib/modelRecommend.js` 后修正:**`/copilot` 披露其实已相当完善**——
+  ① 诊断(`analyzePortfolio`)纯 JS,**任意设备可用**、不需 WebGPU;② 本地 LLM 聊天需 WebGPU,无则**云端降级**(`/api/ai`);
+  ③ UI 模型最大 ≈3GB(Llama 3.2 3B),**并非「多 GB」**;④ 页面已有 `cloudModeHint`+`recBadge`+`loadFailedHint`+FAQ 披露。
+  真缺口只在 **§0r「automate」意图的 why 没设设备预期**(引导来的用户不知需 WebGPU/会降级)。
+- **改动(精准、不 churn 已完善的 `/copilot`)**:`lib/firstRun.js` 的 `automate` 意图 why 改为诚实披露
+  「诊断任意设备可用;本地 LLM 需 WebGPU(无则降级云端)」,与 `/copilot` 真实行为一致;**不编造数字/评分**。
+- **守卫**:`tests/firstRun.test.mjs` +1:断言 `automate` 的 zh/en why 必含 `WebGPU`+`云端/cloud`+「诊断/any device」,
+  且不触虚构社会证明——**防静默回归成「随便就能本地跑」的误导**。
+- `npm test` **2574/2574**(较 §0r +2)；`npx next build` **EXIT 0**、构建期 ESLint 通过。
+- **结论**:`/copilot` 能力诚实性已达标;copilot 真机风险由页面自身降级机制吸收,非漏斗死端。
+
 
 
 

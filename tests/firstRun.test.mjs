@@ -168,5 +168,19 @@ test("意图层诚实：why 不含虚构社会证明（数字+users/reviews/★/
     for (const it of getIntentTargets(L)) {
       assert.ok(!fakeProof.test(it.why), `${L} 意图 ${it.id} 的 why 疑似虚构社会证明: ${it.why}`);
     }
+
+// ── §0r2 copilot 能力诚实披露（引导「automate」意图不得误导成「随便就能本地跑」）──
+test("「automate」意图 why 诚实披露设备要求 + 云端降级（防回归成误导）", () => {
+  const zh = matchIntent("automate", "zh").why;
+  const en = matchIntent("automate", "en").why;
+  // 必须提及 WebGPU + 云端降级，与 /copilot 真实行为(lib/ai.js / lib/modelRecommend.js)一致
+  assert.ok(/WebGPU/i.test(zh) && /云端/.test(zh), `zh why 应披露 WebGPU/云端: ${zh}`);
+  assert.ok(/WebGPU/i.test(en) && /cloud/i.test(en), `en why 应披露 WebGPU/cloud: ${en}`);
+  // 诚实:同时说明「诊断任意设备可用」(纯 JS,不需 WebGPU),不夸大成「全部本地」
+  assert.ok(/诊断/.test(zh) && /any device/i.test(en), "应说明诊断任意设备可用");
+  // 仍守反幻觉:不含虚构数字/评分
+  const fakeProof = /(\d[\d,]*\+?\s*(?:users?|reviews?|ratings?|customers?|members))|★|testimonial/i;
+  assert.ok(!fakeProof.test(zh) && !fakeProof.test(en), "automate why 不得含虚构社会证明");
+});
   }
 });
