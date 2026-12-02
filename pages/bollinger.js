@@ -50,7 +50,7 @@ const zh = {
   needMore: "数据不足，无法绘图",
   chartLegend: "实线为收盘价;红/绿虚线为上下轨、橙虚线为中轨(SMA)。价格触及上轨偏超买、跌破下轨偏超卖。",
   candleTitle: "K 线图",
-  candleLegend: "收盘价 K 线(绿涨红跌,悬停看 OHLC);红/橙/绿虚线为上/中/下轨,价格触及上轨偏超买、跌破下轨偏超卖。",
+  candleLegend: "收盘价 K 线(绿涨红跌;高/低/收同价、开取前收,均为收盘价合成,悬停查看数值);红/橙/绿虚线为上/中/下轨,价格触及上轨偏超买、跌破下轨偏超卖。",
 };
 const en = {
   title: "Bollinger Bands Calculator",
@@ -90,7 +90,7 @@ const en = {
   needMore: "Not enough data",
   chartLegend: "Solid = close price; red/green dashed = upper/lower bands, orange dashed = middle (SMA). Touching the upper band leans overbought, breaking the lower leans oversold.",
   candleTitle: "Candlestick chart",
-  candleLegend: "Close-based candlesticks (green up / red down), hover for OHLC; red/orange/green dashed = upper/middle/lower bands. Touching the upper leans overbought, breaking the lower leans oversold.",
+  candleLegend: "Close-based candlesticks (green up / red down; high/low equal close and open is the prior close — all synthesized, hover for values); red/orange/green dashed = upper/middle/lower bands. Touching the upper leans overbought, breaking the lower leans oversold.",
 };
 function fmtX(x, d = 2) {
   if (x == null || !Number.isFinite(x)) return "—";

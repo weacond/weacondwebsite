@@ -55,7 +55,7 @@ const zh = {
   chartTitle: "MACD 图",
   needMore: "数据不足，无法绘图",
   candleTitle: "K 线图",
-  candleLegend: "收盘价 K 线(绿涨红跌,悬停看 OHLC),作为价格背景;MACD 衡量动能与趋势,需结合价格背景解读。",
+  candleLegend: "收盘价 K 线(绿涨红跌;高/低/收同价、开取前收,均为收盘价合成),作为价格背景;MACD 衡量动能与趋势,需结合价格背景解读。",
   chartLegend: "实线 MACD，橙色虚线为信号线；柱状图(正绿/负红)为 MACD − 信号线，0 轴为基准。",
 };
 const en = {
@@ -100,7 +100,7 @@ const en = {
   chartTitle: "MACD chart",
   needMore: "Not enough data",
   candleTitle: "Candlestick chart",
-  candleLegend: "Close-based candlesticks (green up / red down), hover for OHLC — price context; MACD gauges momentum and trend, read it with price context.",
+  candleLegend: "Close-based candlesticks (green up / red down; high/low equal close and open is the prior close — synthesized from close) as price context; MACD gauges momentum and trend, read it with price context.",
   chartLegend: "Solid = MACD line, orange dashed = signal line; bars (green positive / red negative) are MACD − signal, with the 0 axis as baseline.",
 };
 function fmtX(x, d = 3) {

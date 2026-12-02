@@ -1072,6 +1072,13 @@ public/ebooks/index.json       重写为新 25 本目录（清下划线、字段
 - **守卫**：`tests/presetI18n.test.mjs`（2 守卫：全 pages 禁现 `L[p.labelEn]` 范式 / 5 页均用 `lang` 三元写法），防回退。
 - **验证**：`npm test` **2468/2468 通过、0 fail**（2466 + 新 2 守卫）；`npx next build` **EXIT 0**、构建期 ESLint 通过。
 
+## §0ai close-based 页 K 线图例诚实性修复（布林/MACD，✅ 已落地）
+- **缺陷**：`lib/bollinger.js:72`、`lib/macd.js:86` 传 `candles = arr.map(c => ({high:c, low:c, close:c}))`，即 K 线由收盘价合成（high=low=close、open=前收），非真实日内影线；但两页图例写「悬停看 OHLC」，会误导用户以为是真实 OHLC。
+- **范围**：`pages/bollinger.js`、`pages/macd.js` 的 `candleLegend`（zh/en 各 1，共 4 处）；其余页（adx/cci/stochastic/rsi/williams 用真 OHLC 预设；aroon 已诚实写「open 以前收近似」）无需改。
+- **修复**：图例改为如实说明「高/低/收同价、开取前收，均为收盘价合成，悬停查看数值」（对齐 aroon 的诚实风格）。
+- **守卫**：`tests/closeCandleLegend.test.mjs`（close-based 页图例须含「合成/synthesized」，防回退到裸「hover for OHLC」）。
+- **验证**：`npm test` **2469/2469 通过、0 fail**（2468 + 新 1 守卫）；`npx next build` **EXIT 0**、构建期 ESLint 通过。
+
 
 
 
