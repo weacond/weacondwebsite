@@ -7,6 +7,9 @@ import {
   isOrientationSeen,
   markOrientationSeen,
   getOrientation,
+  ONBOARDING_INTENTS,
+  getIntentTargets,
+  matchIntent,
 } from "../lib/firstRun.js";
 
 // 内存 storage 模拟
@@ -94,4 +97,76 @@ test("getOrientation：不污染 ORIENTATION_STEPS 事实源（深拷贝）", ()
   getOrientation("zh");
   getOrientation("en");
   assert.equal(JSON.stringify(ORIENTATION_STEPS), before, "事实源未被改动");
+});
+
+// ── §0r 意图层守卫（「你为何而来?」个性化入口）──
+test("ONBOARDING_INTENTS：5 意图、id 唯一、href 均站内、双语 label/why 非空", () => {
+  assert.equal(ONBOARDING_INTENTS.length, 5);
+  const ids = ONBOARDING_INTENTS.map((i) => i.id);
+  assert.equal(new Set(ids).size, 5, "意图 id 不应重复");
+  for (const it of ONBOARDING_INTENTS) {
+    assert.ok(it.icon, "意图应带 icon");
+    assert.ok(it.href.startsWith("/"), `意图 href 应站内: ${it.href}`);
+    for (const L of ["zh", "en"]) {
+      assert.ok(typeof it[L].label === "string" && it[L].label.trim(), `${L} label 非空`);
+      assert.ok(typeof it[L].why === "string" && it[L].why.trim(), `${L} why 非空`);
+    }
+  }
+});
+
+test("getIntentTargets：zh/en 双语不同、数量一致、不污染事实源", () => {
+  const zh = getIntentTargets("zh");
+  const en = getIntentTargets("en");
+  assert.equal(zh.length, 5);
+  assert.equal(en.length, 5);
+  assert.notEqual(zh[0].label, en[0].label, "意图 label 应双语不同");
+  assert.notEqual(zh[0].why, en[0].why, "意图 why 应双语不同");
+  const before = JSON.stringify(ONBOARDING_INTENTS);
+  getIntentTargets("zh");
+  getIntentTargets("en");
+  assert.equal(JSON.stringify(ONBOARDING_INTENTS), before, "事实源未被改动");
+});
+
+test("matchIntent：已知意图 → 其 href、fallback=false、双语 why 不同", () => {
+  for (const it of ONBOARDING_INTENTS) {
+    const zh = matchIntent(it.id, "zh");
+    const en = matchIntent(it.id, "en");
+    assert.equal(zh.href, it.href, `${it.id} 应路由到 ${it.href}`);
+    assert.equal(zh.fallback, false, `已知意图 ${it.id} 不应走回退`);
+    // 按 lang 本地化：zh 调用取中文、en 调用取英文，二者应不同
+    assert.notEqual(zh.why, en.why, `${it.id} 的 why 应双语不同`);
+    assert.equal(zh.why, it.zh.why, `${it.id} why 应取中文`);
+    assert.equal(en.why, it.en.why, `${it.id} why 应取英文`);
+  }
+});
+
+test("matchIntent：未知意图 → 价值优先回退 /signals、fallback=true、绝不抛错", () => {
+  const out = matchIntent("__no_such_intent__", "zh");
+  assert.equal(out.href, "/signals", "回退应为价值优先入口 /signals");
+  assert.equal(out.fallback, true, "回退应标记 fallback=true");
+  assert.ok(out.why && out.why.trim(), "回退也需有 why");
+  assert.doesNotThrow(() => matchIntent(undefined, "en"), "未知意图绝不抛错");
+  // 价值优先：回退是 /signals（价值），不是 /pricing（销售）
+  assert.notEqual(out.href, "/pricing", "回退不该是销售页");
+});
+
+test("意图层 i18n：en 文案零 CJK（防中英串台）", () => {
+  const cjk = /[一-鿿]/;
+  for (const it of getIntentTargets("en")) {
+    assert.ok(!cjk.test(it.label), `en 意图 label 含 CJK: ${it.label}`);
+    assert.ok(!cjk.test(it.why), `en 意图 why 含 CJK: ${it.why}`);
+  }
+  // 回退文案 en 也应无 CJK
+  assert.ok(!cjk.test(matchIntent("__x__", "en").why), "en 回退 why 含 CJK");
+});
+
+// 诚实守卫（守站点「反幻觉:不编造收益/评分」）：意图 why 不得含虚构社会证明。
+test("意图层诚实：why 不含虚构社会证明（数字+users/reviews/★/testimonial）", () => {
+  const fakeProof =
+    /(\d[\d,]*\+?\s*(?:users?|reviews?|ratings?|customers?|members))|★|testimonial/i;
+  for (const L of ["zh", "en"]) {
+    for (const it of getIntentTargets(L)) {
+      assert.ok(!fakeProof.test(it.why), `${L} 意图 ${it.id} 的 why 疑似虚构社会证明: ${it.why}`);
+    }
+  }
 });

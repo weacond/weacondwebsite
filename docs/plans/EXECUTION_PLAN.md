@@ -1149,6 +1149,20 @@ public/ebooks/index.json       重写为新 25 本目录（清下划线、字段
   已知→对应/未知→回退、i18n 零 CJK、诚实守卫无虚构社会证明)。**关键**:toolId 漂移会被 `getTool` 守卫拦截。
 - `npm test` **2566/2566**(较 §0p +6)；`npx next build` **EXIT 0**、`/calculators` 7.6 kB。
 
+## §0r 新手引导「你为何而来?」意图选择(体验增强，✅ 已落地)
+- **背景/判断**：`FirstRunWelcome` 原是 3 步静态卡 + 1 个 CTA,且**默认 CTA 直跳 /pricing(销售动作)**——对尚未建立信任的新访客,首个动作应是【价值】(看信号/试盘)而非【承诺】(定价)。零个性化 = 认知负荷高、time-to-value 慢。
+- **改进**(沿用 §0p/§0q 的 纯函数+双语+SSR 安全+单一事实源+守卫 模式):
+  - `lib/firstRun.js`:`ONBOARDING_INTENTS`(5 意图↔已核实存在的路由 /learning /signals /backtest /copilot /pricing)
+    + `getIntentTargets(lang)` + `matchIntent(id, lang)`(按 lang 本地化 title/why;未知→**价值优先**回退 /signals 非 /pricing;绝不抛错)。
+  - `components/FirstRunWelcome.js`:顶部加「你为何而来?」意图条;**默认仍展示通用 3 步(零回归)**,选意图后把 3 步
+    【坍缩】为单个【个性化】价值动作(并隐藏 /pricing 主 CTA,避免两个主按钮);「看完整 3 步」可复位。
+- **心理学/人体工程学依据**(写进注释):选择架构/助推(降「3 步+定价」的认知负荷)、
+  承诺一致性(Cialdini,选意图=微承诺)。**价值优先**:首个动作给价值非销售。
+  **诚实约束**:intent why 只陈述该页真实用途,绝不编造数字/评分(与 §0p/§0q 同一守卫)。
+- **守卫**:`tests/firstRun.test.mjs` +6(意图集完整双语、已知→对应/未知→价值优先回退 /signals、
+  按 lang 本地化、i18n 零 CJK、诚实守卫无虚构社会证明)。
+- `npm test` **2572/2572**(较 §0q +6)；`npx next build` **EXIT 0**、构建期 ESLint 通过。
+
 
 
 
