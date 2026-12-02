@@ -113,6 +113,8 @@ async function handler(req, res) {
     res.status(200).json(result);
   } catch (err) {
     console.error("Market data error:", err);
-    res.status(500).json({ error: err.message || "Failed to fetch market data" });
+    // 与上方 FRED 路径一致(§0s 安全加固)：500 一律回通用文案，绝不把上游 err.message
+    // (可能含 HTTP 401 / 凭证 / 内部异常细节)透给客户端；真实错误仅落服务端日志。
+    res.status(500).json({ error: "Market data unavailable" });
   }
 }

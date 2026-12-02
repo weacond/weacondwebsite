@@ -1110,6 +1110,15 @@ public/ebooks/index.json       重写为新 25 本目录（清下划线、字段
 - **改动**：adx/cci/supertrend/osc-compare 4 页 zh+en 图例统一加「（缺 open 时以前一根收盘近似）」/「(open approximated by prior close when absent)」，与 aroon/williams/stochastic 一致。bollinger/macd 为 close-only，走「由收盘价合成」披露（另由 closeCandleLegend 守卫）。
 - **守卫**：`tests/candleLegendDisclosure.test.mjs`（14：7 页 × zh/en 均含 open 近似披露）。`npm test` **2513/2513**；`npx next build` **EXIT 0**、构建期 ESLint 通过。
 
+## §0o API 错误信息泄漏加固（§0s 防回归，✅ 已落地）
+- **背景**：审计全部 38 个 API 路由发现 2 处把 `err.message` 透给客户端，违反 §0s「5xx 一律通用文案、绝不泄内部细节」——① `marketdata.js:116`（candle 500 漏 `err.message`，而同文件 FRED 路径已按 §0s 用通用文案，**同文件不一致**）；② `backtest.js:45`（catch 把所有异常当 400 透 `err.message`，内部 TypeError 也泄漏）。
+- **改动**：
+  - `marketdata.js`：candle 500 改回通用 `Market data unavailable`，与 FRED 路径一致。
+  - `backtest.js`：引入 `STRATEGY_REGISTRY` 预校验——未知策略显式回 400 + `Unknown strategy: ${strategy}`（客户端有用文案，文案与 runFullBacktest 内部抛错一致）；**其余内部异常一律 500 + 通用 `Backtest failed`**，绝不透 `err.message`。
+- **守卫**：`tests/apiErrorLeak.test.mjs`（38：递归扫全部 `pages/api/**/*.js`，断言 4xx/5xx 的 `.json()` 响应体 error 不取自 `err.message`/`err.stack`/含 err 的模板；console.* 日志豁免）。检测逻辑经独立样例验证「有牙齿」(3 泄漏全拦、4 安全放行)。
+- **回归**：更新 `tests/api.test.mjs` 未知策略用例标题(现由显式预校验拦截、先于 runFullBacktest)，断言不变(仍 400 + `Unknown strategy`)。
+- `npm test` **2552/2552**；`npx next build` **EXIT 0**、构建期 ESLint 通过。
+
 
 
 

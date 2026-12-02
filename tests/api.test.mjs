@@ -102,7 +102,7 @@ test("backtest: Web 标准 req 缺 strategy → 400", async () => {
   assert.equal(res.body.error, "strategy is required");
 });
 
-test("backtest: POST 未知策略 → 400（runFullBacktest 抛错被 catch 捕获）", async () => {
+test("backtest: POST 未知策略 → 400（显式预校验拦截，先于 runFullBacktest）", async () => {
   const res = makeRes();
   await backtestHandler(
     { method: "POST", body: { strategy: "no_such_strategy" } },
