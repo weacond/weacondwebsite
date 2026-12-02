@@ -65,4 +65,10 @@ for (const slug of ["bollinger", "macd"]) {
       "不应从裸 chart 对象读 synthesizedCandles(bollinger chart 不含该字段, 恒 false)"
     );
   });
+
+  test(`${slug}.js OHLC 模式显示已解析 K 线数(即时反馈数据是否被正确读取)`, () => {
+    assert.ok(/ohlcParsed:/.test(src), "应有 ohlcParsed i18n 文案");
+    assert.ok(/ohlcParsedCount/.test(src), "应计算并使用 ohlcParsedCount");
+    assert.ok(/L\.ohlcParsed\(/.test(src), "提示区应调用 L.ohlcParsed(n) 显示计数");
+  });
 }

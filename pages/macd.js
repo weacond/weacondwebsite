@@ -60,6 +60,7 @@ const zh = {
   ohlcToggle: "使用真实 OHLC(每行 high,low,close[,vol])",
   seriesLabelOhlc: "OHLC 序列(每行 high,low,close[,vol],换行/分号分隔)",
   ohlcHint: "空或非法行将被忽略;指标仍基于收盘价,真实 OHLC 仅用于 K 线影线。",
+  ohlcParsed: (n) => `已解析 ${n} 根 K 线`,
   candleLegendReal: "真实 OHLC K 线(绿涨红跌,悬停看 OHLC),作为价格背景;MACD 衡量动能与趋势,需结合价格背景解读。",
   chartLegend: "实线 MACD，橙色虚线为信号线；柱状图(正绿/负红)为 MACD − 信号线，0 轴为基准。",
 };
@@ -109,6 +110,7 @@ const en = {
   ohlcToggle: "Use real OHLC (high,low,close[,vol] per line)",
   seriesLabelOhlc: "OHLC series (high,low,close[,vol] per line, newline/semicolon separated)",
   ohlcHint: "Empty or invalid rows are ignored; the indicator still uses closes — real OHLC only drives the candle wicks.",
+  ohlcParsed: (n) => `Parsed ${n} candle(s)`,
   candleLegendReal: "Real OHLC candles (green up / red down, hover for OHLC) as price context; MACD gauges momentum and trend, read it with price context.",
   chartLegend: "Solid = MACD line, orange dashed = signal line; bars (green positive / red negative) are MACD − signal, with the 0 axis as baseline.",
 };
@@ -141,6 +143,12 @@ export default function MacdPage() {
     setSignal(p.signal);
     setUseOHLC(false);
   };
+
+  // OHLC 模式下已解析的有效 K 线数(让用户即时看到数据是否被正确读取)
+  const ohlcParsedCount = useMemo(
+    () => (useOHLC ? parseCandles(series).length : 0),
+    [series, useOHLC],
+  );
 
   // 图表数据：MACD 线 + 信号线(叠加) + 柱状图(histogram)，三序列同起点；0 轴为基准
   const chart = useMemo(() => {
@@ -205,7 +213,12 @@ export default function MacdPage() {
                 />
                 <span>{L.ohlcToggle}</span>
               </label>
-              {useOHLC ? <p className="mt-1 text-xs text-slate-400">{L.ohlcHint}</p> : null}
+              {useOHLC ? (
+                <p className="mt-1 text-xs text-slate-400">
+                  {L.ohlcHint}
+                  {ohlcParsedCount > 0 ? ` · ${L.ohlcParsed(ohlcParsedCount)}` : null}
+                </p>
+              ) : null}
             </label>
             <label className="block">
               <span className="text-xs text-slate-500">{L.fastLabel}</span>
