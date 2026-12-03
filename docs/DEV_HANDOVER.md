@@ -107,3 +107,21 @@ npm run deploy                               # @cloudflare/next-on-pages → wra
 3. **CSP 转正**：加 `/api/csp-report` + 观察期 → 翻 enforcement（§5）。
 4. **R2 绑定决策**：是否从 REST+env 切回 wrangler binding（视桶就绪）。
 5. 新特性一律继承 §2 五约定 + §5 降级哲学。
+
+## 10. 关键风险与不变量（续作者红线，2026-12-03 审计）
+**总体结论：系统其余部分守得比典型预上线项目更牢**——安全不变量有测试守护、无真实密钥泄漏、
+cron 有健康探针。下列 3 条是「续作者千万别破坏」的红线，已核实代码现状。
+
+| # | 红线 / 不变量 | 现状（已核实） | 守护 | 续作者须知 |
+|---|---|---|---|---|
+| A | **Stripe webhook 用手写 HMAC 验签**（非 `stripe` SDK 的 `constructWebhookEvent`） | 调用 `verifyStripeWebhook` + 常数时间比对；缺 `STRIPE_WEBHOOK_SECRET`→503、验签失败→400，fail-closed | `tests/webhook.test.mjs` | **勿随手改这段 crypto**；改了必须同步测试。**密钥必须与 Stripe 后台完全一致**，否则付了也静默不记账（fail-closed，但=丢单） |
+| B | **RLS 默认拒绝（deny-all-by-design）**：`purchases`/`subscriptions` 只 `enable RLS` + `drop` 旧全开策略，**不建任何 select 策略** | anon 拿不到任何购买/订阅记录；读走 `check_purchase()` 的 `SECURITY DEFINER`（精确判定「该 email 是否拥有该 book」而不暴露表） | SQL 注释明确警告 | **绝不要加 `for select using (true)`**——那会让持公开 anon key 的人枚举全部购买记录（PII 泄漏）。需要读自身订阅时，加 authenticated-only 策略或新 SECURITY DEFINER 函数 |
+| C | **MCP 端点默认公开**（鉴权 opt-in） | `pages/api/mcp.js`：设了 `MCP_API_KEY` 才要 Bearer/x-api-key；未设则公开但**仍限流**（`makeLimiter`） | 限流常驻 | **对外公开前决定**：要不要设 `MCP_API_KEY` 收口（暴露 60 个工具给公网的取舍） |
+
+**已守护的正面项（放心，别重复造）**：
+- **密钥泄漏有双重闸门**：`tests/checkSecrets.test.mjs` + `prebuild` 跑 `scripts/checkLeak.mjs`（构建期拦截）；
+  `git grep` 确认**无任何真实密钥入库**（仅 `.env.example` 占位 + 文档示例 `sk_test_...`/`whsec_...`）。
+- **cron 可观测**：`pages/api/cron/alerts/health.js` 恒 200 健康探针（不含 PII/密钥，异常降级为诚实 health），
+  与主触发端点同款 `lib/cronGuard.js` 守卫；未配 `ALERTS_CRON_SECRET` 仅 warn（dev 放行），不报错。
+- **后台 fail-closed**：`lib/adminAuth.js` 名单空→无人是审核员（见 §2.1）；4 个 `/admin/*` 全复用。
+
