@@ -6,6 +6,13 @@
 - [README.md](../README.md) — 项目架构速览（托管 / 存储 / 认证 / 收款 / 本地 AI / CI）。
 - [PLAN.md](../PLAN.md) — **主计划 / 单一事实来源**。文档冲突时以此为准。
 
+## 交接 / 续作（新接手者先看）
+- [docs/DEV_HANDOVER.md](DEV_HANDOVER.md) — **开发者交接 / 续作手册**：架构速览 · 5 条核心约定 · 数据层 ·
+  接口面 · 「有意为之」状态 · 命令 · 踩过的坑 · 各域入口 · 下一步。**接他人继续开发先看这份。**
+- [docs/FINAL_LAUNCH_CHECKLIST.md](FINAL_LAUNCH_CHECKLIST.md) — **最终上线清单（可勾选）**：BLOCKER / 推荐 / 可选 /
+  CI Secrets / cron / 真机，严重度取自 `lib/launchReadiness.js`。
+- [docs/launch-checklist.md](launch-checklist.md) — 价格告警 + Web Push 上线进度清单（专题，非总清单）。
+
 ## 规划子手册（docs/plans/）
 以下文件由 `PLAN.md` 合并取代，保留作细节参考；**冲突时以 `PLAN.md` 为准**。
 

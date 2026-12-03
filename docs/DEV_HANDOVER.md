@@ -1,0 +1,109 @@
+# Weacond — 开发者交接 / 续作手册（DEV_HANDOVER）
+
+> 目的：把「除本次预上线硬化外的、系统其余部分的状态 + 怎么继续开发」交清楚，给接手者。
+> 配套：`PLAN.md`（主计划/单一事实来源）· `docs/FINAL_LAUNCH_CHECKLIST.md`（上线勾选项）·
+> `docs/LAUNCH_RUNBOOK.md`（部署总账）· `docs/plans/EXECUTION_PLAN.md`（执行映射）· `docs/INDEX.md`（文档索引）。
+> 快照：2026-12-03 · 850 提交 · 2677/2677 测试 · build EXIT 0 · 工作树干净。
+
+---
+
+## 0. 一句话现状
+代码侧**上线就绪**；余下为「你门禁」（真实密钥 / 线上 SQL / 真机 WebGPU），非代码缺口。
+仓库**高度自文档化**：无 `TODO/FIXME` 残留标记；约定、降级、数据层、接口面均有文件兜底。
+
+## 1. 架构速览（详见 `README.md`）
+- **Next.js 14（Pages Router，非 App Router）+ React 18 + Tailwind + PWA**
+- 托管 **Cloudflare Pages**（经 `@cloudflare/next-on-pages` → `wrangler pages deploy`，非独立 Worker）
+- 存储 **Cloudflare R2**（替代 Notion，零出口费）；DB/Auth **Supabase**（Postgres + Auth）；收款 **Stripe**
+- 本地 AI **WebGPU + Qwen 7B/14B**（数据不出端，零推理费）；通知 **Web Push + Email**
+- CI/CD：GitHub Actions → Cloudflare Pages（`.github/workflows/deploy.yml` + `ci-preflight.yml`）
+
+## 2. 五条核心约定（续作必读，违反即破防）
+1. **fail-closed 鉴权**（`lib/adminAuth.js`，20 行）：`ADMIN_EMAILS` 空/缺失 → **无人是审核员**，绝不「默认开放」。
+   4 个 `/admin/*` 后台（audit/review/settle/privacy）全部复用此白名单 + `isReviewer` + 按 IP 限流。
+2. **限流是「诚实降级」非缺陷**（`lib/rateLimit.js`，70 行）：~20 个写路由用 **per-isolate 内存桶**
+   （Edge/无状态运行时务实降级，冷启动/扩缩容会重置）。**全局限流**须二选一：A. Cloudflare WAF 边缘限流
+   （推荐，零代码，需 CF 付费档）/ B. Upstash/Redis（加依赖+月费）。未开通前任何「全局」实现都是死代码，故不加。
+3. **单一事实来源**：`lib/launchReadiness.js` 的 `READINESS_CHECKS`（env→状态，=`/api/launch-check` 同源）·
+   `scripts/smoke.mjs` 的 `SMOKE_ROUTES`（冒烟路由）· `scripts/checkDeploy.mjs` 的 `FILES`（SQL 迁移）——
+   改这三处要同步它们的回归测试，否则被自动抓回。
+4. **纯函数 + 零依赖 + 可单测**是主风格（如 `adminAuth`/`privacyConsole` 状态机/`legalContent` 选择器）。
+   新代码沿用此风格；I/O 隔离到可注入的 seam（如 `__test.resolveUserEmail`）。
+5. **优雅降级**哲学：无密钥时功能**诚实降级**（演示数据 / 仅日志 / 不崩），而非静默假成功。
+   续作新特性请继承此模式，勿引入「假装成功」。
+
+## 3. 数据层（5 个 SQL 迁移，**按序**在真实 Supabase 执行）
+| 序 | 文件 | 表 |
+|---|---|---|
+| 1 | `supabase/schema.sql` | `purchases` + `subscriptions` + RLS + `update_updated_at` |
+| 2 | `supabase/marketplace.sql` | `strategy_submissions`/`strategy_revenue_ledger`/`strategy_sales`/`nps_responses` + 4 函数 |
+| 3 | `supabase/price_alerts.sql` | `push_subscriptions` + `price_alerts` + `set_updated_at` |
+| 4 | `supabase/news_alerts.sql` | `news_alerts` + `set_updated_at` |
+| 5 | `supabase/privacy.sql` | `dsr_requests` + RLS（`/admin/privacy` 依赖） |
+> `npm run check:deploy` 现列全 5 个（§0z 修过 privacy.sql 盲区）；漏跑任一 = 对应功能静默不可用。
+
+## 4. 接口面（~37 个 `/api/*`，`pages/api/`）
+- **后台（fail-closed）**：`admin/{audit,review,settle,privacy}`
+- **收款/订阅**：`checkout`、`checkout/webhook`、`manage-subscription`、`subscription-status`、`purchases`
+- **告警/cron**：`alerts`、`cron/alerts`、`cron/alerts/health`、`cron/news-alerts`、`push`、`news-alerts`、`news-headlines`
+- **内容/电子书**：`download`、`ebook-content`、`signals`、`marketdata`
+- **市场/分润**：`marketplace`、`strategies`、`strategies/[id]`、`strategies/[id]/purchase`、`strategies/owned`
+- **用户/反馈**：`auth`、`nps`、`digest`、`send-digest`、`privacy-request`
+- **可观测/就绪**：`health`、`launch-check`、`errors`、`events`、`web-vitals`、`sitemap`
+- **AI/MCP**：`ai`、`backtest`、`mcp`
+> 公共邮件中继类（`send-digest`）已加**蜜罐 + 每收件人冷却**反滥用（`lib/emailRelayGuard.js`）；
+> cron 类有 `lib/cronGuard.js` 守卫 + 按 IP 限流。续作新写路由请复用这三原语。
+
+## 5. 已知的「有意为之」状态（非 bug，勿「修」）
+- **限流 per-isolate**：诚实降级，全局需 CF WAF/Upstash（见 §2.2）。
+- **R2 wrangler 绑定注释掉**（`wrangler.toml`）：活体下载/读取走 **Cloudflare REST API + 环境变量**
+  （`lib/r2.js`/`lib/ebookStore.js`/`pages/api/ebook-content.js`），**不依赖 wrangler binding**；桶建好后再决定是否恢复。
+- **CSP 用 Report-Only**：零破坏；升级路径 = 加 `/api/csp-report` 端点 + 观察报告 → 翻 `Content-Security-Policy`。
+- **HSTS `max-age` 保守**（~1 月）：先小后大，避免锁死 HTTP 入口。
+- **法域默认 Singapore / SIAC**（`lib/legalContent.js`，env 可覆盖）：注册主体若在其他法域，设
+  `NEXT_PUBLIC_GOVERNING_LAW`/`NEXT_PUBLIC_JURISDICTION`/`NEXT_PUBLIC_CONTACT_EMAIL` 覆盖。
+
+## 6. 构建 / 测试 / 部署 / 验证命令
+```bash
+npm install && cp .env.example .env.local   # 本地起步
+npm run dev                                  # 开发
+npm run test                                 # node --test（tests/*.test.mjs + tests/deploy/*.test.mjs）
+npm run build                                # prebuild 会先 checkLeak（防密钥泄漏）+ generateSitemap
+npm run check:deploy                         # 密钥/集成/SQL/文件 自检（🔴=阻断）
+npm run check:r2 / enable:r2                 # R2 双桶就绪校验 / 创建
+npm run verify:alerts                        # 告警管线线上探针（配 CRON_SECRET 须带 --token）
+npm run smoke -- --url https://<域名>        # 上线冒烟（0=全过/1=有路由失败/2=探不到）
+npm run deploy                               # @cloudflare/next-on-pages → wrangler pages deploy
+```
+
+## 7. 续作者必知的「坑」（踩过的，已在代码/文档标注）
+1. **CI 绿 ≠ 密钥已写入 Cloudflare**：`deploy.yml` 的 secrets 写入是「尽力而为」，须人工在
+   Cloudflare 控制台确认（`FINAL_LAUNCH_CHECKLIST.md` §E）。
+2. **`nodejs_compat_v2` + `compatibility_date=2025-01-01` 必须**：缺失则所有 `/api/*` 503
+   「no nodejs_compat compatibility flag」（`wrangler.toml` 有注释）。
+3. **macOS 大小写不敏感**：勿建仅大小写不同的文件名（本次 `LAUNCH_CHECKLIST` 与 `launch-checklist`
+   碰撞，已改名 `FINAL_LAUNCH_CHECKLIST.md`）。
+4. **`wrangler.toml` 是 Pages 项目**：用 `pages_build_output_dir`，**不要**同时设 Worker 的 `main`（互斥，构建失败）。
+5. **改 `READINESS_CHECKS` / `SMOKE_ROUTES` / `checkDeploy.FILES` 三处要同步其回归测试**，否则被自动抓回。
+
+## 8. 各域「去哪看」
+| 域 | 入口 |
+|---|---|
+| 主计划/事实来源 | `PLAN.md` |
+| 文档索引 | `docs/INDEX.md` |
+| 部署总账 | `docs/LAUNCH_RUNBOOK.md` |
+| 上线勾选项 | `docs/FINAL_LAUNCH_CHECKLIST.md` |
+| 执行映射 | `docs/plans/EXECUTION_PLAN.md` |
+| 配置新手 | `docs/plans/SETUP_GUIDE.md` |
+| 成本模型 | `docs/cost.md` |
+| MCP 集成 | `docs/mcp.md` + `pages/api/mcp.js` |
+| 数据迁移 | `supabase/*.sql` |
+| 安全原语 | `lib/{adminAuth,rateLimit,cronGuard,emailRelayGuard}.js` |
+| 就绪/冒烟 | `lib/launchReadiness.js` · `scripts/{smoke,checkDeploy}.js` |
+
+## 9. 建议的续作下一步（按价值/风险排序）
+1. **（你门禁，非代码）** 填真实密钥 + 跑 5 个 SQL + 真机 WebGPU 冒烟（`FINAL_LAUNCH_CHECKLIST.md` §A→§G）。
+2. **全局限流**：上线后接 Cloudflare WAF 边缘限流（§2.2 推荐路径），替换 per-isolate 内存桶。
+3. **CSP 转正**：加 `/api/csp-report` + 观察期 → 翻 enforcement（§5）。
+4. **R2 绑定决策**：是否从 REST+env 切回 wrangler binding（视桶就绪）。
+5. 新特性一律继承 §2 五约定 + §5 降级哲学。
