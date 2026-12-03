@@ -1349,3 +1349,38 @@ public/ebooks/index.json       重写为新 25 本目录（清下划线、字段
   而非 `next/dynamic`/`React.lazy`——合理,首屏体积已优化。
 - **结论:性能无关键问题(6 MB web-llm 已正确惰性化),代码侧性能健康**;上线前无需强制优化。
 - 不强制改 `/watchlist`(避免为 ~40 kB 边际收益改特性页行为);如需极致首屏可后续惰性化其 news 段。
+
+
+### §0w 隐私控制台全建 + 法域决策 + 凭据/迁移接线 — 2026-12-03
+- **① 法域决策（unblock launchReadiness.legal）**：`lib/legalContent.js` 的 `governingLaw/jurisdiction/contactEmail`
+  默认由「空（中性占位）」改为「新加坡 / SIAC / privacy@weacond.com」（env 可覆盖；新加坡是 APAC 金融
+  法域中最可辩护者——受监管金融中心 + SIAC 是亚太金融争议标准仲裁地）。/terms·/privacy 现渲染真实
+  管辖声明而非占位；同步 `.env.example` 三变量激活 + `tests/legalContent.test.mjs` 断言更新。
+- **③ 隐私控制台（§0t：DSR 此前仅 Cloudflare Logs 无应用级台账，本次全建）**：
+  - `supabase/privacy.sql`：`dsr_requests` 表（type 枚举 / email / message / status 三态 / handled_at /
+    handler_email / resolution_note）+ RLS 开启且**不建 anon select**（防 PII 枚举）。
+  - `lib/privacyConsole.js`（纯核心，可单测）：状态机 `open→in_progress→resolved`（单向、resolved 终态、
+    非法转移 fail-closed）、`maskEmail`（脱敏本地部分留域名）、`listDsrRequests`（映射/过滤/排序/脱敏）、
+    i18n；`DSR_TYPES` re-export 自 `lib/privacyRequest.js`（单一事实源防漂移）。
+  - `pages/api/admin/privacy.js`（Edge，恒不 500）：GET 列 DSR（默认脱敏，可 ?status/?type/?limit/?mask=）+
+    POST 驱动状态机；鉴权复用 `resolveEmail(req)`→`isReviewer(fail-closed)` + IP 限流 + service_role + 诚实降级，
+    镜像 `pages/api/admin/review.js`。
+  - `pages/admin/privacy.js`：后台 UI（镜像 /admin/review）；接入 `/admin` hub 第 4 卡片（双语）。
+  - `pages/api/privacy-request.js`：best-effort `insert` 到 `dsr_requests`（失败不影响 202；无库时仅 Cloudflare Logs）。
+  - 测试 `tests/privacyConsole.test.mjs`（16）+ `tests/adminPrivacy.test.mjs`（10，405/401 fail-closed/GET 脱敏/
+    POST 缺参/404/非法转移/合法落库/无库）。
+- **② 凭据/迁移（非密工作；真实密钥值仍由操作方在 .env.local 填入，无法由代码生成）**：
+  - 核实 **Stripe webhook 已正确接线**于 `pages/api/checkout/webhook.js`（含 `constructEvent` 等价验签，
+    非 `pages/strategies/[id].js`——后者仅概念性引用）；`STRIPE_WEBHOOK_SECRET` 填值即生效。
+  - 6 凭据 + `ANALYTICS_SINK_URL` 在 `.env.example` 均已就位为占位（R2_ACCOUNT_ID/R2_API_TOKEN/
+    NEXT_PUBLIC_SUPABASE_URL/SUPABASE_SERVICE_ROLE_KEY/STRIPE_SECRET_KEY/STRIPE_WEBHOOK_SECRET/ANALYTICS_SINK_URL）。
+  - `.env.example` 补 `ADMIN_PRIVACY_RATE_LIMIT_PER_MIN`；`privacy.sql` 加入迁移清单
+    （LAUNCH_RUNBOOK / DEPLOY / DEPLOY_STEPBYSTEP）。
+- **④ 策略市场前端**：核实 `pages/strategies`（list/detail/owned）+ `pages/submit` + `/api/strategies` 系
+  **均已完整编译、无 stub/TODO**（783 行实质代码，带 live fetch + demo 兜底 + 双语 + SEO）——
+  代码侧早已闭环；历史摘要「前端是大功能」为误判，唯一剩余为 ② 的非代码凭据。
+- 验证：全量 **2658/2658** 测试通过（较 §0v-sec2 +27）；`npm run build` EXIT 0；
+  `/admin/privacy`（3.44 kB）+ `/api/admin/privacy` 均编译；工作树干净。commit `8d6b9bf`。
+- **代码侧上线就绪（0 待办非代码项）**：剩余全部为用户门禁——② 的 6 个真实密钥值 + ANALYTICS_SINK_URL
+  需填操作方账号；`/admin/privacy` 等后台需 `ADMIN_EMAILS` + 执行 `privacy.sql`。无进一步可自主推进的高价值项。
+
