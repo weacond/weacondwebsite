@@ -16,6 +16,7 @@
 export const config = { runtime: "edge" };
 import { toEdge, readJsonBody } from "../../lib/edge-res.js";
 import { buildPrivacyRequest } from "../../lib/privacyRequest.js";
+import { getSupabaseServiceClient } from "../../lib/supabase.js";
 import { makeLimiter, getClientIp, rateLimitResponse } from "../../lib/rateLimit.js";
 import { errorBody, logStructured } from "../../lib/errorEnvelope.js";
 export default toEdge(handler);
@@ -64,8 +65,27 @@ async function handler(req, res) {
     }
   }
 
+  // 可选落库到 dsr_requests（service_role；§隐私 DSR 台账，供 /admin/privacy 处理）。
+  // 失败不影响 202（诚实降级）；未配 service_role key 时跳过（dev 模式，仅走 Cloudflare Logs 台账）。
+  let persisted = false;
+  const sb = getSupabaseServiceClient();
+  if (sb) {
+    try {
+      const { error } = await sb.from("dsr_requests").insert({
+        type: record.type,
+        email: record.email,
+        message: record.message,
+        source: record.source,
+        status: "open",
+      });
+      persisted = !error;
+    } catch (_e) {
+      persisted = false;
+    }
+  }
+
   res.setHeader("Cache-Control", "no-store");
   res.setHeader("Robots", "noindex, nofollow");
-  // 202 Accepted：已接收、异步处理；响应体不含任何 PII（仅 id + type + forwarded）
-  res.status(202).json({ ok: true, id: record.id, type: record.type, forwarded });
+  // 202 Accepted：已接收、异步处理；响应体不含任何 PII（仅 id + type + forwarded + persisted）
+  res.status(202).json({ ok: true, id: record.id, type: record.type, forwarded, persisted });
 }

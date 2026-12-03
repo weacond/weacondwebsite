@@ -12,11 +12,12 @@
 import { useLanguage } from "../../contexts/LanguageContext";
 import Link from "next/link";
 
-// 三个控制台（顺序即展示顺序：先审→再审计→后结算，贴合 §8 工作流）
+// 四个控制台（顺序即展示顺序：先审→再审计→后结算→隐私合规，贴合 §8 工作流 + GDPR/CCPA）
 const CONSOLES = [
   { href: "/admin/review", key: "review" },
   { href: "/admin/audit", key: "audit" },
   { href: "/admin/settle", key: "settle" },
+  { href: "/admin/privacy", key: "privacy" },
 ];
 
 export default function AdminIndex() {
@@ -70,6 +71,10 @@ const LOCALE_ZH = {
     title: "分润月结",
     desc: "跑 / 预览分润月结 + 查台账——§8 创作者分润的落库闸门。",
   },
+  privacy: {
+    title: "数据主体请求（DSR）",
+    desc: "GDPR/CCPA：列用户行使访问/更正/删除/导出/撤回的请求，30 天内处理（open→处理中→已解决）。",
+  },
 };
 const LOCALE_EN = {
   title: "Review Console",
@@ -87,5 +92,9 @@ const LOCALE_EN = {
   settle: {
     title: "Revenue settlement",
     desc: "Run / preview monthly revenue settlement + ledger — the §8 creator revenue-share gate.",
+  },
+  privacy: {
+    title: "Data Subject Requests (DSR)",
+    desc: "GDPR/CCPA: list user access/correct/delete/export/withdraw requests; act within 30 days (open→in progress→resolved).",
   },
 };

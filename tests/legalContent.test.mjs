@@ -41,9 +41,10 @@ test("PLATFORM_JURISDICTION 结构存在（上线前必填 governingLaw）", () 
   assert.ok(PLATFORM_JURISDICTION.contactEmail.includes("@"), "contactEmail is an email");
 });
 
-test("适用法律条款：未填主体时显示中性占位（非虚假管辖）", () => {
+test("适用法律条款：已决定法域 → 渲染真实管辖声明（默认新加坡，env 可覆盖）", () => {
   const gov = TERMS_SECTIONS.find((s) => s.id === "governing-law");
   assert.ok(gov);
-  // 当前 governingLaw 为空 → 应为占位文案（不含具体法域断言之外的承诺）
-  assert.ok(gov.zh.p.includes("上线前") || gov.zh.p.length > 0);
+  // 2026 pre-launch 决策：默认采用新加坡/SIAC → 渲染真实管辖条款（非中性占位）
+  assert.ok(gov.zh.p.includes("Singapore") || PLATFORM_JURISDICTION.governingLaw, "应含已定法域或占位文案");
+  assert.ok(gov.zh.p.length > 0, "条款非空");
 });

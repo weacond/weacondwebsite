@@ -41,7 +41,7 @@
 
 ### 2. Supabase（用户 + 购买 + 订阅 + 策略表）
 - [ ] <https://supabase.com> → **New Project**
-- [ ] **SQL Editor** 依次 Run：`supabase/schema.sql` → `supabase/marketplace.sql`（均幂等，可重复跑）
+- [ ] **SQL Editor** 依次 Run：`supabase/schema.sql` → `supabase/marketplace.sql` → `supabase/privacy.sql`（均幂等，可重复跑；privacy.sql 建 `dsr_requests` 数据主体请求台账，供 `/admin/privacy` 处理 GDPR/CCPA DSR）
 - [ ] **Settings → API** 复制 `Project URL` / `anon public` / `service_role`
 - [ ] 填 `.env.local`：`NEXT_PUBLIC_SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_ANON_KEY` / `SUPABASE_SERVICE_ROLE_KEY`
 

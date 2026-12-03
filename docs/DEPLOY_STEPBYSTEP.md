@@ -51,6 +51,7 @@ R2_API_TOKEN=<刚复制的token>
 1. 进项目 → 左侧 **SQL Editor** → **New query**，**按顺序**把下面 4 个文件内容粘贴进去并 **Run**（都在项目 `supabase/` 目录）：
    - `supabase/schema.sql`（**先跑**：purchases + RLS）
    - `supabase/marketplace.sql`（**必跑**：§8 策略市场/分润 4 张表 `strategy_submissions` / `strategy_revenue_ledger` / `strategy_sales` / `nps_responses`）
+   - `supabase/privacy.sql`（**必跑**：GDPR/CCPA 数据主体请求台账 `dsr_requests` + RLS，供 `/api/privacy-request` 落库 + `/admin/privacy` 后台处理）
    - `supabase/price_alerts.sql`（价格告警，可选）
    - `supabase/news_alerts.sql`（突发新闻告警，可选）
 2. 左侧 **Project Settings**（齿轮）→ **API** 页，复制 3 个值：
