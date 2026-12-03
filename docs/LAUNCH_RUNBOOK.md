@@ -77,6 +77,18 @@
 - [ ] **Cookie 同意横幅**：`NEXT_PUBLIC_COOKIE_BANNER_ENABLED=true`（面向欧盟/加州用户）
 - [ ] **审核员白名单**：`ADMIN_EMAILS`（逗号分隔；**fail-closed**，留空则无人能审核/结算）
 - [ ] **人工/非代码**：注册法律主体（SaaS+数据+教育，Route A，不代客理财/下单/托管）；行情/财报**数据使用授权**；争议管辖/仲裁地
+- [ ] **人工/非代码**：注册法律主体（SaaS+数据+教育，Route A，不代客理财/下单/托管）；行情/财报**数据使用授权**；争议管辖/仲裁地
+
+### 安全响应头（✅ 已随仓默认开启，无需动作）
+`next.config.js` 的 `headers()` 已为全站注入 6 个安全响应头，由 `tests/nextConfig.test.mjs` 锁死防回归：
+`X-Content-Type-Options` / `X-Frame-Options: SAMEORIGIN` / `Referrer-Policy` / `Permissions-Policy`（禁摄像头/麦克风/定位）
++ **`Strict-Transport-Security`（HSTS，1 年 + includeSubDomains）** + **`Content-Security-Policy-Report-Only`**（零破坏基线）。
+
+- **CSP 现为「只报告模式」**：仅记录违规、绝不拦截，故不阻断任何功能。运营方接入报告端点（建议 `/api/csp-report`）
+  观察一段后，可去掉 `-Report-Only` 升级为强执行（届时按报告收紧 `script-src`/`style-src` 的 `'unsafe-inline'`）。
+- **HSTS/CSP 亦可改在 Cloudflare 边缘设置**（Transform/Security Rules）；二者取并集不冲突。
+- 若要更激进（`Cross-Origin-Opener/Embedder-Policy` 换取 SharedArrayBuffer/WebGPU 隔离），需在边缘逐站验证第三方加载不破坏后再开，**默认不在 app 层设**。
+
 
 ---
 

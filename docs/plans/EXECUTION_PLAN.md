@@ -1384,3 +1384,22 @@ public/ebooks/index.json       重写为新 25 本目录（清下划线、字段
 - **代码侧上线就绪（0 待办非代码项）**：剩余全部为用户门禁——② 的 6 个真实密钥值 + ANALYTICS_SINK_URL
   需填操作方账号；`/admin/privacy` 等后台需 `ADMIN_EMAILS` + 执行 `privacy.sql`。无进一步可自主推进的高价值项。
 
+
+### §0x 安全响应头加固：HSTS + 只报告模式 CSP — 2026-12-03
+- **背景**：审计发现 `next.config.js` 的 `headers()` 仅有 4 个安全头（X-Content-Type-Options /
+  X-Frame-Options / Referrer-Policy / Permissions-Policy），**缺 HSTS 与 CSP**——金融站两项标准必备项缺失。
+  其余维度复核均已闭环：ErrorBoundary/AccessibilityShell/CookieConsent 在 `_app.js` 包裹、404/robots/`/api/health`
+  齐备、JSON-LD 的 `dangerouslySetInnerHTML` 经 `lib/jsonLd.js` 的 `JSON.stringify` + `<`→`\u003c` 转义（无 XSS 面）、
+  无空 catch 吞错、无 TODO/FIXME、console 均为合法 catch 日志 + dev 门控。
+- **改动**：`next.config.js` 在既有 4 头后加 2 头——
+  - `Strict-Transport-Security: max-age=31536000; includeSubDomains`（HSTS，1 年含子域，不加 preload）；
+  - `Content-Security-Policy-Report-Only`（**只报告模式**：覆盖本站 + R2 图片 + 内联样式/脚本 +
+    https/wss 连接 + worker/blob，零破坏——仅记录违规、绝不拦截，作为上线安全基线；
+    运营方接入 `/api/csp-report` 后可升级强执行）。
+- **测试**：新增 `tests/nextConfig.test.mjs`（4 例，require `next.config.js` 调 `headers()` 拍平断言——
+  既有 4 头值不变 / HSTS 1 年+includeSubDomains+无 preload / CSP 仅 Report-Only 且覆盖 R2+worker+connect /
+  6 头集合精确匹配），走 `headers()` 实际返回防「改了头忘了同步」类回归。
+- **文档**：`docs/LAUNCH_RUNBOOK.md` P1 下加「安全响应头（已随仓默认开启，无需动作）」小节，
+  说明 CSP 现只报告、可升级路径、HSTS/CSP 亦可改在 Cloudflare 边缘。
+- 验证：全量 **2662/2662** 测试通过（较 §0w +4）；`npm run build` EXIT 0（R2 fetch failed 为预期本地兜底，非失败）。
+
