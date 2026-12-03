@@ -55,12 +55,14 @@ const INTEGRATIONS = [
 ];
 
 // 注：supabase/*.sql 全部列出——checkDeploy 旧版只提 schema.sql，会让人误以为「schema.sql 在=库已就绪」，
-// 实则 §8 三张表在 marketplace.sql（须另跑），这正是「代码就绪却 Supabase 没建表」的盲区。
+// 实则 §8 三张表在 marketplace.sql（须另跑）、告警在 price_alerts/news_alerts、DSR 台账在 privacy.sql，
+// 这正是「代码就绪却 Supabase 没建表」的盲区（§0w 加 privacy.sql 时差点漏列，已由本测试抓回）。
 export const FILES = [
   { rel: "supabase/schema.sql", desc: "Supabase schema（purchases + RLS，先跑）" },
   { rel: "supabase/marketplace.sql", desc: "§8 策略市场/分润（strategy_submissions·strategy_revenue_ledger·strategy_sales·nps_responses，须跑）" },
   { rel: "supabase/price_alerts.sql", desc: "价格告警 migration（须跑）" },
   { rel: "supabase/news_alerts.sql", desc: "突发新闻告警 migration（须跑）" },
+  { rel: "supabase/privacy.sql", desc: "DSR 数据主体请求台账 dsr_requests + RLS（须跑，/admin/privacy 后台依赖）" },
   { rel: "public/ebooks/index.json", desc: "电子书目录" },
   { rel: "private/ebooks/content", desc: "正文 md（私有）", dir: true },
   { rel: "private/ebooks/files", desc: "PDF/EPUB（私有）", dir: true },
