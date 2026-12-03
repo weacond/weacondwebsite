@@ -1403,3 +1403,22 @@ public/ebooks/index.json       重写为新 25 本目录（清下划线、字段
   说明 CSP 现只报告、可升级路径、HSTS/CSP 亦可改在 Cloudflare 边缘。
 - 验证：全量 **2662/2662** 测试通过（较 §0w +4）；`npm run build` EXIT 0（R2 fetch failed 为预期本地兜底，非失败）。
 
+
+### §0y 上线冒烟脚本：路由清单单一事实源 + 匿名护栏 — 2026-12-03
+- **背景**：CI `smoke` job 用一段 bash 循环对【硬编码】的 10 条路由做 200 检查（deploy.yml job4）——
+  新增关键路由（`/strategies`、`/api/strategies`、`/terms` 法域页、`/admin/privacy`）不会自动进冒烟，
+  会静默漂移；且 CI 那套「只查 200」漏掉了「安全守卫是否真生效」这一类断言。
+- **改动**：新增 `scripts/smoke.mjs`（镜像 `verifyAlertsPipeline.mjs` 范式）——
+  - `SMOKE_ROUTES`（单一事实源，19 条公开路由 `page`/`api` + 1 条 `guard`）；`page`/`api` 期望 200
+    （演示兜底仍 200），`guard` 即 `/api/admin/privacy` 期望 `[401,403]`——**匿名能进后台(200)反判失败**，
+    把「fail-closed 守卫是否真生效」纳入冒烟。
+  - 纯函数导出供单测：`expectedStatuses`/`classifyRoute`/`routeUrl`/`resolveBase`/`filterRoutes`/
+    `smokeVerdict`/`exitCodeFor`/`renderHuman`/`runSmoke`；退出码 0=全过 / 1=有路由状态不符 / 2=base 探不到
+    （与 verify:alerts 同款语义）；`--url`/位置参数/`PAGES_URL`·`CF_PAGES_URL`·`DEPLOY_URL` 回退；
+    `--json`/`--dry`/`--only <group>`/`--timeout`；fetch 可注入以便 mock，绝不触网、绝不回显密钥。
+  - `package.json` 加 `smoke` 脚本；`tests/smoke.test.mjs`（15 例，全 mock fetch）锁路由清单/归类/
+    护栏/编排（全过/失败/探不到/dry 不联网）。
+- **不擅改 CI 管线**：`deploy.yml` 的 `smoke` job 仍保留 bash 历史实现（避免改动真实部署流）；
+  `LAUNCH_RUNBOOK` 已注明可后续把该 job 替换为 `npm run smoke -- --url $BASE`。改动纯加性、零破坏。
+- 验证：`node --check` 通过；`npm run smoke -- --dry` 19 路由、退出码 0；新测试 15/15；全量回归见下方。
+

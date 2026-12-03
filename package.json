@@ -17,7 +17,8 @@
     "verify:alerts": "node scripts/verifyAlertsPipeline.mjs",
     "preflight:alerts": "node scripts/preflightAlerts.mjs",
     "gen:icons": "node scripts/genPwaIcons.mjs",
-    "check:pwa": "node scripts/checkPwa.mjs"
+    "check:pwa": "node scripts/checkPwa.mjs",
+    "smoke": "node scripts/smoke.mjs"
   },
   "dependencies": {
     "@mlc-ai/web-llm": "^0.2.87",

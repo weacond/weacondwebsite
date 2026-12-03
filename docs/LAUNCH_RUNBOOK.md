@@ -131,6 +131,10 @@
 2. **确认 17 个密钥都在 GitHub Secrets**（坑：CI 绿 ≠ 密钥已写入；详见 §4 清单，含 6 个告警密钥）
 3. `git push origin main` → 触发 `deploy.yml`（build → **Pages 部署** → 写运行时密钥 → 同步 R2 → 冒烟）
 4. **看 CI 日志**：确认「Set Cloudflare runtime secrets」步成功 + `smoke` 步各路由 200；再跑 DEPLOY.md §6 冒烟
+   - **冒烟单一事实源**：`scripts/smoke.mjs`（清单 `SMOKE_ROUTES`，19 条公开路由 + 1 条匿名护栏）是冒烟路由清单的唯一来源，
+     由 `tests/smoke.test.mjs` 锁死防「新增关键路由忘进冒烟」漂移。CI 的 `smoke` job 仍用 bash 硬编码子集（历史），
+     可后续替换为 `npm run smoke -- --url $BASE`（退出码 0/1/2 = 全过/有路由失败/base 探不到，与 verify:alerts 同款）；
+     本地随时 `npm run smoke -- --url https://<部署URL>` 自探，`--dry` 不联网打印将探清单。
 5. 真验证：用测试卡下单 + 真取一本电子书（确认支付/取书链路通）
 
 > ⚠️ **最大坑**：CI 的写密钥/同步 R2/冒烟都是 `continue-on-error`，**CI 显示绿不代表 Stripe/Supabase/R2 已生效**。务必看日志 + 真跑一次购买。
