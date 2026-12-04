@@ -1455,5 +1455,26 @@ public/ebooks/index.json       重写为新 25 本目录（清下划线、字段
 - **文档**：3 份快照同步 2714→2736 用例、267→268 文件、lib 180/185→182/187（PROJECT_BRIEF / DEV_HANDOVER / FINAL_LAUNCH_CHECKLIST）。
 - 验证：`node --test tests/tradeJournal.test.mjs` **22/22**；全量 **2736/2736**（较 §0z +22）；0 fail。
 - **定位**：纯引擎（无 UI 绑定），可接 `/journal` 行为审计视图；UI 接线留作后续（涉产品决策：日志数据源 / 是否纳入 ProQuant）。
+### §0{bb} 交易日志「导入 / 归一层」`lib/journalImport.js`（市场驱动·承接 §0{aa}）— 2026-12-03
+- **背景（承接 §0{aa}）**：`tradeJournal` 引擎已能体检「已归一的交易日记」，但它吃的是规范化对象；现实里用户手里是券商 / 平台导出的
+  CSV / JSON（MetaTrader / TradingView / cTrader / 券商对账单），列名千差万别、夹货币符号 / 千分位 / 混合日期格式。真正未建的「最后一公里」是
+  **把脏导出确定性、可解释地洗干净**——纯自主、无凭据、无决策的新能力，且是 §0{aa} 引擎唯一的前置数据缺口。
+- **改动**：新增 `lib/journalImport.js`（纯逻辑、零依赖、SSR/Edge 安全，`flag` 形态与 `tradeJournal`/`strategyAuditor` 同构 + `__test` 缝）——
+  - `ALIAS` 列名别名表（中英文 / 主流平台常见写法 → canonical 字段；`canonOf`/`buildColMap` 建映射 + 未识别列汇总告警）。
+  - 原语：`parseNumber`（剥货币符号 / 千分位 / 空格；会计负数 `(1,234.50)`→-1234.5；尾 `%` 留值；小数逗号启发式）/
+    `parseDate`（ISO / 点 / 斜线 + `MM/DD` vs `DD/MM` 歧义判定 + epoch ms/seconds 量纲 + `dateFormat` 可注入）/
+    `normalizeSide`（long/short 变体，含多/空/买卖/单字母）/ `parseTags`。
+  - `parseCSV`（带引号状态机：引号内逗号 / `""` 转义 / CRLF / 分隔符自动探测）+ `parseJSON`（数组或含 trades/data 子数组；坏 JSON 优雅降级）。
+  - `normalizeRow`（单行 → tradeJournal 期望的原始形态 + 逐行双语告警 `missing_pnl`/`unparseable_date`/`ambiguous_side`/`empty_row`）；
+    `importJournal`（形态自探测 → 解析 → 逐行归一 → 汇总 `{ok,source,trades,warnings,stats}`，全净记 `clean_import` good flag）；
+    `auditJournal`（一步 `import → runJournal`，镜像 `buildJournalPrompt`「一步到位」范式）。
+  - 优雅降级：空 / 坏 JSON / 坏日期 / 坏数字 / 空行 → 不抛、不 NaN，逐行记告警、其余照常；`symbol` 空串归一为 null（防空行误判为可用）。
+- **测试**：新增 `tests/journalImport.test.mjs`（30 例）——parseNumber / parseDate / normalizeSide / canonOf+buildColMap / parseTags /
+  parseCSV（引号 / 转义 / CRLF / 分隔符 / 空文件）/ parseJSON / detectFormat / normalizeRow（完整 / 缺字段 / 仅时间）/
+  importJournal 端到端 + 统计 + clean_import + graceful / auditJournal 集成 / `__test` 缝。
+- **文档**：4 份快照同步 2736→2766 用例、268→269 文件、lib 182/187→183/188（PROJECT_BRIEF / DEV_HANDOVER / FINAL_LAUNCH_CHECKLIST），
+  并顺手收口 `PROJECT_BRIEF` 顶部 180/185 旧值（L10/51/118）使全篇 lib 计数一致。
+- 验证：`node --test tests/journalImport.test.mjs` **30/30**；全量 **2766/2766**（较 §0{aa} +30）；0 fail。
+- **定位**：纯引擎（无 UI 绑定），`auditJournal` 已可链式喂 LLM；UI 接线（`/journal` 导入向导 + 落库）留作后续（涉产品决策：日志数据源 / 是否纳入 ProQuant / 是否入库）。
 
 
