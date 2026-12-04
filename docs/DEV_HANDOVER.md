@@ -3,7 +3,7 @@
 > 目的：把「除本次预上线硬化外的、系统其余部分的状态 + 怎么继续开发」交清楚，给接手者。
 > 配套：`PLAN.md`（主计划/单一事实来源）· `docs/FINAL_LAUNCH_CHECKLIST.md`（上线勾选项）·
 > `docs/LAUNCH_RUNBOOK.md`（部署总账）· `docs/plans/EXECUTION_PLAN.md`（执行映射）· `docs/INDEX.md`（文档索引）。
-> 快照：2026-12-03 · 850 提交 · 2677/2677 测试 · build EXIT 0 · 工作树干净。
+> 快照：2026-12-03 · 850 提交 · 2736/2736 测试 · build EXIT 0 · 工作树干净。
 
 ---
 

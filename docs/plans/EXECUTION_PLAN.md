@@ -359,7 +359,8 @@
   - `pages/api/admin/settle.js`（追加 `loadCycleSales` + items 来源优先级）：`items` 显式传入 > 不传时查 `strategy_sales` 自动聚合（`source: "feed"`）> 空；查询失败/无 service_role → 空 items（`dev:true`、`applied:false`，绝不 500）；commit 响应补 `rows` + `source`，与 dry-run 一致。
   - 测试：`tests/marketplaceSettlement.test.mjs`（+8 例：`cycleStartDate`/feed 聚合/周期外不计/退款冲销/非法跳过/端到端守恒/snake_case/bad-cycle）现 20 例；`tests/adminSettle.test.mjs`（+2 例：无 items 走 feed 落库 / 显式 items 优先于 feed）现 12 例。全量 **1690/1690 通过（0 失败）**；`npm run build` EXIT=0。
 - 设计取舍：**feed 默认 + manual 覆盖**——`items` 传了就用 manual（可临时手动结算/对账），不传才走 feed（生产常态）。**feed 查询失败诚实降级**：宁可空 items（admin 看到 0 行、不写库）也不拿脏数据误分账。
-- 仍待你做的（**非代码 / 后续**）：配好 `SUPABASE_SERVICE_ROLE_KEY` + 执行 `supabase/marketplace.sql`（现含 `strategy_sales`）后，feed 即自动取数；再接一个把 Stripe 支付成功写进 `strategy_sales` 的 webhook（`stripe_payment_id` 幂等去重）即闭环——这是 §8 分润链最后一环，属独立后续工作，不阻塞本期。
+- **已闭环（§0t 落地，2026-11-19 续）**：把 Stripe 支付成功写进 `strategy_sales` 的 webhook 已实现——`pages/api/checkout/webhook.js` 的 `recordEvent`（`onConflict: "stripe_payment_id"` 幂等；`tests/webhook.test.mjs` + `tests/subscriptionLifecycle.test.mjs` 共 7 例守护）。卖侧 `pages/api/strategies/[id]/purchase.js` + `lib/stripe.js`（`createStrategyCheckoutSession` 带 `metadata.strategy_id`/`amount_cents`/`sale_type`）已贯通：付费策略走 Stripe 真额→webhook 落 `strategy_sales`；免费策略走 `recordStrategySale(amount_cents:0)` 直认领。买→写→feed→结算 全链闭合（注：§0r 初稿曾记「待做」，§0t 已落地，本节对齐）。
+- 仍待你做的（**非代码**）：配好 `SUPABASE_SERVICE_ROLE_KEY` + 执行 `supabase/marketplace.sql`（现含 `strategy_sales`）后 feed 即自动取数；§8「卖」侧定价/上架（决定卖哪些策略、`strategy_submissions.price_cents`）仍是产品决策（§0t ②），不阻塞本期。
 
 > 一句话：§8 现在「毛收入自动来」——`/api/admin/settle` 不传 `items` 时自动按周期聚合 `strategy_sales` 出分润（`source: feed`），传了则 manual 覆盖；feed 查询失败诚实降级空 items，绝不拿脏数据误分账。
 
@@ -1421,4 +1422,38 @@ public/ebooks/index.json       重写为新 25 本目录（清下划线、字段
 - **不擅改 CI 管线**：`deploy.yml` 的 `smoke` job 仍保留 bash 历史实现（避免改动真实部署流）；
   `LAUNCH_RUNBOOK` 已注明可后续把该 job 替换为 `npm run smoke -- --url $BASE`。改动纯加性、零破坏。
 - 验证：`node --check` 通过；`npm run smoke -- --dry` 19 路由、退出码 0；新测试 15/15；全量回归见下方。
+
+### §0z 间隔重复掌握度引擎 `lib/mastery.js`（SuperMemo-2）— 2026-12-03
+- **背景**：平台「学一次」缺「按记忆曲线复习 + 掌握度」的留存层——`lib/learningPath.js` 只回答「学什么 / 顺序」，
+  无「学没学会 / 何时复习」。这是教育平台（卖书 / 策略）的核心留存缺口；查重确认无任何 quiz / SM-2 / spaced 模块，
+  且 80+ 计算器 / 风险度量 / 交叉链接 / a11y / FAQ / JSON-LD 均已闭环，故此为当前唯一未建、纯自主、无决策、无凭据的新能力。
+- **改动**：新增 `lib/mastery.js`（纯逻辑、可注入时钟、零依赖、SSR/Edge 安全，镜像项目「runX + __test 缝」范式）——
+  - SM-2 调度原语 `scheduleCard(card, q, now)`：质量 q∈[0,5]，q≥3 成功（reps0→I=1 / reps1→I=6 /
+    reps≥2→I=round(I·EF)、EF += 0.1−(5−q)·(0.08+(5−q)·0.02) 钳 ≥ 1.3），q<3 失败回炉（I=1、EF 不变、lapses++）；掌握 ⇔ interval ≥ 21 天。
+  - 聚合 `reviewSession(cards, attempts, now)`（按 id 应用、汇总 reviewed/mastered/lapses/ignored/masteryScore，
+    未知 id 计入 ignored、非法 attempt 跳过、graceful 不抛）+ `dueCards` / `nextDue` / `masteryScore` / `isMastered` / `isDue`。
+  - `normalizeCard` 对 null / 非数 / 负值 / 越界一律归一（绝不 NaN / 抛）；纯函数不改动入参。
+- **测试**：新增 `tests/mastery.test.mjs`（24 例）——SM-2 数学手算锚点（q=5→EF 2.6 / q=4→持平 / q=3→2.36；
+  连续 4 次 q=5 的 I=1,6,16,45；掌握阈值 21）/ 质量钳制 / 失败回炉 / 纯函数性 / 单调性（q=5 ≥ q=3；masteryScore 单调不减）/
+  graceful 边界（非数组 → 空）。
+- **文档**：3 份快照同步 2690→2714 用例、266→267 文件（PROJECT_BRIEF / DEV_HANDOVER / FINAL_LAUNCH_CHECKLIST）。
+- 验证：`node --test tests/mastery.test.mjs` **24/24**；全量 **2714/2714**（较 §0y +24）；0 fail。
+- **定位**：纯引擎（无 UI 绑定），可接 `/learning` 复习视图或 `lib/learningPath` 每模块卡片；UI 接线留作后续（涉产品决策：教哪些内容）。
+
+### §0{aa} 行为交易日志 / 偏差审计引擎 `lib/tradeJournal.js`（市场驱动）— 2026-12-03
+- **背景（市场驱动）**：4 维度市场调研 + 深读确认——`lib/strategyAuditor.js` 已覆盖「过拟合 / 数据泄漏 / 稳健性」，
+  故回测诚信非缺口；真正未建、最被低估、且「与通过 prop 评测最直接相关」（For Traders 2026）的是**行为纪律审计**：
+  报复性交易 / 上头加仓 / 无计划 / 止损拖太久 / 高频 churn / 连亏。纯自主、无凭据、无决策的新能力。
+- **改动**：新增 `lib/tradeJournal.js`（纯逻辑、零依赖、SSR/Edge 安全，镜像 `strategyAuditor`「确定性 JS → 双语 flag → 0–100 分 → verdict band → LLM 仅解释」范式 + `__test` 缝）——
+  - 7 检测器：`revenge`（亏损后窗口内再进场）/ `tilting`（报复性加仓 > 中位风险×2）/ `oversized_absolute`（> maxRiskPct 2%）/
+    `unplanned`（无计划占比）/ `stopped_out_late`（实险 ≫ 计划险）/ `churn`（单日 ≥ 3 笔）/ `long_loss_streak`（≥ 3 连亏）。
+  - `plannedRisk`/`realizedRisk` 拆分（原单源使 stopped_out_late 不可达）；双语 `{level,code,zh,en,detail}` flag；
+    0–100 `disciplineScore`（good +5 / warn −8 / bad −18，good 封顶 3 次）→ verdict band（chaotic/needs_work/healthy/excellent/insufficient）。
+  - `buildJournalContext`/`buildJournalSystemPrompt`/`buildJournalPrompt`：LLM 仅就给定 facts 解释，禁编造、非投资建议。
+- **测试**：新增 `tests/tradeJournal.test.mjs`（22 例）——THRESHOLDS / asFrac / planned vs realized 风险 / normalize / 7 检测器 /
+  disciplineScore / verdict / runJournal 集成（干净→100 excellent、脏→chaotic、空→insufficient、阈值可注入）/ LLM 反幻觉接地。
+- **文档**：3 份快照同步 2714→2736 用例、267→268 文件、lib 180/185→182/187（PROJECT_BRIEF / DEV_HANDOVER / FINAL_LAUNCH_CHECKLIST）。
+- 验证：`node --test tests/tradeJournal.test.mjs` **22/22**；全量 **2736/2736**（较 §0z +22）；0 fail。
+- **定位**：纯引擎（无 UI 绑定），可接 `/journal` 行为审计视图；UI 接线留作后续（涉产品决策：日志数据源 / 是否纳入 ProQuant）。
+
 
