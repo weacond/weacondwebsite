@@ -1478,3 +1478,10 @@ public/ebooks/index.json       重写为新 25 本目录（清下划线、字段
 - **定位**：纯引擎（无 UI 绑定），`auditJournal` 已可链式喂 LLM；UI 接线（`/journal` 导入向导 + 落库）留作后续（涉产品决策：日志数据源 / 是否纳入 ProQuant / 是否入库）。
 
 
+## 0{cc} journalImport 平台别名增强 + 结构 bug 修复（2026-12-03，紧接 bfd96d4）
+- **背景**：§0{bb} 的 ALIAS 表只有 30 条基础别名；本次补齐主流券商/平台真实列名变体（MetaTrader 4/5、Interactive Brokers、OANDA、cTrader、TradingView、加密），并把基线 30 个用例扩到 34。
+- **ALIAS 增量**：`lib/journalImport.js` 的 12 个规范字段共补 ~50 条别名——Exec ID / Conid / Deal ID / Ticket / 订单号→`id`；Realized P&L / Net Gain / Gross Gain / P/L / 盈亏 / Profit→`pnl`；Balance / Equity / 期初余额 / 账户余额→`accountBefore`；Lot / Position Size / 手数→`size`；ROR / %R / 收益率→`pnlPct`；Description / Memo / 备注 / Tags / 标签 / 标记→`tags` 等。纯增量、按插入顺序首匹配、新串互不碰撞（每条新别名只映射到唯一目标字段）。
+- **结构 bug 修复**：`tests/journalImport.test.mjs` 的 `toMsEpoch` 用例缺收尾 `});`，一直被文件末尾一个孤儿 `});` 偷偷补平——表面 30/30「假绿」，实为测试树嵌套错位（其后所有 `test()` 被吞进 `toMsEpoch` 子测试，父用例被误报）。已补 `});` 并删孤儿，测试树归正为 34 个顶层用例。
+- 验证：`node --check` 通过；`node --test tests/journalImport.test.mjs` **34/34**；全量 **2770/2770**（较 §0{bb} +4）；0 fail。
+- **未做（需显式授权）**：`register`（`toolsIndex` 是 `/calculators` 目录，交易流水已有 `/performance` 页，加 journal 入口会撞 `linkIntegrity`/`seoCoverage`）+ `/journal` UI 接线；`push`（领先 `origin/main` 178 提交 + 3 凭证门 + 5 未决 SQL 迁移）——均按用户指示暂缓。
+

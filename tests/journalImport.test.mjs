@@ -84,6 +84,7 @@ test("parseDate: toMsEpoch 量纲阈值（≥1e12=ms；≥1e8=seconds；更小�
   assert.equal(toMsEpoch(1e12 + 5), 1e12 + 5);
   assert.equal(toMsEpoch(1e9), 1e9 * 1000); // seconds
   assert.equal(toMsEpoch(NaN), null);
+});
 // ── normalizeSide：方向归一 ────────────────────────────────────────────────────────
 test("normalizeSide: 长/空 变体归一；大小写/中英文/单字母", () => {
   for (const v of ["long", "LONG", "Long", "buy", "B", "b", "多", "多头", "买入", "bull"]) assert.equal(normalizeSide(v), "long");
@@ -109,6 +110,97 @@ test("canonOf: 中英文/常见变体 → canonical 字段", () => {
   assert.equal(canonOf("Note"), "tags");
   assert.equal(canonOf("Stop"), "stop");
   assert.equal(canonOf("完全无关的列"), null);
+});
+
+// ── 真实券商/平台列名覆盖（MetaTrader 4/5 · Interactive Brokers · OANDA · cTrader · TradingView · 加密）──
+test("canonOf: 主流平台列名变体 → 正确 canonical 字段（含中文/空白归一）", () => {
+  // MetaTrader 4/5 与 cTrader 的 ID / 方向写法
+  assert.equal(canonOf("Exec ID"), "id");
+  assert.equal(canonOf("Conid"), "id");
+  assert.equal(canonOf("Position ID"), "id");
+  assert.equal(canonOf("Deal ID"), "id");
+  // 标的（Instrument / Currency Pair）
+  assert.equal(canonOf("Instrument Name"), "symbol");
+  assert.equal(canonOf("Currency Pair"), "symbol");
+  assert.equal(canonOf("交易品种"), "symbol");
+  // 方向（Action / Trade Side / 交易方向）
+  assert.equal(canonOf("Order Action"), "side");
+  assert.equal(canonOf("Trade Side"), "side");
+  assert.equal(canonOf("交易方向"), "side");
+  // 时间（开/平 多种写法）
+  assert.equal(canonOf("Open Date"), "entryTime");
+  assert.equal(canonOf("Time of Open"), "entryTime");
+  assert.equal(canonOf("Close Timestamp"), "exitTime");
+  assert.equal(canonOf("成交日期"), "exitTime");
+  // 盈亏（Net/Gross Gain、P/L、Realized P&L）与 ROR
+  assert.equal(canonOf("Net Gain"), "pnl");
+  assert.equal(canonOf("Gross Gain"), "pnl");
+  assert.equal(canonOf("P/L"), "pnl");
+  assert.equal(canonOf("Realized P&L"), "pnl");
+  assert.equal(canonOf("ROR"), "pnlPct");
+  // 账户 / 手数 / 止损止盈 / 风险 / 备注
+  assert.equal(canonOf("Balance"), "accountBefore");
+  assert.equal(canonOf("Equity"), "accountBefore");
+  assert.equal(canonOf("期初余额"), "accountBefore");
+  assert.equal(canonOf("Lot"), "size");
+  assert.equal(canonOf("SL Price"), "stop");
+  assert.equal(canonOf("TP Price"), "target");
+  assert.equal(canonOf("Risk $"), "riskPct");
+  assert.equal(canonOf("Description"), "tags");
+  assert.equal(canonOf("Memo"), "tags");
+  // 归一后大小写/空白无关
+  assert.equal(canonOf("  Net  Gain "), "pnl");
+});
+
+test("buildColMap: 一个 MetaTrader 4/5 历史导出表头 → 全映射 + 4 个未识别列", () => {
+  const headers = [
+    "Ticket", "Symbol", "Type", "Volume", "Open Price", "Close Price", "SL", "TP", "Swap", "Commission", "Profit", "Time", "Comment",
+  ];
+  const { map, unknown } = buildColMap(headers);
+  assert.equal(map.id, "Ticket");
+  assert.equal(map.symbol, "Symbol");
+  assert.equal(map.side, "Type");
+  assert.equal(map.size, "Volume");
+  assert.equal(map.stop, "SL");
+  assert.equal(map.target, "TP");
+  assert.equal(map.pnl, "Profit");
+  assert.equal(map.entryTime, "Time");
+  assert.equal(map.tags, "Comment");
+  assert.equal(map.exitTime, undefined); // MT 历史导出无独立平仓时间列
+  const unknownSet = new Set(unknown); // 顺序无关：MT 导出忽略 Open/Close Price、Swap、Commission
+  assert.equal(unknownSet.size, 4);
+  for (const u of ["Open Price", "Close Price", "Swap", "Commission"]) assert.ok(unknownSet.has(u), `未识别列应含 ${u}`);
+});
+
+test("importJournal: Interactive Brokers 风格 JSON 端到端（Exec ID / Action / Realized P&L / Balance / Quantity）", () => {
+  const json = JSON.stringify([
+    { "Exec ID": "1", Symbol: "AAPL", Action: "BUY", Quantity: 100, Time: "2024-01-15 09:30", "Realized P&L": -50, Balance: 10000 },
+  ]);
+  const r = importJournal(json, { format: "json" });
+  assert.equal(r.ok, true);
+  assert.equal(r.trades.length, 1);
+  assert.equal(r.trades[0].id, "1");
+  assert.equal(r.trades[0].symbol, "AAPL");
+  assert.equal(r.trades[0].side, "long"); // Action BUY → long
+  assert.equal(r.trades[0].entryTime, MS(2024, 0, 15, 9, 30));
+  assert.equal(r.trades[0].pnl, -50); // Realized P&L → pnl
+  assert.equal(r.trades[0].accountBefore, 10000); // Balance → accountBefore
+  assert.equal(r.trades[0].size, 100); // Quantity → size
+});
+
+test("importJournal: OANDA 风格 CSV（Instrument / Side / Units / Net Gain / Equity）端到端", () => {
+  const csv = [
+    "Instrument,Side,Units,Time,Net Gain,Equity",
+    "EUR_USD,long,1000,2024-01-15 10:00,250,15000",
+  ].join("\n");
+  const r = importJournal(csv);
+  assert.equal(r.ok, true);
+  assert.equal(r.trades.length, 1);
+  assert.equal(r.trades[0].symbol, "EUR_USD"); // Instrument → symbol
+  assert.equal(r.trades[0].side, "long");
+  assert.equal(r.trades[0].size, 1000); // Units → size
+  assert.equal(r.trades[0].pnl, 250); // Net Gain → pnl
+  assert.equal(r.trades[0].accountBefore, 15000); // Equity → accountBefore
 });
 
 test("buildColMap: 建 canonical→表头 映射 + 未识别列汇总为 1 条 unknown_column", () => {
@@ -336,5 +428,4 @@ test("__test: 导出内部原语", () => {
   assert.equal(typeof __test.parseTags, "function");
   assert.equal(typeof __test.detectFormat, "function");
   assert.ok(__test.ALIAS && typeof __test.ALIAS === "object");
-});
 });
