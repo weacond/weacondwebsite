@@ -18,9 +18,11 @@ import {
   parseJSON,
   parseTags,
   detectFormat,
+  toReturnSeries,
   ALIAS,
   __test,
 } from "../lib/journalImport.js";
+import { tradeScorecard } from "../lib/performance.js";
 
 const { normalizeRow, toMsEpoch, flag } = __test;
 
@@ -413,6 +415,48 @@ test("auditJournal: 空输入 → audit.ok false + 空 trades", () => {
   assert.equal(importReport.ok, false);
 });
 
+// ── toReturnSeries：trades[] → 每笔收益率序列（喂 lib/performance 的 tradeScorecard）──
+test("toReturnSeries: 优先 pnl/accountBefore；缺则退回 pnlPct/100；两者皆无则跳过；保序", () => {
+  const trades = [
+    { pnl: 100, accountBefore: 10000 }, // 0.01
+    { pnl: -50, accountBefore: 10000 }, // -0.005
+    { pnlPct: 3 }, // 0.03（无 accountBefore → /100）
+    { pnl: 0 }, // 无 accountBefore、无 pnlPct → 跳过
+    null, // 非对象 → 跳过
+  ];
+  const series = toReturnSeries(trades);
+  assert.deepEqual(series, [0.01, -0.005, 0.03]);
+});
+
+test("toReturnSeries: returnMode='pct' 一律按 pnlPct/100；空/非数组 → []", () => {
+  const trades = [{ pnl: 100, accountBefore: 10000, pnlPct: 2 }];
+  assert.deepEqual(toReturnSeries(trades, { returnMode: "pct" }), [0.02]); // 2/100，忽略 pnl/accountBefore
+  assert.deepEqual(toReturnSeries([]), []);
+  assert.deepEqual(toReturnSeries(null), []);
+  assert.deepEqual(toReturnSeries(undefined), []);
+});
+
+// ── 端到端管线：券商 CSV → importJournal → toReturnSeries → tradeScorecard ───────────
+test("管线: 券商 CSV 端到端喂 tradeScorecard（导入→归一→收益率→记分卡）", () => {
+  const csv = [
+    "Symbol,Entry Time,Exit Time,Side,P&L,Account Before",
+    "EURUSD,2024-01-02 09:30,2024-01-02 11:00,long,123.45,10000",
+    "GBPUSD,2024-01-03 10:15,2024-01-03 14:20,short,-58.20,10123.45",
+    "XAUUSD,2024-01-04 12:00,2024-01-04 15:30,long,210,10065.25",
+  ].join("\n");
+  const report = importJournal(csv);
+  assert.equal(report.ok, true);
+  assert.equal(report.trades.length, 3);
+  const series = toReturnSeries(report.trades);
+  assert.equal(series.length, 3);
+  const sc = tradeScorecard(series, { periods: 252 });
+  assert.equal(sc.n, 3);
+  assert.equal(sc.wins, 2);
+  assert.equal(sc.losses, 1);
+  assert.ok(sc.winRate > 0.6 && sc.winRate < 0.7, "2 盈 1 亏 → 胜率 ≈ 0.667");
+  assert.ok(sc.profitFactor > 1, "总盈 333.45 > 总亏 58.20 → 盈利因子 >1");
+});
+
 // ── __test 缝 ──────────────────────────────────────────────────────────────────────
 test("__test: 导出内部原语", () => {
   assert.equal(typeof __test.normalizeRow, "function");
@@ -427,5 +471,6 @@ test("__test: 导出内部原语", () => {
   assert.equal(typeof __test.parseJSON, "function");
   assert.equal(typeof __test.parseTags, "function");
   assert.equal(typeof __test.detectFormat, "function");
+  assert.equal(typeof __test.toReturnSeries, "function"); // 新增：trades → 收益率序列
   assert.ok(__test.ALIAS && typeof __test.ALIAS === "object");
 });

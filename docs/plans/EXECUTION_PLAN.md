@@ -1485,3 +1485,14 @@ public/ebooks/index.json       重写为新 25 本目录（清下划线、字段
 - 验证：`node --check` 通过；`node --test tests/journalImport.test.mjs` **34/34**；全量 **2770/2770**（较 §0{bb} +4）；0 fail。
 - **未做（需显式授权）**：`register`（`toolsIndex` 是 `/calculators` 目录，交易流水已有 `/performance` 页，加 journal 入口会撞 `linkIntegrity`/`seoCoverage`）+ `/journal` UI 接线；`push`（领先 `origin/main` 178 提交 + 3 凭证门 + 5 未决 SQL 迁移）——均按用户指示暂缓。
 
+
+## 0{dd} journalImport UI 接线：/performance 券商导入向导（2026-12-03，紧接 03002a5）
+- **背景**：§0{cc} 把 journalImport 做成纯引擎（无 UI 绑定），UI 接线留作后续（涉产品决策：日志数据源 / 是否纳入 ProQuant / 是否入库）。本次按用户「继续开发、开发全部功能」指示补上 UI 接线，且**不新增任何产品决策**——采用最保守、最贴合「数据不出端」哲学的落地方式。
+- **落地方式（保守默认，无新增产品决策）**：不新增 `/journal` 页、不进 `toolsIndex`（交易流水已有 `/performance` 页，且加 `/calculators` 入口会撞 `linkIntegrity`/`seoCoverage`）；而是把导入能力**接入既有 `/performance` 交易日志页**：纯本地解析券商 CSV/JSON → 列名归一 → 抽每笔收益率 → 喂既有 `tradeScorecard`。**纯本地、不联网、不入库**（与 `lib/ai.js` 本地路径一致），故天然不涉 ProQuant 入库 / 数据源决策。
+- **代码增量**：
+  - `lib/journalImport.js` 新增纯函数 `toReturnSeries(trades, opts)`：从已归一 `trades[]` 抽「每笔收益率序列（小数，0.05=+5%）」——优先 `pnl/accountBefore`（最稳，不依赖 pnl% 列的百分/小数语义歧义），缺 `accountBefore` 时退回 `pnlPct/100`，两者皆无则该笔跳过；保文件顺序（= 时间序，记分卡据此算连亏/回撤/CAGR）；`opts.returnMode="pct"` 时一律按 `pnlPct/100`。纯函数、确定性、不抛，已入 `__test` 缝。
+  - `pages/performance.js` 新增「从券商/平台导入」区块（双语）：粘贴 MetaTrader/TradingView/cTrader/OANDA/券商导出 + 日期格式（MM/DD ↔ DD/MM）选择 + 解析按钮 → `importJournal` → `toReturnSeries` → 既有记分卡；解析质量告警按 `level` 配色（good/info/warn/bad，对比度达 WCAG AA）；优先级 导入 > 自定义 > 预设。`howToLd`/`breadcrumbLd`/`CalcLd` 与既有 zh/en key 全部保持不动（防 `howToCoverage`/`seoCoverage`/`i18nCompleteness` 回退）。
+- **测试**：`tests/journalImport.test.mjs` +3（`toReturnSeries` 取值/回退/跳过 ×1 + `returnMode='pct'`/空输入 ×1 + 端到端管线 CSV→importJournal→toReturnSeries→tradeScorecard ×1，34→37）；新增 `tests/performanceImport.test.mjs` +3（页面已 import journalImport / 渲染导入 UI / 新增文案 zh+en 双语齐备 三重防回退守卫）。
+- 验证：`node --check` 通过；esbuild JSX 转换 `pages/performance.js` + `lib/journalImport.js` 均 OK；全量 **2776/2776**（较 §0{cc} +6）；0 fail；工作树干净。
+- **仍留（需显式授权，非代码缺口）**：① `/journal` 独立导入向导页 + 落库（涉 ProQuant / 数据源 / 是否入库的产品决策）；② `push`（领先 `origin/main` 179 提交 + 3 凭证门 + 5 未决 SQL 迁移）——均按用户指示暂缓。
+

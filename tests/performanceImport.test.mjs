@@ -1,0 +1,37 @@
+// tests/performanceImport.test.mjs — 守卫：/performance 已接入「券商导入」功能（防回退）
+//
+// 本次新增：交易日志/业绩页（pages/performance.js）接入了 lib/journalImport——把券商/平台导出的
+// 脏 CSV/JSON 纯本地解析 + 归一，再喂给 lib/performance 的 tradeScorecard。本测试锁定这层接入不被
+// 未来回退：(1) 页面 import journalImport 的 importJournal + toReturnSeries；(2) 渲染券商导入 UI
+// （标题 / 解析入口 / 告警配色 / 抽收益率喂记分卡）；(3) zh/en 双语 key 齐备（防单语回退）。
+// 纯源码文本守卫，不执行页面（JSX 由 esbuild / next build 编译）。
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const src = fs.readFileSync(path.join(__dirname, "..", "pages", "performance.js"), "utf8");
+
+test("/performance 已接入 journalImport（importJournal + toReturnSeries）", () => {
+  assert.ok(src.includes('from "../lib/journalImport"'), "应 import journalImport 模块");
+  assert.ok(src.includes("importJournal"), "应使用 importJournal 解析");
+  assert.ok(src.includes("toReturnSeries"), "应使用 toReturnSeries 抽收益率序列");
+});
+
+test("/performance 渲染券商导入 UI（标题 + 解析入口 + 告警 + 喂记分卡）", () => {
+  assert.ok(src.includes("L.importTitle"), "应渲染导入区块标题");
+  assert.ok(src.includes("importJournal(brokerRaw"), "应有解析入口（点击解析调用 importJournal）");
+  assert.ok(src.includes("WARN_CLS"), "应有解析质量告警配色");
+  assert.ok(src.includes("toReturnSeries(importReport.trades)"), "应从导入 trades 抽收益率喂记分卡");
+});
+
+test("/performance 新增 UI 文案 zh/en 双语齐备（防单语回退）", () => {
+  for (const k of ["importTitle", "importHint", "importParse", "importActive"]) {
+    const count = src.split(k + ":").length - 1;
+    assert.ok(count >= 2, `key "${k}" 应出现在 zh+en 各一次（共 ≥2），实际 ${count}`);
+  }
+});
+
+console.log("✅ performanceImport 守卫通过");

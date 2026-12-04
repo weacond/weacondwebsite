@@ -10,6 +10,7 @@ import CalcLd from "../components/CalcLd";
 import StructuredData from "../components/StructuredData";
 import { howToLd, breadcrumbLd } from "../lib/jsonLd";
 import { TRADE_PRESETS, tradeScorecard, gradePerformance } from "../lib/performance";
+import { importJournal, toReturnSeries } from "../lib/journalImport";
 
 
 const GRADE_CLS = {
@@ -18,6 +19,14 @@ const GRADE_CLS = {
   orange: "bg-orange-100 text-orange-700 border-orange-300",
   rose: "bg-rose-100 text-rose-700 border-rose-300",
   slate: "bg-slate-100 text-slate-600 border-slate-300",
+};
+
+// 解析告警配色（与 journalImport 的 level 对应；good/info/warn/bad 四档，对比度达 WCAG AA）。
+const WARN_CLS = {
+  good: "bg-emerald-50 text-emerald-700 border-emerald-200",
+  info: "bg-slate-50 text-slate-600 border-slate-200",
+  warn: "bg-amber-50 text-amber-800 border-amber-200",
+  bad: "bg-rose-50 text-rose-700 border-rose-200",
 };
 
 function parseReturns(text) {
@@ -33,11 +42,18 @@ export default function PerformancePage() {
   const [presetId, setPresetId] = useState("edge");
   const [custom, setCustom] = useState("");
   const [periods, setPeriods] = useState(252);
+  const [brokerRaw, setBrokerRaw] = useState("");
+  const [dateFmt, setDateFmt] = useState("mdy");
+  const [importReport, setImportReport] = useState(null);
 
   const preset = TRADE_PRESETS[presetId];
   const customVals = parseReturns(custom);
   const usingCustom = customVals.length >= 2;
-  const trades = usingCustom ? customVals : preset.trades;
+  // 券商导入：纯本地解析（journalImport 无 I/O、不联网、不入库）→ 归一 → 抽收益率序列。
+  const importReturns = importReport && importReport.ok ? toReturnSeries(importReport.trades) : [];
+  const usingImport = importReturns.length >= 2;
+  // 优先级：导入 > 自定义 > 预设。
+  const trades = usingImport ? importReturns : usingCustom ? customVals : preset.trades;
   const sc = tradeScorecard(trades, { periods });
   const grade = gradePerformance(sc);
   const pct = (v) => (Number.isFinite(v) ? (v * 100).toLocaleString(undefined, { maximumFractionDigits: 1 }) + "%" : "—");
@@ -71,9 +87,9 @@ export default function PerformancePage() {
                 <button
                   key={p.id}
                   onClick={() => setPresetId(p.id)}
-                  disabled={usingCustom}
+                  disabled={usingCustom || usingImport}
                   className={`px-3 py-2 rounded-lg text-sm font-medium transition-all ${
-                    !usingCustom && preset.id === p.id
+                    !usingCustom && !usingImport && preset.id === p.id
                       ? "bg-indigo-600 text-white shadow"
                       : "bg-slate-100 text-slate-600 hover:bg-slate-200 disabled:opacity-40"
                   }`}
@@ -93,6 +109,53 @@ export default function PerformancePage() {
               className="w-full text-sm font-mono p-3 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-400"
             />
             <p className="text-xs text-slate-400 mt-2">{L.customHint}</p>
+          </div>
+          {/* 券商导入（CSV/JSON）→ 归一 → 喂记分卡（纯本地：不联网、不入库） */}
+          <div className="bg-white rounded-xl p-6 shadow-sm border border-slate-100 mb-6">
+            <h2 className="text-lg font-bold mb-3">{L.importTitle}</h2>
+            <p className="text-sm text-slate-500 mb-3">{L.importHint}</p>
+            <div className="flex items-center gap-3 mb-2">
+              <label className="text-xs text-slate-500">{L.dateFormat}</label>
+              <select
+                value={dateFmt}
+                onChange={(e) => setDateFmt(e.target.value)}
+                className="text-sm border border-slate-200 rounded-lg px-2 py-1 bg-white"
+              >
+                <option value="mdy">MM/DD/YYYY</option>
+                <option value="dmy">DD/MM/YYYY</option>
+              </select>
+            </div>
+            <textarea
+              value={brokerRaw}
+              onChange={(e) => setBrokerRaw(e.target.value)}
+              rows={6}
+              placeholder={L.importPlaceholder}
+              className="w-full text-xs font-mono p-3 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-400"
+            />
+            <div className="flex items-center gap-3 mt-2">
+              <button
+                onClick={() => setImportReport(importJournal(brokerRaw, { dateFormat: dateFmt }))}
+                className="px-3 py-2 rounded-lg text-sm font-medium bg-indigo-600 text-white shadow hover:bg-indigo-700"
+              >
+                {L.importParse}
+              </button>
+              {importReport && (
+                <span className="text-xs text-slate-500">
+                  {L.importStat} {importReport.stats.rowsIn}→{importReport.stats.rowsOut}
+                  {importReport.stats.skipped > 0 ? ` · ${importReport.stats.skipped} ${L.importSkipped}` : ""}
+                </span>
+              )}
+            </div>
+            {usingImport && <p className="text-xs text-emerald-600 mt-2">{L.importActive(importReturns.length)}</p>}
+            {importReport && importReport.warnings.length > 0 && (
+              <ul className="mt-3 space-y-1">
+                {importReport.warnings.map((w, i) => (
+                  <li key={i} className={`text-xs px-2 py-1 rounded ${WARN_CLS[w.level] || WARN_CLS.info}`}>
+                    {lang === "en" ? w.en : w.zh}
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
           {/* 评级徽章 */}
           <div className="bg-white rounded-xl p-6 shadow-sm border border-slate-100 mb-6">
@@ -150,6 +213,15 @@ const zh = {
   preset: "选择示例",
   custom: "自定义交易日志",
   customHint: "每笔收益率以逗号/空格/换行分隔，至少 2 笔；留空则用上方示例。",
+  importTitle: "从券商 / 平台导入",
+  importHint: "粘贴 MetaTrader / TradingView / cTrader / OANDA / 券商对账单的 CSV 或 JSON；本地解析、不联网、不入库，直接读出业绩。",
+  importPlaceholder:
+    "Symbol,Entry Time,Exit Time,Side,P&L,Account Before,Size\nEURUSD,2024-01-02 09:30,2024-01-02 11:00,long,123.45,10000,1\nGBPUSD,2024-01-03 10:15,2024-01-03 14:20,short,-58.20,10123.45,0.5",
+  dateFormat: "日期格式",
+  importParse: "解析",
+  importStat: "解析",
+  importSkipped: "行跳过",
+  importActive: (n) => `已用导入的 ${n} 笔交易计算下方业绩`,
   grade: "业绩评级",
   totalReturn: "累计收益",
   winRate: "胜率",
@@ -178,6 +250,15 @@ const en = {
   preset: "Choose example",
   custom: "Custom trade log",
   customHint: "Per-trade returns separated by comma/space/line, at least 2; leave blank to use an example above.",
+  importTitle: "Import from broker / platform",
+  importHint: "Paste a MetaTrader / TradingView / cTrader / OANDA / broker export (CSV or JSON). Parsed locally — no network, not stored — then read your performance.",
+  importPlaceholder:
+    "Symbol,Entry Time,Exit Time,Side,P&L,Account Before,Size\nEURUSD,2024-01-02 09:30,2024-01-02 11:00,long,123.45,10000,1\nGBPUSD,2024-01-03 10:15,2024-01-03 14:20,short,-58.20,10123.45,0.5",
+  dateFormat: "Date format",
+  importParse: "Parse",
+  importStat: "Parsed",
+  importSkipped: "skipped",
+  importActive: (n) => `Using ${n} imported trade(s) for the performance below`,
   grade: "Performance Grade",
   totalReturn: "Total Return",
   winRate: "Win Rate",
