@@ -46,7 +46,8 @@ export function integrationState(states) {
 }
 
 // critical = 缺失则阻断"购买"；非 critical 缺失仅导致功能优雅降级
-const INTEGRATIONS = [
+// export 供 tests/deploy/checkDeployVsReadiness.test.mjs 做跨源一致性守卫（与 launchReadiness 比对严重度）。
+export const INTEGRATIONS = [
   { name: "Stripe 收款", critical: true, vars: ["STRIPE_SECRET_KEY", "STRIPE_WEBHOOK_SECRET"] },
   { name: "Supabase 记录", critical: true, vars: ["NEXT_PUBLIC_SUPABASE_URL", "SUPABASE_SERVICE_ROLE_KEY"] },
   { name: "R2 内容交付", critical: true, vars: ["R2_ACCOUNT_ID", "R2_API_TOKEN"] },

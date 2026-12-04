@@ -43,10 +43,10 @@ test("package.json test 脚本覆盖所有含 *.test.mjs 的 tests/ 子目录", 
   );
 });
 
-// 回归锚点：保证 tests/deploy/ 确实含这 4 个守卫测试（这次修的具体漏跑点）
-test("tests/deploy/ 含 4 个守卫测试（checkDeploy/checkLeak/checkSecrets/enableR2）", () => {
+// 回归锚点：保证 tests/deploy/ 确实含这些守卫测试（防漏跑；新增守卫须在此登记，保持清单与实现同步）
+test("tests/deploy/ 含全部守卫测试（checkDeploy/checkLeak/checkSecrets/enableR2/checkDeployVsReadiness）", () => {
   const files = collect(testsDir, "tests", []);
-  for (const n of ["checkDeploy", "checkLeak", "checkSecrets", "enableR2"]) {
+  for (const n of ["checkDeploy", "checkLeak", "checkSecrets", "enableR2", "checkDeployVsReadiness"]) {
     assert.ok(files.some((f) => f === `tests/deploy/${n}.test.mjs`), `缺少 tests/deploy/${n}.test.mjs`);
   }
 });
