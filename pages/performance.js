@@ -11,7 +11,7 @@ import StructuredData from "../components/StructuredData";
 import { howToLd, breadcrumbLd } from "../lib/jsonLd";
 import { TRADE_PRESETS, tradeScorecard, gradePerformance } from "../lib/performance";
 import { importJournal, toReturnSeries } from "../lib/journalImport";
-import { runJournal } from "../lib/tradeJournal";
+import { runJournal, buildJournalContext } from "../lib/tradeJournal";
 
 
 const GRADE_CLS = {
@@ -46,6 +46,38 @@ function parseReturns(text) {
     .filter((x) => Number.isFinite(x));
 }
 
+// 把行为体检 audit 拼成可导出的纯文本报告：人读段（裁决 + 红旗 + 建议）+ LLM 就绪上下文。
+// 纯本地、确定性；buildJournalContext 即「喂给你自己的 LLM」的接地事实块（反幻觉、不联网）。
+function buildAuditReport(audit, lang = "zh") {
+  const a = audit || {};
+  const v = a.verdict || {};
+  const L = [];
+  L.push("Weacond 交易行为体检报告 / Trading Behaviour Audit");
+  L.push("(本地计算，数据不出端；教育性反馈，非投资建议 / computed on-device, not investment advice)");
+  L.push("");
+  L.push(
+    `纪律裁决 / Discipline verdict: ${v.band || "insufficient"}${v.disciplineScore != null ? ` (${v.disciplineScore}/100)` : ""}`,
+  );
+  L.push(lang === "en" ? v.summaryEn || "" : v.summaryZh || "");
+  L.push("");
+  L.push("行为红旗 / Behavioural flags:");
+  L.push(
+    Array.isArray(a.flags) && a.flags.length
+      ? a.flags.map((f) => `- ${lang === "en" ? f.en : f.zh}`).join("\n")
+      : "- （无）/ none",
+  );
+  L.push("");
+  L.push("改进建议 / Suggestions:");
+  L.push(
+    (Array.isArray(a.suggestions) ? a.suggestions : []).map((s) => `- ${lang === "en" ? s.en : s.zh}`).join("\n") ||
+    "- （无）/ none",
+  );
+  L.push("");
+  L.push("--- LLM-ready grounded context (paste into any chat model) ---");
+  L.push(buildJournalContext(audit, { lang }));
+  return L.join("\n");
+}
+
 export default function PerformancePage() {
   const { lang } = useLanguage();
   const L = lang === "en" ? en : zh;
@@ -73,6 +105,30 @@ export default function PerformancePage() {
     importReport && Array.isArray(importReport.trades) && importReport.trades.length > 0
       ? runJournal(importReport.trades)
       : null;
+  // 导出：复制 LLM 就绪上下文 / 下载 TXT 报告——纯本地，无后端、不入库。
+  const [copied, setCopied] = useState(false);
+  const copyContext = () => {
+    if (typeof navigator === "undefined" || !navigator.clipboard || !audit) return;
+    navigator.clipboard
+      .writeText(buildJournalContext(audit, { lang }))
+      .then(() => {
+        setCopied(true);
+        setTimeout(() => setCopied(false), 2000);
+      })
+      .catch(() => {});
+  };
+  const downloadReport = () => {
+    if (typeof navigator === "undefined" || !audit) return;
+    const blob = new Blob([buildAuditReport(audit, lang)], { type: "text/plain;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `weacond-behaviour-audit-${new Date().toISOString().slice(0, 10)}.txt`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  };
   const pct = (v) => (Number.isFinite(v) ? (v * 100).toLocaleString(undefined, { maximumFractionDigits: 1 }) + "%" : "—");
   const num = (v) => (Number.isFinite(v) ? v.toLocaleString(undefined, { maximumFractionDigits: 2 }) : "—");
 
@@ -247,6 +303,24 @@ export default function PerformancePage() {
                     ))}
                   </ul>
                 </div>
+                <div className="mt-4 pt-4 border-t border-slate-100">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-xs font-semibold text-slate-500 mr-1">{L.auditExport}</span>
+                    <button
+                      onClick={copyContext}
+                      className="px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-100 text-slate-700 hover:bg-slate-200"
+                    >
+                      {copied ? L.auditCopied : L.auditCopy}
+                    </button>
+                    <button
+                      onClick={downloadReport}
+                      className="px-3 py-1.5 rounded-lg text-xs font-medium bg-indigo-600 text-white hover:bg-indigo-700"
+                    >
+                      {L.auditDownload}
+                    </button>
+                  </div>
+                  <p className="text-[10px] text-slate-400 mt-1">{L.auditExportHint}</p>
+                </div>
               </>
             )}
           </div>
@@ -295,6 +369,11 @@ const zh = {
   auditVerdict: "纪律裁决",
   auditFlags: "行为红旗",
   auditSuggestions: "改进建议",
+  auditExport: "导出",
+  auditCopy: "复制 LLM 上下文",
+  auditCopied: "已复制 ✓",
+  auditDownload: "下载 TXT 报告",
+  auditExportHint: "全程本地：把体检事实复制为 LLM 上下文喂给你自己的 AI，或下载为 TXT；不联网、不入库。",
   grade: "业绩评级",
   totalReturn: "累计收益",
   winRate: "胜率",
@@ -338,6 +417,11 @@ const en = {
   auditVerdict: "Discipline verdict",
   auditFlags: "Behavioural flags",
   auditSuggestions: "Suggestions",
+  auditExport: "Export",
+  auditCopy: "Copy LLM context",
+  auditCopied: "Copied ✓",
+  auditDownload: "Download TXT report",
+  auditExportHint: "Fully local: copy the audit facts as LLM context for your own AI, or download a TXT — no network, not stored.",
   grade: "Performance Grade",
   totalReturn: "Total Return",
   winRate: "Win Rate",

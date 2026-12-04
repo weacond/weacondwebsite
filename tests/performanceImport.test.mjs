@@ -57,4 +57,15 @@ test("/performance 行为体检接入：import runJournal + 渲染裁决/红旗/
   }
 });
 
+test("/performance 行为体检导出：复制 LLM 上下文 + 下载 TXT（复用 buildJournalContext，纯本地）", () => {
+  assert.ok(src.includes("buildJournalContext"), "应 import 并使用 buildJournalContext（LLM 就绪上下文）");
+  assert.ok(src.includes("buildAuditReport"), "应有本地报告构建器");
+  assert.ok(src.includes("navigator.clipboard"), "应有复制上下文入口");
+  assert.ok(src.includes("createObjectURL"), "应有下载 TXT 入口（Blob + objectURL）");
+  for (const k of ["auditExport", "auditCopy", "auditCopied", "auditDownload", "auditExportHint"]) {
+    const count = src.split(k + ":").length - 1;
+    assert.ok(count >= 2, `key "${k}" 应出现在 zh+en 各一次（共 ≥2），实际 ${count}`);
+  }
+});
+
 console.log("✅ performanceImport 守卫通过");

@@ -1516,3 +1516,13 @@ public/ebooks/index.json       重写为新 25 本目录（清下划线、字段
 - 验证：`node --check` 通过；esbuild `--loader:.js=jsx` 转换 `pages/performance.js` OK（exit 0）；`a11yColor.guard`/`performance.test`/`financialCalc.guard` 均绿（新增 `lime` 裁决色未破对比度守卫）；全量 **2782/2782**；0 fail；工作树干净。
 - **仍留（需显式授权，非代码缺口）**：① `/journal` 独立导入向导页 + 落库（涉 ProQuant / 数据源 / 是否入库的产品决策）；② `push`（领先 `origin/main` 180+ 提交 + 3 凭证门 + 5 未决 SQL 迁移）——均按用户指示暂缓。
 
+
+## 0{gg} /performance 行为体检导出：复制 LLM 上下文 + 下载 TXT（复用 buildJournalContext，纯本地）（2026-12-03，紧接 §0{ff}）
+- **背景**：§0{ff} 把行为体检渲染到 /performance 后，审计发现 `tradeJournal` 另一组「引擎已算好、却从未被任何页面消费」的产物——`buildJournalContext`/`buildJournalSystemPrompt`（LLM 就绪的接地事实块 + 反幻觉系统提示，与 `lib/strategyAuditor` 同构），此前只被 `journalImport` 内部引用、无 UI 出口。
+- **决策（团队自决，零新增产品决策）**：不接 LLM 宿主（涉模型选择 / API key / 计费的产品决策，§0{dd} 已暂缓），而是把出口做成「把体检事实交给你自己的 LLM」——① 复制 `buildJournalContext(audit, { lang })` 到剪贴板（喂任意聊天模型，反幻觉接地）；② 下载 TXT 报告（人读段：裁决 + 红旗 + 建议，附录 LLM 上下文）。纯本地、无后端、不入库，与「数据不出端」哲学一致；`/copilot`（695 行组合副驾驶）聚焦 portfolio，不混入 journal 模式。
+- **代码增量**：
+  - `pages/performance.js`：`import { runJournal, buildJournalContext }`；模块级纯函数 `buildAuditReport(audit, lang)`（人读报告 + 附 LLM 上下文）；`copyContext`（`navigator.clipboard.writeText` + 已复制反馈，与 `pages/digest`/`backtest` 同模式）+ `downloadReport`（`Blob` + `URL.createObjectURL` + 程序化 `a.click()`，`typeof navigator === "undefined"` 守卫防 SSR）；审计卡片新增「导出 / Export」行（复制 + 下载双按钮）；新增 `auditExport`/`auditCopy`/`auditCopied`/`auditDownload`/`auditExportHint` 5 个 key（zh/en 双语齐备）。
+- **测试**：`tests/performanceImport.test.mjs` +1（导出守卫：import buildJournalContext + buildAuditReport + clipboard + createObjectURL + 5 个双语 key 各 ≥2，5→6）；全量 **2783/2783**（较 §0{ff} +1）；0 fail。
+- 验证：`node --check` 通过；esbuild `--loader:.js=jsx` 转换 `pages/performance.js` OK（exit 0）；全量 **2783/2783**；0 fail；工作树干净。
+- **仍留（需显式授权，非代码缺口）**：① `/journal` 独立导入向导页 + 落库（涉 ProQuant / 数据源 / 是否入库的产品决策）；② `push`（领先 `origin/main` 180+ 提交 + 3 凭证门 + 5 未决 SQL 迁移）——均按用户指示暂缓。
+
