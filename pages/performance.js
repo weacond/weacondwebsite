@@ -11,6 +11,7 @@ import StructuredData from "../components/StructuredData";
 import { howToLd, breadcrumbLd } from "../lib/jsonLd";
 import { TRADE_PRESETS, tradeScorecard, gradePerformance } from "../lib/performance";
 import { importJournal, toReturnSeries } from "../lib/journalImport";
+import { runJournal } from "../lib/tradeJournal";
 
 
 const GRADE_CLS = {
@@ -27,6 +28,15 @@ const WARN_CLS = {
   info: "bg-slate-50 text-slate-600 border-slate-200",
   warn: "bg-amber-50 text-amber-800 border-amber-200",
   bad: "bg-rose-50 text-rose-700 border-rose-200",
+};
+
+// 纪律裁决配色（verdict.band → 四档 + insufficient；对比度达 WCAG AA，与 WARN_CLS 同风格）。
+const VERDICT_CLS = {
+  excellent: "bg-emerald-50 text-emerald-700 border-emerald-200",
+  healthy: "bg-lime-50 text-lime-700 border-lime-200",
+  needs_work: "bg-amber-50 text-amber-800 border-amber-200",
+  chaotic: "bg-rose-50 text-rose-700 border-rose-200",
+  insufficient: "bg-slate-50 text-slate-500 border-slate-200",
 };
 
 function parseReturns(text) {
@@ -57,6 +67,12 @@ export default function PerformancePage() {
   const trades = usingImport ? importReturns : usingCustom ? customVals : preset.trades;
   const sc = tradeScorecard(trades, { periods });
   const grade = gradePerformance(sc);
+  // 行为体检：仅「导入」路径有完整交易对象（含开/平时间、手数、止损/目标）可跑行为检测；
+  // 自定义/预设只是收益率序列、无行为数据，故 audit 为 null 时渲染「需导入」提示。
+  const audit =
+    importReport && Array.isArray(importReport.trades) && importReport.trades.length > 0
+      ? runJournal(importReport.trades)
+      : null;
   const pct = (v) => (Number.isFinite(v) ? (v * 100).toLocaleString(undefined, { maximumFractionDigits: 1 }) + "%" : "—");
   const num = (v) => (Number.isFinite(v) ? v.toLocaleString(undefined, { maximumFractionDigits: 2 }) : "—");
 
@@ -194,6 +210,47 @@ export default function PerformancePage() {
             </p>
           </div>
 
+          {/* 行为体检：仅「导入」路径有完整交易对象（开/平时间、手数、止损/目标）可跑行为检测；
+              自定义/预设只是收益率序列、无行为数据 → audit 为 null 时给「需导入」提示。 */}
+          <div className="bg-white rounded-xl p-6 shadow-sm border border-slate-100 mb-6">
+            <h2 className="text-lg font-bold mb-3">{L.auditTitle}</h2>
+            {!audit ? (
+              <p className="text-sm text-slate-500">{L.auditHint}</p>
+            ) : (
+              <>
+                <div className="flex items-center justify-between mb-3">
+                  <span className="text-sm font-medium text-slate-500">{L.auditVerdict}</span>
+                  <span className={`text-sm font-bold px-3 py-1 rounded-full border ${VERDICT_CLS[audit.verdict.band] || VERDICT_CLS.insufficient}`}>
+                    {audit.verdict.disciplineScore != null ? `${audit.verdict.disciplineScore}/100` : "—"}
+                  </span>
+                </div>
+                <p className="text-sm text-slate-600 mb-4">{lang === "en" ? audit.verdict.summaryEn : audit.verdict.summaryZh}</p>
+                {audit.flags.length > 0 && (
+                  <div className="mb-4">
+                    <div className="text-xs font-semibold text-slate-500 mb-2">{L.auditFlags}</div>
+                    <ul className="space-y-1">
+                      {audit.flags.map((f, i) => (
+                        <li key={i} className={`text-xs px-2 py-1 rounded ${WARN_CLS[f.level] || WARN_CLS.info}`}>
+                          {lang === "en" ? f.en : f.zh}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+                <div>
+                  <div className="text-xs font-semibold text-slate-500 mb-2">{L.auditSuggestions}</div>
+                  <ul className="space-y-1">
+                    {audit.suggestions.map((sg, i) => (
+                      <li key={i} className="text-xs text-slate-600 px-2 py-1">
+                        {lang === "en" ? sg.en : sg.zh}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              </>
+            )}
+          </div>
+
           <p className="mt-8 text-center text-xs text-slate-400">{L.disclaimer}</p>
         </div>
       </section>
@@ -233,6 +290,11 @@ const zh = {
   importStat: "解析",
   importSkipped: "行跳过",
   importActive: (n) => `已用导入的 ${n} 笔交易计算下方业绩`,
+  auditTitle: "行为体检",
+  auditHint: "导入券商 CSV/JSON 后，本地检测行为红旗（报复 / 亏损后加仓 / 无计划 / 过度换手 / 连亏等），不联网、不入库；自定义与预设仅为收益率序列、无行为数据。",
+  auditVerdict: "纪律裁决",
+  auditFlags: "行为红旗",
+  auditSuggestions: "改进建议",
   grade: "业绩评级",
   totalReturn: "累计收益",
   winRate: "胜率",
@@ -271,6 +333,11 @@ const en = {
   importStat: "Parsed",
   importSkipped: "skipped",
   importActive: (n) => `Using ${n} imported trade(s) for the performance below`,
+  auditTitle: "Behavioral audit",
+  auditHint: "Import a broker CSV/JSON to run a local behavioural check for red flags (revenge / over-sizing after a loss / unplanned / over-trading / loss streaks) — no network, not stored. Custom & preset are return-series only, with no behavioural data.",
+  auditVerdict: "Discipline verdict",
+  auditFlags: "Behavioural flags",
+  auditSuggestions: "Suggestions",
   grade: "Performance Grade",
   totalReturn: "Total Return",
   winRate: "Win Rate",

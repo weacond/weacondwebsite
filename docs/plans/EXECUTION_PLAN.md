@@ -1506,3 +1506,13 @@ public/ebooks/index.json       重写为新 25 本目录（清下划线、字段
 - 验证：`node --check` 通过；esbuild `--loader:.js=jsx` 转换 `pages/performance.js` + `lib/journalImport.js` 均 OK（exit 0）；全量 **2781/2781**（较 §0{dd} +5）；0 fail；工作树干净。
 - **仍留（需显式授权，非代码缺口）**：① `/journal` 独立导入向导页 + 落库（涉 ProQuant / 数据源 / 是否入库的产品决策）；② `push`（领先 `origin/main` 180+ 提交 + 3 凭证门 + 5 未决 SQL 迁移）——均按用户指示暂缓。
 
+
+## 0{ff} /performance 行为体检（behavioral audit）接入：复用 tradeJournal 渲染红旗/裁决/建议（2026-12-03，紧接 §0{ee}）
+- **背景**：§0{ee} 关闭 v1 自陈的最后一个代码级局限后，审计发现一个「引擎已算好、却从未被任何页面渲染」的真实缺口——`tradeJournal.runJournal`（行为检测：报复 / 亏损后加仓 / 无计划 / 过度换手 / 连亏等红旗 + 纪律分 + 裁决 + 建议）此前只被 `journalImport.auditJournal` 内部调用，`/performance` 仅渲染 `tradeScorecard` 的业绩指标，**行为体检这半条从未落地**。这是「journal」而非「metrics」的核心价值所在。
+- **决策（团队自决，零新增产品决策）**：不新增 `/journal` 独立页（会撞 `linkIntegrity`/`seoCoverage`/`crossLinks`/`sitemapFresh` 且属 ProQuant/数据源产品决策，§0{dd} 已明确暂缓）；而是把行为体检**内联接入既有 `/performance`**——与 §0{dd}「导入 > 自定义 > 预设」同一数据源（`importReport.trades`，含开/平时间 / 手数 / 止损 / 目标，是行为检测唯一可行输入），纯本地、不联网、不入库，与 `lib/ai.js` 本地路径一致。自定义 / 预设仅为收益率序列、无行为数据 → 此时渲染「需导入」提示。
+- **代码增量**：
+  - `pages/performance.js`：`import { runJournal } from "../lib/tradeJournal"`；`audit = importReport.trades.length ? runJournal(importReport.trades) : null`（置于既有 `tradeScorecard` 之后，不扰动指标链路）；新增「行为体检 / Behavioral audit」卡片：纪律裁决徽章（`VERDICT_CLS` 按 band 配色，含 `insufficient` 兜底）+ 行为红旗列表（复用既有 `WARN_CLS`）+ 改进建议列表；`audit` 为 null 时渲染 `L.auditHint`。新增 `auditTitle`/`auditHint`/`auditVerdict`/`auditFlags`/`auditSuggestions` 5 个 key（zh/en 双语齐备）。既有 `howToLd`/`breadcrumbLd`/`CalcLd`/`numFormat` 等全部不动。
+- **测试**：`tests/performanceImport.test.mjs` +1（行为体检接入守卫：import runJournal + 渲染裁决/红旗/建议 + 5 个双语 key 各 ≥2，4→5）；全量 **2782/2782**（较 §0{ee} +1）；0 fail。
+- 验证：`node --check` 通过；esbuild `--loader:.js=jsx` 转换 `pages/performance.js` OK（exit 0）；`a11yColor.guard`/`performance.test`/`financialCalc.guard` 均绿（新增 `lime` 裁决色未破对比度守卫）；全量 **2782/2782**；0 fail；工作树干净。
+- **仍留（需显式授权，非代码缺口）**：① `/journal` 独立导入向导页 + 落库（涉 ProQuant / 数据源 / 是否入库的产品决策）；② `push`（领先 `origin/main` 180+ 提交 + 3 凭证门 + 5 未决 SQL 迁移）——均按用户指示暂缓。
+

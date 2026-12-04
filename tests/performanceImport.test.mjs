@@ -44,4 +44,17 @@ test("/performance 数字格式(locale) 接入：numFmt state + 下拉 + 传给 
   assert.ok(src.includes("locale: numFmt"), "应把 locale 传给 importJournal");
 });
 
+test("/performance 行为体检接入：import runJournal + 渲染裁决/红旗/建议 + 双语 key", () => {
+  assert.ok(src.includes('from "../lib/tradeJournal"'), "应 import tradeJournal（行为检测引擎）");
+  assert.ok(src.includes("runJournal"), "应调用 runJournal 跑行为体检");
+  assert.ok(src.includes("L.auditTitle"), "应渲染行为体检区块");
+  assert.ok(src.includes("VERDICT_CLS"), "应有纪律裁决配色");
+  assert.ok(src.includes("audit.flags.map"), "应渲染行为红旗列表");
+  assert.ok(src.includes("audit.suggestions.map"), "应渲染改进建议列表");
+  for (const k of ["auditTitle", "auditHint", "auditVerdict", "auditFlags", "auditSuggestions"]) {
+    const count = src.split(k + ":").length - 1;
+    assert.ok(count >= 2, `key "${k}" 应出现在 zh+en 各一次（共 ≥2），实际 ${count}`);
+  }
+});
+
 console.log("✅ performanceImport 守卫通过");
