@@ -1496,3 +1496,13 @@ public/ebooks/index.json       重写为新 25 本目录（清下划线、字段
 - 验证：`node --check` 通过；esbuild JSX 转换 `pages/performance.js` + `lib/journalImport.js` 均 OK；全量 **2776/2776**（较 §0{cc} +6）；0 fail；工作树干净。
 - **仍留（需显式授权，非代码缺口）**：① `/journal` 独立导入向导页 + 落库（涉 ProQuant / 数据源 / 是否入库的产品决策）；② `push`（领先 `origin/main` 179 提交 + 3 凭证门 + 5 未决 SQL 迁移）——均按用户指示暂缓。
 
+
+## 0{ee} journalImport 欧式数字格式（locale="eu"/"de"，零回归）+ /performance 数字格式下拉（2026-12-03，紧接 §0{dd}）
+- **背景**：§0{dd} 接好券商导入 UI 后，发现 v1 自陈的「已知局限」之一——欧式小数逗号（欧洲券商 / Excel 导出习惯用 `;` 分隔、`1.234,56` 表 1234.56）默认按美式千分位误读。本次补齐，**零回归**（US 默认分支与原实现逐字一致，仅新增 opt-in 的 eu 分支）。
+- **代码增量**：
+  - `lib/journalImport.js`：`parseNumber(v, locale)` 升级为 locale 感知——默认 `"us"`（千分位逗号、单逗号 3 位尾=千分 / 否则小数，与原实现逐字一致）；`"eu"`/`"de"`（大小写不敏感）走欧式：逗号=小数、点=千分位，单逗号按小数（`1,234`→1.234、`12,5`→12.5），点+逗号并存时「最后出现者」为小数（`1.234,56`→1234.56、`1,234.5`→1234.5）；仅点按小数（刻意不做欧式点千分 `1.234`→1234 以免误伤 `1.5`→15）。`normalizeRow` 把 `opts.locale` 透传给全部 7 个数值字段（pnl/pnlPct/accountBefore/size/stop/target/riskPct）。并修正自 §0{cc} 起遗留的陈旧注释（`1234,50` 实际按 2 位尾=小数已正确处理，非「按千分位」）。
+  - `pages/performance.js`：导入区加「数字格式」下拉（US `1,234.50` / EU `1.234,50`，与既有「日期格式」并列、`flex-wrap`）；`numFmt` state（默认 `"us"`）→ `importJournal(brokerRaw, { dateFormat: dateFmt, locale: numFmt })`；`numFormat` 文案 zh/en 双语齐备。
+- **测试**：`tests/journalImport.test.mjs` +4（US 零回归锚 / 欧式小数 / `de`·`de-DE`·`EU` 别名大小写 / 端到端 `;` 分隔欧式 CSV→importJournal 归一 + 与 US 读数差异，37→41）；`tests/performanceImport.test.mjs` +1（locale 接入：numFmt state + 下拉 + 传 importJournal + 双语 key 扩到 9 个，3→4，两文件合计 45）。
+- 验证：`node --check` 通过；esbuild `--loader:.js=jsx` 转换 `pages/performance.js` + `lib/journalImport.js` 均 OK（exit 0）；全量 **2781/2781**（较 §0{dd} +5）；0 fail；工作树干净。
+- **仍留（需显式授权，非代码缺口）**：① `/journal` 独立导入向导页 + 落库（涉 ProQuant / 数据源 / 是否入库的产品决策）；② `push`（领先 `origin/main` 180+ 提交 + 3 凭证门 + 5 未决 SQL 迁移）——均按用户指示暂缓。
+

@@ -457,6 +457,57 @@ test("管线: 券商 CSV 端到端喂 tradeScorecard（导入→归一→收益�
   assert.ok(sc.profitFactor > 1, "总盈 333.45 > 总亏 58.20 → 盈利因子 >1");
 });
 
+// ── locale 数字格式：欧式小数逗号（opts.locale="eu"/"de"，US 默认零回归）──────────────
+test("parseNumber: US 默认逐字不变（零回归锚）", () => {
+  // 千分位逗号 / 多逗号 / 会计负数 / 单逗号 3 位尾=千分 / 2 位尾=小数 —— 与 locale 引入前完全一致
+  assert.equal(parseNumber("1,234.50"), 1234.5);
+  assert.equal(parseNumber("1,234"), 1234);
+  assert.equal(parseNumber("1234,50"), 1234.5);
+  assert.equal(parseNumber("1,000,000"), 1000000);
+  assert.equal(parseNumber("(1,234.50)"), -1234.5);
+  assert.equal(parseNumber("$1,234.50"), 1234.5);
+  assert.equal(parseNumber("-12.5%"), -12.5);
+  assert.equal(parseNumber("abc"), null);
+  assert.equal(parseNumber(""), null);
+});
+
+test("parseNumber: locale='eu' 欧式小数逗号（逗号=小数、点=千分）", () => {
+  assert.equal(parseNumber("1.234,56", "eu"), 1234.56); // 点千分 + 逗号小数
+  assert.equal(parseNumber("1,234", "eu"), 1.234); // 单逗号=小数（与美式 1234 相反）
+  assert.equal(parseNumber("12,5", "eu"), 12.5);
+  assert.equal(parseNumber("1,234.5", "eu"), 1234.5); // 并存：最后出现者(.)为小数 → 去逗号
+  assert.equal(parseNumber("1234,50", "eu"), 1234.5);
+  assert.equal(parseNumber("1.5", "eu"), 1.5); // 仅点→按小数（欧式点千分为已知局限，避免 1.5→15）
+  assert.equal(parseNumber("(1.234,50)", "eu"), -1234.5); // 会计负数 + 欧式
+});
+
+test("parseNumber: 'de'/'de-DE'/'EU' 别名同欧式、大小写不敏感", () => {
+  assert.equal(parseNumber("1.234,56", "de"), 1234.56);
+  assert.equal(parseNumber("1.234,56", "de-DE"), 1234.56);
+  assert.equal(parseNumber("1.234,56", "EU"), 1234.56); // 大写
+  assert.equal(parseNumber("1,234", "de-de"), 1.234);
+});
+
+test("importJournal: locale='eu' 正确归一欧式 ; 分隔 CSV（账户余额/P&L）", () => {
+  // 欧洲 Excel 导出习惯用 ; 作分隔符（逗号已被占作小数点）
+  const csv = [
+    "Symbol;Entry Time;Side;P&L;Account Before",
+    "EURUSD;2024-01-02 09:30;long;1.234,56;10.000,00",
+    "GBPUSD;2024-01-03 10:15;short;-58,20;10.123,45",
+  ].join("\n");
+  const eu = importJournal(csv, { locale: "eu" });
+  assert.equal(eu.ok, true);
+  assert.equal(eu.trades.length, 2);
+  assert.equal(eu.trades[0].pnl, 1234.56); // 1.234,56 → 1234.56
+  assert.equal(eu.trades[0].accountBefore, 10000); // 10.000,00 → 10000
+  assert.equal(eu.trades[1].pnl, -58.2); // -58,20 → -58.2
+  assert.equal(eu.trades[1].accountBefore, 10123.45); // 10.123,45 → 10123.45
+  // 同一 CSV 在默认 US 下会误读（1.234,56 → 1.234）—— 证明 locale 确实生效
+  const us = importJournal(csv, { locale: "us" });
+  assert.notEqual(us.trades[0].pnl, eu.trades[0].pnl, "US 与 EU 对 1.234,56 读数应不同");
+});
+
+
 // ── __test 缝 ──────────────────────────────────────────────────────────────────────
 test("__test: 导出内部原语", () => {
   assert.equal(typeof __test.normalizeRow, "function");

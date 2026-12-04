@@ -28,10 +28,20 @@ test("/performance 渲染券商导入 UI（标题 + 解析入口 + 告警 + 喂�
 });
 
 test("/performance 新增 UI 文案 zh/en 双语齐备（防单语回退）", () => {
-  for (const k of ["importTitle", "importHint", "importParse", "importActive"]) {
+  for (const k of [
+    "importTitle", "importHint", "importParse", "importActive",
+    "importStat", "importSkipped", "importPlaceholder", "dateFormat", "numFormat",
+  ]) {
     const count = src.split(k + ":").length - 1;
     assert.ok(count >= 2, `key "${k}" 应出现在 zh+en 各一次（共 ≥2），实际 ${count}`);
   }
+});
+
+test("/performance 数字格式(locale) 接入：numFmt state + 下拉 + 传给 importJournal", () => {
+  assert.ok(src.includes("numFmt"), "应有 numFmt state");
+  assert.ok(src.includes("L.numFormat"), "应渲染数字格式标签");
+  assert.ok(src.includes('value="eu"'), "应有 EU 数字格式选项（欧式小数逗号）");
+  assert.ok(src.includes("locale: numFmt"), "应把 locale 传给 importJournal");
 });
 
 console.log("✅ performanceImport 守卫通过");

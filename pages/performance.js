@@ -44,6 +44,7 @@ export default function PerformancePage() {
   const [periods, setPeriods] = useState(252);
   const [brokerRaw, setBrokerRaw] = useState("");
   const [dateFmt, setDateFmt] = useState("mdy");
+  const [numFmt, setNumFmt] = useState("us");
   const [importReport, setImportReport] = useState(null);
 
   const preset = TRADE_PRESETS[presetId];
@@ -114,7 +115,7 @@ export default function PerformancePage() {
           <div className="bg-white rounded-xl p-6 shadow-sm border border-slate-100 mb-6">
             <h2 className="text-lg font-bold mb-3">{L.importTitle}</h2>
             <p className="text-sm text-slate-500 mb-3">{L.importHint}</p>
-            <div className="flex items-center gap-3 mb-2">
+            <div className="flex flex-wrap items-center gap-3 mb-2">
               <label className="text-xs text-slate-500">{L.dateFormat}</label>
               <select
                 value={dateFmt}
@@ -123,6 +124,15 @@ export default function PerformancePage() {
               >
                 <option value="mdy">MM/DD/YYYY</option>
                 <option value="dmy">DD/MM/YYYY</option>
+              </select>
+              <label className="text-xs text-slate-500">{L.numFormat}</label>
+              <select
+                value={numFmt}
+                onChange={(e) => setNumFmt(e.target.value)}
+                className="text-sm border border-slate-200 rounded-lg px-2 py-1 bg-white"
+              >
+                <option value="us">US 1,234.50</option>
+                <option value="eu">EU 1.234,50</option>
               </select>
             </div>
             <textarea
@@ -134,7 +144,7 @@ export default function PerformancePage() {
             />
             <div className="flex items-center gap-3 mt-2">
               <button
-                onClick={() => setImportReport(importJournal(brokerRaw, { dateFormat: dateFmt }))}
+                onClick={() => setImportReport(importJournal(brokerRaw, { dateFormat: dateFmt, locale: numFmt }))}
                 className="px-3 py-2 rounded-lg text-sm font-medium bg-indigo-600 text-white shadow hover:bg-indigo-700"
               >
                 {L.importParse}
@@ -218,6 +228,7 @@ const zh = {
   importPlaceholder:
     "Symbol,Entry Time,Exit Time,Side,P&L,Account Before,Size\nEURUSD,2024-01-02 09:30,2024-01-02 11:00,long,123.45,10000,1\nGBPUSD,2024-01-03 10:15,2024-01-03 14:20,short,-58.20,10123.45,0.5",
   dateFormat: "日期格式",
+  numFormat: "数字格式",
   importParse: "解析",
   importStat: "解析",
   importSkipped: "行跳过",
@@ -255,6 +266,7 @@ const en = {
   importPlaceholder:
     "Symbol,Entry Time,Exit Time,Side,P&L,Account Before,Size\nEURUSD,2024-01-02 09:30,2024-01-02 11:00,long,123.45,10000,1\nGBPUSD,2024-01-03 10:15,2024-01-03 14:20,short,-58.20,10123.45,0.5",
   dateFormat: "Date format",
+  numFormat: "Number format",
   importParse: "Parse",
   importStat: "Parsed",
   importSkipped: "skipped",
