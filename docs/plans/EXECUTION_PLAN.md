@@ -1561,3 +1561,12 @@ public/ebooks/index.json       重写为新 25 本目录（清下划线、字段
 - 验证：`node --test` 两守卫 4/4、全量 **2793/2793**；0 fail；工作树干净。
 - **现状**：代码侧 2793/2793（0 fail）· 控件级 a11y/安全两条锁死守卫到位 · 全仓「未消费引擎」+「i18n 漏译」+「控件级 a11y/安全」三类不变量全部有牙。仍留（需显式授权）：① `/journal` 独立导入向导页 + 落库（产品决策）；② `push`（领先 180+ 提交 + 3 凭证门 + 5 SQL 迁移）。
 
+### 0{ll} 12 页补 document `<title>`（7 指标页 + 5 admin）+ documentTitle 守卫（2026-12-03 · 本提交）
+- **背景（真实 bug 类，非锁死不变量）**：页面渲染可见 `<h1>{L.title}</h1>` 却无 document `<title>` ——浏览器标签/书签/搜索结果只显示裸域名，SEO 与多标签辨识度全失。探针（SeoHead 口径 + h1 口径两轮）共查出 **12 页**：7 指标页（adx/aroon/cci/osc-compare/stochastic/supertrend/williams）+ 5 admin 页（index/audit/privacy/review/settle）。`auth/callback` 不在半径内（瞬时重定向页、无 `<h1>`、只读 `document.title`）。
+- **关键核实**：`components/SeoHead.js` 只渲染 OG/Twitter/canonical meta，**不渲染 `<title>`** → 补字面 `<title>` 无重复标题风险（adx.js 实证 `<Head><title>` 与 `<SeoHead>` 并存）。admin 页 title key 来源：index/audit/review/settle 为页内 LOCALE_ZH/EN 顶层 `title`；privacy 为 `lib/privacyConsole.js` 的 `PRIVACY_CONSOLE_I18N`（zh「数据主体请求（DSR）」/ en「Data Subject Requests (DSR)」）经 `privacyConsoleText(lang)` 注入。
+- **代码增量**：7 指标页 `<Head />` → `<Head><title>{L.title}</title></Head>`（Head 已 import）；5 admin 页新增 `import Head from "next/head"` + `<main>` 后插 `<Head><title>{L.title}</title></Head>`。零运行时逻辑改动、零产品决策。
+- **守卫**：新增 `tests/documentTitle.guard.test.mjs`（2 用例）：① `pages/` 全量断言「渲染 `<h1>` 的路由页必有 title 通道」（三豁免：字面 `<title>` / `document.title=` 赋值 / 无 `<h1>`）；② 正向对照（违规被抓出 + 三豁免不误报 + 多行 `<h1>` 识别）。**踩坑已修**：初版 `/<h1[\s>]/` 对 `<h1` 单独成行（行尾无字符）漏配 → `findIndex` 返回 -1 → `lines[-1].trim()` 崩溃；改 `/<h1(?:[\s>]|$)/`（行尾/文末亦匹配）。
+- **测试**：新守卫 2/2；全量 **2795/2795**（较 §0{kk} +2）；0 fail。三快照同步 2793→2795；**文件数校正 272→275**（旧值系历史漂移，现以 `find tests -name '*.test.mjs'` 实测为准）。
+- 验证：esbuild JSX 转换 5 admin 页 OK；全仓复扫「有 `<h1>` 无 title 通道」= 0；全量 **2795/2795**；0 fail。
+- **现状**：全仓「渲染 h1 却缺 document title」= 0 且有牙守卫。仍留（需显式授权）：① `/journal` 独立导入向导页 + 落库（产品决策）；② `push`（领先 180+ 提交 + 3 凭证门 + 5 SQL 迁移）。
+

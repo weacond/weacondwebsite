@@ -10,6 +10,7 @@
 // 鉴权：审核员白名单由服务端校验（resolveEmail + isReviewer），前端只渲染；收到 401 即标记非审核员。
 import { useEffect, useState, useCallback } from "react";
 import { useLanguage } from "../../contexts/LanguageContext";
+import Head from "next/head";
 
 // 三态配色（全字面 Tailwind 类，JIT 不识别动态拼接 → 逐态写死）
 const AUDIT_META = {
@@ -102,6 +103,7 @@ export default function AdminAudit() {
 
   return (
     <main className="mx-auto max-w-5xl px-4 py-10">
+      <Head><title>{L.title}</title></Head>
       <h1 className="text-2xl font-bold mb-1">{L.title}</h1>
       <p className="text-sm text-slate-500 mb-4">{L.sub}</p>
       <p className="text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded p-3 mb-6">{L.note}</p>

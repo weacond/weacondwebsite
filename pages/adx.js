@@ -269,7 +269,7 @@ export default function AdxPage() {
         data={breadcrumbLd("adx", L)}
       />
       <CrossLinks slug="adx" lang={lang} />
-      <Head />
+      <Head><title>{L.title}</title></Head>
       <SeoHead
         path="/adx"
         slug="adx"

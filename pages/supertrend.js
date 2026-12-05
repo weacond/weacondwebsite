@@ -256,7 +256,7 @@ export default function SupertrendPage() {
         data={breadcrumbLd("supertrend", L)}
       />
       <CrossLinks slug="supertrend" lang={lang} />
-      <Head />
+      <Head><title>{L.title}</title></Head>
       <SeoHead
         path="/supertrend"
         slug="supertrend"

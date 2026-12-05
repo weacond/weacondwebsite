@@ -291,7 +291,7 @@ export default function StochasticPage() {
         data={breadcrumbLd("stochastic", L)}
       />
       <CrossLinks slug="stochastic" lang={lang} />
-      <Head />
+      <Head><title>{L.title}</title></Head>
       <SeoHead
         path="/stochastic"
         slug="stochastic"
