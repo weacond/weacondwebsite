@@ -1551,3 +1551,13 @@ public/ebooks/index.json       重写为新 25 本目录（清下划线、字段
 - **测试**：新守卫 2/2；全量 **2789/2789**（+2）；0 fail。三快照同步 2787→2789、文件数 269→270。
 - **现状**：代码侧 2789/2789（0 fail）· 全仓 i18n 顶层 key 对称（无漏译）· 全仓「未消费引擎」缺口清零 · 工作树干净。仍留（需显式授权）：① `/journal` 独立导入向导页 + 落库（产品决策）；② `push`（领先 180+ 提交 + 3 凭证门 + 5 SQL 迁移）。
 
+### 0{kk} a11y/安全控件守卫：tests/buttonType.guard + tests/blankLinkRel.guard（2026-12-03 · 本提交）
+- **背景**：「未消费引擎」缺口已清零、a11y 颜色双通道 + 安全头（nextConfig）+ i18n 对称均已守卫。转向**控件级 a11y/安全**审计（用户点名的方向）：① `<button>` 缺 `type=` 时 HTML 默认 `type="submit"`，若恰在 `<form onSubmit>` 内且本意非提交，点击会**隐式提交表单**（意料外导航/请求/数据提交，真实 bug 类）；② `target="_blank"` 外链若不带 `rel="noopener noreferrer"` 有 **tab-nabbing / Referer 泄露**风险。
+- **排查结论（均为 0 现行违规，锁死不变量）**：6 个 `<form onSubmit>`（paper/submit/digest/login/contact）的提交按钮均已正确 `type="submit"`，非提交的辅助按钮（刷新/预设/发送等）全部在 `<form>` 之外；全仓仅 1 处 `target="_blank"`（watchlist.js，已带 `rel="noopener noreferrer"`）。SVG 图表经 `esc()` 全转义、`dangerouslySetInnerHTML` 仅注入「字符串化 JSON / 已转义 SVG」、`http://` 均为 URL 解析占位/XML 命名空间、`window.open`/`eval`/`new Function` 均 0 —— 代码侧安全/a11y 基线扎实。
+- **代码增量**：新增 2 守卫（纯读源码、零运行时改动、零产品决策）：
+  - `tests/buttonType.guard.test.mjs`：花括号深度感知解析 `<form>…</form>` 内每个 `<button>` 开标签，断言均声明 `type=`；关键是用「brace-depth 感知」停开标签结束 `>`，以正确处理 `onClick={() => …}` 里 `=>` 的 `>`（朴素 `indexOf(">")` 会被 `=>` 截断误判）。含 4 条正向对照（缺 type 被抓出 / `=>` 不误报 / `type={…}` 表达式识别 / form 外 button 不受约束）。
+  - `tests/blankLinkRel.guard.test.mjs`：逐行找 `target="_blank"`，在其元素 ±8 行窗口内断言出现 `rel=…noopener…`；含正向对照（缺 rel 被抓出 / 带 noopener 不误报 / 多行元素识别 / 仅 rel 但缺 noopener 被抓出）。
+- **测试**：两守卫共 **4 用例**全过；全量 **2793/2793**（较 §0{jj} +4）；0 fail。三快照同步 2789→2793、文件数 270→272。
+- 验证：`node --test` 两守卫 4/4、全量 **2793/2793**；0 fail；工作树干净。
+- **现状**：代码侧 2793/2793（0 fail）· 控件级 a11y/安全两条锁死守卫到位 · 全仓「未消费引擎」+「i18n 漏译」+「控件级 a11y/安全」三类不变量全部有牙。仍留（需显式授权）：① `/journal` 独立导入向导页 + 落库（产品决策）；② `push`（领先 180+ 提交 + 3 凭证门 + 5 SQL 迁移）。
+
