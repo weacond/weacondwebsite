@@ -269,13 +269,12 @@ export default function AdxPage() {
         data={breadcrumbLd("adx", L)}
       />
       <CrossLinks slug="adx" lang={lang} />
-      <Head><title>{L.title}</title></Head>
-      <SeoHead
-        path="/adx"
-        slug="adx"
-        lang={lang}
-        category="technical"
-      />
+      <Head>
+        <title>{L.title}</title>
+        <meta name="description" content={L.intro} />
+        <meta name="robots" content="index, follow" />
+        <SeoHead title={L.title} description={L.intro} path="/adx" />
+      </Head>
     </div>
   );
 }

@@ -247,13 +247,12 @@ export default function WilliamsPage() {
         data={breadcrumbLd("williams", L)}
       />
       <CrossLinks slug="williams" lang={lang} />
-      <Head><title>{L.title}</title></Head>
-      <SeoHead
-        path="/williams"
-        slug="williams"
-        lang={lang}
-        category="technical"
-      />
+      <Head>
+        <title>{L.title}</title>
+        <meta name="description" content={L.intro} />
+        <meta name="robots" content="index, follow" />
+        <SeoHead title={L.title} description={L.intro} path="/williams" />
+      </Head>
     </div>
   );
 }

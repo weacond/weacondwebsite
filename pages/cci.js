@@ -249,13 +249,12 @@ export default function CciPage() {
         data={breadcrumbLd("cci", L)}
       />
       <CrossLinks slug="cci" lang={lang} />
-      <Head><title>{L.title}</title></Head>
-      <SeoHead
-        path="/cci"
-        slug="cci"
-        lang={lang}
-        category="technical"
-      />
+      <Head>
+        <title>{L.title}</title>
+        <meta name="description" content={L.intro} />
+        <meta name="robots" content="index, follow" />
+        <SeoHead title={L.title} description={L.intro} path="/cci" />
+      </Head>
     </div>
   );
 }

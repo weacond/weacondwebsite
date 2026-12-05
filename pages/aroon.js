@@ -260,13 +260,12 @@ export default function AroonPage() {
         data={breadcrumbLd("aroon", L)}
       />
       <CrossLinks slug="aroon" lang={lang} />
-      <Head><title>{L.title}</title></Head>
-      <SeoHead
-        path="/aroon"
-        slug="aroon"
-        lang={lang}
-        category="technical"
-      />
+      <Head>
+        <title>{L.title}</title>
+        <meta name="description" content={L.intro} />
+        <meta name="robots" content="index, follow" />
+        <SeoHead title={L.title} description={L.intro} path="/aroon" />
+      </Head>
     </div>
   );
 }

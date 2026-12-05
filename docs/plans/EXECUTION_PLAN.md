@@ -1581,3 +1581,12 @@ public/ebooks/index.json       重写为新 25 本目录（清下划线、字段
 - 验证：esbuild JSX 转换 submit.js OK；全仓复扫六类 = 0（修复后）；全量 **2799/2799**；0 fail。
 - **现状**：全仓六类 a11y/卫生基线 = 0 违规，其中「表单可及名称」「客户端 console.log」两类新增有牙守卫。仍留（需显式授权）：① `/journal` 独立导入向导页 + 落库（产品决策）；② `push`（领先 180+ 提交 + 3 凭证门 + 5 SQL 迁移）。
 
+### 0{nn} SEO 元数据审计：修 7 指标页 SeoHead 非法 props（og:title 曾渲染 "undefined — Weacond"）+ seoHeadProps 守卫（2026-12-03 · 本提交）
+- **背景**：对「公开可索引页的 SEO 元数据完整性」做全站审计（meta description/robots · SeoHead props 与组件签名一致性 · 有 `<h1>` 无 OG/Twitter 元数据）。
+- **真实 bug（7 页）**：adx/aroon/cci/osc-compare/stochastic/supertrend/williams 写成 `<SeoHead path="/x" slug lang category/>`——而 `components/SeoHead.js` 只解构 `{ title, description, path, type }`，多余 props 被静默丢弃、必需的 title/description 全缺 → `lib/seo.js` 的 `openGraphMeta` 把 **og:title 渲染成字面量 "undefined — Weacond"、og:description 为空**；社交分享预览（FB/Twitter/Telegram）与搜索摘要全废；且这 7 页同时缺 `<meta name="description">` 与 `robots`。
+- **修复**（7 页，各 +6/−7，统一 macd 范式）：`<Head>` 内补 `<title>{L.title}</title>`（§0{ll} 已加，保留）+ `<meta name="description" content={L.intro}/>` + `<meta name="robots" content="index, follow"/>` + `<SeoHead title={L.title} description={L.intro} path="/<slug>"/>`（title/description 取各页既有 i18n key，单一事实源）。
+- **守卫**（1 新增，2 用例）：`tests/seoHeadProps.guard.test.mjs` — pages/ 每个 `<SeoHead>` 必传 `title=` + `description=`（非贪婪到首个自闭合 `/>`，源码层子串在场，抗格式漂移）；正向对照 5 条（旧 bug 形态抓出 · 只缺 title 抓出 · macd/`L.intro`/多行三种正确范式不误报）。
+- **测试**：新守卫 2/2；全量 **2801/2801**（较 §0{mm} +2）；0 fail。三快照同步 2799→2801、文件数 277→278。
+- 验证：esbuild JSX 转换 7 页 OK；全仓复扫「SeoHead 非法 props」= 0。
+- **现状**：全仓公开页 OG/Twitter/canonical 元数据有效且有牙守卫（og:title 不再可能为 "undefined"）。仍留（需显式授权）：① `/journal` 独立导入向导页 + 落库（产品决策）；② `push`（领先 180+ 提交 + 3 凭证门 + 5 SQL 迁移）。
+

@@ -308,13 +308,12 @@ export default function OscComparePage() {
         data={breadcrumbLd("osc-compare", L)}
       />
       <CrossLinks slug="osc-compare" lang={lang} />
-      <Head><title>{L.title}</title></Head>
-      <SeoHead
-        path="/osc-compare"
-        slug="osc-compare"
-        lang={lang}
-        category="technical"
-      />
+      <Head>
+        <title>{L.title}</title>
+        <meta name="description" content={L.intro} />
+        <meta name="robots" content="index, follow" />
+        <SeoHead title={L.title} description={L.intro} path="/osc-compare" />
+      </Head>
     </div>
   );
 }
