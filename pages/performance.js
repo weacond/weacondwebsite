@@ -11,7 +11,7 @@ import StructuredData from "../components/StructuredData";
 import { howToLd, breadcrumbLd } from "../lib/jsonLd";
 import { TRADE_PRESETS, tradeScorecard, gradePerformance } from "../lib/performance";
 import { importJournal, toReturnSeries } from "../lib/journalImport";
-import { runJournal, buildJournalContext } from "../lib/tradeJournal";
+import { runJournal, buildJournalContext, buildJournalSystemPrompt } from "../lib/tradeJournal";
 
 
 const GRADE_CLS = {
@@ -105,12 +105,12 @@ export default function PerformancePage() {
     importReport && Array.isArray(importReport.trades) && importReport.trades.length > 0
       ? runJournal(importReport.trades)
       : null;
-  // 导出：复制 LLM 就绪上下文 / 下载 TXT 报告——纯本地，无后端、不入库。
+  // 导出：复制完整提示（反幻觉系统提示 + 接地事实）/ 下载 TXT 报告——纯本地，无后端、不入库。
   const [copied, setCopied] = useState(false);
   const copyContext = () => {
     if (typeof navigator === "undefined" || !navigator.clipboard || !audit) return;
     navigator.clipboard
-      .writeText(buildJournalContext(audit, { lang }))
+      .writeText(buildJournalSystemPrompt(buildJournalContext(audit, { lang }), { lang }))
       .then(() => {
         setCopied(true);
         setTimeout(() => setCopied(false), 2000);
@@ -370,7 +370,7 @@ const zh = {
   auditFlags: "行为红旗",
   auditSuggestions: "改进建议",
   auditExport: "导出",
-  auditCopy: "复制 LLM 上下文",
+  auditCopy: "复制完整提示",
   auditCopied: "已复制 ✓",
   auditDownload: "下载 TXT 报告",
   auditExportHint: "全程本地：把体检事实复制为 LLM 上下文喂给你自己的 AI，或下载为 TXT；不联网、不入库。",
@@ -418,7 +418,7 @@ const en = {
   auditFlags: "Behavioural flags",
   auditSuggestions: "Suggestions",
   auditExport: "Export",
-  auditCopy: "Copy LLM context",
+  auditCopy: "Copy full prompt",
   auditCopied: "Copied ✓",
   auditDownload: "Download TXT report",
   auditExportHint: "Fully local: copy the audit facts as LLM context for your own AI, or download a TXT — no network, not stored.",

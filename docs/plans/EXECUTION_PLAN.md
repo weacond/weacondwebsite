@@ -1536,3 +1536,11 @@ public/ebooks/index.json       重写为新 25 本目录（清下划线、字段
 - 验证：esbuild `--loader:.js=jsx` 转换 `pages/strategies.js` OK（exit 0）；全量 **2787/2787**；0 fail；工作树干净。
 - **仍留（需显式授权，非代码缺口）**：① `/journal` 独立导入向导页 + 落库（涉 ProQuant / 数据源 / 是否入库的产品决策）；② `buildStrategyAuditSystemPrompt`（系统提示构建器）仍未被页面消费——可后续与「复制上下文」合并为「复制完整 prompt」；③ `push`（领先 `origin/main` 180+ 提交 + 3 凭证门 + 5 未决 SQL 迁移）——均按用户指示暂缓。
 
+### 0{ii} 复制完整提示：消费最后两个未用系统提示构建器（buildJournalSystemPrompt + buildStrategyAuditSystemPrompt，2026-12-03）
+- **背景**：§0{gg}/§0{hh} 收尾审计发现全仓仅剩两个「引擎已算好、无页面消费」的导出——`buildJournalSystemPrompt` / `buildStrategyAuditSystemPrompt`（反幻觉系统提示构建器，与各自 `build*Context` 同构）。`copilot`/`aiRag` 的 `build*Context`/`buildSystemPrompt`/`retrieveContext`/`formatContext` 经核查已被其便捷封装（`buildCoPilotPrompt` / `buildGroundedSystemPrompt`）内部调用，非缺口。
+- **决策（团队自决，零新增产品决策）**：把 /performance 与 /strategies 的「复制 LLM 上下文」升级为「复制完整提示 / Copy full prompt」——复制「反幻觉系统提示 + 接地事实」一体，一键即可喂给任意聊天模型作为系统消息（比只复制事实块更 turnkey）；不接 LLM 宿主（产品决策，§0{dd} 暂缓）。
+- **代码增量**：`pages/performance.js` + `pages/strategies.js` 各 `import { …, build*SystemPrompt }`；`copyContext` 改为 `writeText(build*SystemPrompt(build*Context(audit, { lang }), { lang }))`（内层 `build*Context` 保留，接地事实不变）；i18n `auditCopy`/`auditCopyCtx` 重标「复制完整提示 / Copy full prompt」（zh/en）。
+- **测试**：`tests/performanceImport.test.mjs` + `tests/strategiesAudit.guard.test.mjs` 各加 1 条断言（断言 `build*SystemPrompt(build*Context(audit, { lang }), { lang })` 调用 + import）；全量 **2787/2787**（计数不变，仅加断言）；0 fail。
+- 验证：esbuild `--loader:.js=jsx` 转换两页均 OK（exit 0）；全量 **2787/2787**；0 fail；工作树干净。
+- **现状**：全仓「引擎已算好、无页面消费」缺口清零（runJournal / buildJournalContext / auditStrategy / buildStrategyAuditContext / buildJournalSystemPrompt / buildStrategyAuditSystemPrompt 全部被页面消费）。仍留（需显式授权）：① `/journal` 独立导入向导页 + 落库（产品决策）；② `push`（领先 180+ 提交 + 3 凭证门 + 5 SQL 迁移）。
+

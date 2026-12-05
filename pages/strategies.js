@@ -7,7 +7,7 @@ import Head from "next/head";
 import SeoHead from "../components/SeoHead.js";
 import Link from "next/link";
 import { STRATEGY_REGISTRY } from "../lib/backtest";
-import { auditStrategy, buildStrategyAuditContext } from "../lib/strategyAuditor";
+import { auditStrategy, buildStrategyAuditContext, buildStrategyAuditSystemPrompt } from "../lib/strategyAuditor";
 import CreatorRevenue from "../components/CreatorRevenue";
 
 
@@ -66,7 +66,7 @@ export default function StrategiesPage() {
   async function copyContext() {
     if (typeof navigator === "undefined" || !navigator.clipboard) return;
     try {
-      await navigator.clipboard.writeText(buildStrategyAuditContext(audit, { lang }));
+      await navigator.clipboard.writeText(buildStrategyAuditSystemPrompt(buildStrategyAuditContext(audit, { lang }), { lang }));
       setCopied(true);
       setTimeout(() => setCopied(false), 1500);
     } catch {
@@ -334,7 +334,7 @@ const zh = {
   auditFlags: "体检红旗",
   auditFlagsNone: "无可信度疑点",
   auditSuggestions: "建议",
-  auditCopyCtx: "复制 LLM 上下文",
+  auditCopyCtx: "复制完整提示",
   auditDownload: "下载 TXT 报告",
   auditCopied: "已复制 ✓",
   auditDisclaimer: "示例策略仅供演示，非投资建议；体检基于本地确定性规则，教育用途。",
@@ -375,7 +375,7 @@ const en = {
   auditFlags: "Findings",
   auditFlagsNone: "No red flags",
   auditSuggestions: "Suggestions",
-  auditCopyCtx: "Copy LLM context",
+  auditCopyCtx: "Copy full prompt",
   auditDownload: "Download TXT",
   auditCopied: "Copied ✓",
   auditDisclaimer: "Demo strategies are illustrative, not advice; the audit uses local deterministic rules, educational only.",

@@ -35,14 +35,15 @@ test("§strategies{audit} buildStrategyAuditContext 产出接地上下文", () =
 test("§strategies{audit} 接线：import + 体检区块 + 导出 + 双语 key", () => {
   assert.match(
     strategiesSrc,
-    /import \{[^}]*auditStrategy[^}]*buildStrategyAuditContext[^}]*\} from "\.\.\/lib\/strategyAuditor"/,
-    "import auditStrategy + buildStrategyAuditContext",
+    /import \{[^}]*auditStrategy[^}]*buildStrategyAuditContext[^}]*buildStrategyAuditSystemPrompt[^}]*\} from "\.\.\/lib\/strategyAuditor"/,
+    "import auditStrategy + buildStrategyAuditContext + buildStrategyAuditSystemPrompt",
   );
   assert.match(strategiesSrc, /const audit = auditStrategy\(DEMO_STRATEGIES/, "对示例策略跑 auditStrategy");
   assert.match(strategiesSrc, /audit\.verdict\.band/, "渲染裁决 band");
   assert.match(strategiesSrc, /audit\.flags\.map/, "渲染红旗列表");
   assert.match(strategiesSrc, /audit\.suggestions\.map/, "渲染建议列表");
-  assert.match(strategiesSrc, /buildStrategyAuditContext\(audit, \{ lang \}\)/, "复制 LLM 上下文");
+  assert.match(strategiesSrc, /buildStrategyAuditContext\(audit, \{ lang \}\)/, "接地事实（复制完整提示的内层）");
+  assert.match(strategiesSrc, /buildStrategyAuditSystemPrompt\(buildStrategyAuditContext\(audit, \{ lang \}\), \{ lang \}\)/, "复制完整提示（反幻觉系统提示 + 接地事实）");
   assert.match(strategiesSrc, /buildStrategyReport\(audit, lang\)/, "下载 TXT 报告");
   assert.match(strategiesSrc, /createObjectURL/, "TXT 下载走 Blob+objectURL");
   assert.match(strategiesSrc, /typeof navigator === "undefined"/, "SSR 守卫");

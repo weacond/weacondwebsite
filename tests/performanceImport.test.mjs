@@ -57,10 +57,11 @@ test("/performance 行为体检接入：import runJournal + 渲染裁决/红旗/
   }
 });
 
-test("/performance 行为体检导出：复制 LLM 上下文 + 下载 TXT（复用 buildJournalContext，纯本地）", () => {
-  assert.ok(src.includes("buildJournalContext"), "应 import 并使用 buildJournalContext（LLM 就绪上下文）");
+test("/performance 行为体检导出：复制完整提示 + 下载 TXT（复用 buildJournalSystemPrompt + buildJournalContext，纯本地）", () => {
+  assert.ok(src.includes("buildJournalContext"), "应 import 并使用 buildJournalContext（接地事实）");
+  assert.ok(src.includes("buildJournalSystemPrompt"), "应复制完整提示（反幻觉系统提示 + 接地事实）");
   assert.ok(src.includes("buildAuditReport"), "应有本地报告构建器");
-  assert.ok(src.includes("navigator.clipboard"), "应有复制上下文入口");
+  assert.ok(src.includes("navigator.clipboard"), "应有复制入口");
   assert.ok(src.includes("createObjectURL"), "应有下载 TXT 入口（Blob + objectURL）");
   for (const k of ["auditExport", "auditCopy", "auditCopied", "auditDownload", "auditExportHint"]) {
     const count = src.split(k + ":").length - 1;
