@@ -88,11 +88,22 @@ export default function StrategyDetail() {
   const s = state.strategy;
   // 指标经 strategyMetrics 从嵌套投影抽取（单一事实源，与 /backtest banner 同源）
   const metrics = strategyMetrics(s);
+  // §0{oo}：<title> 与 og:title 同源（单一事实源，防口径漂移）
+  const pageTitle = s ? `${s.strategy_name} — ${L.title}` : L.title;
 
   return (
     <div className="min-h-screen bg-slate-50 font-sans text-slate-900">
       <Head>
-        <title>{s ? `${s.strategy_name} — ${L.title}` : L.title}</title>
+        <title>{pageTitle}</title>
+        {/* §0{oo}：社交爬虫不执行 JS——canonical/robots 须静态正确；OG 取 hydration 后的值（未加载时通用兜底，绝不 "undefined"） */}
+        <meta name="robots" content="index, follow" />
+        {id ? (
+          <link rel="canonical" href={`https://weacond.com/strategies/${encodeURIComponent(id)}`} />
+        ) : null}
+        <meta property="og:title" content={pageTitle} />
+        <meta property="og:description" content={L.metaDesc} />
+        <meta property="og:type" content="website" />
+        <meta name="twitter:card" content="summary" />
       </Head>
       <Navbar />
       <section className="pt-24 pb-16 px-4">
@@ -410,6 +421,7 @@ function TrustWhy({ explain, L, lang, id }) {
 
 const zh = {
   title: "策略详情",
+  metaDesc: "策略详情：回测摘要、完整性审计、信任面板与获取方式。教育性参考，非投资建议。",
   back: "返回策略市场",
   loading: "加载",
   notfound: "未找到该策略（可能已下架或不存在）",
@@ -460,6 +472,7 @@ const zh = {
 };
 const en = {
   title: "Strategy Detail",
+  metaDesc: "Strategy details: backtest summary, integrity audit, trust panel and how to get it. Educational reference — not investment advice.",
   back: "Back to Marketplace",
   loading: "Loading",
   notfound: "Strategy not found (may be offlined or nonexistent)",

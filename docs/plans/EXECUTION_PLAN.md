@@ -1590,3 +1590,15 @@ public/ebooks/index.json       重写为新 25 本目录（清下划线、字段
 - 验证：esbuild JSX 转换 7 页 OK；全仓复扫「SeoHead 非法 props」= 0。
 - **现状**：全仓公开页 OG/Twitter/canonical 元数据有效且有牙守卫（og:title 不再可能为 "undefined"）。仍留（需显式授权）：① `/journal` 独立导入向导页 + 落库（产品决策）；② `push`（领先 180+ 提交 + 3 凭证门 + 5 SQL 迁移）。
 
+### 0{oo} SEO 索引意图审计：admin×5 补 noindex + 2 动态公开页补 canonical/OG + 双守卫（2026-12-03 · 本提交）
+- **背景**：延续 §0{nn}，对「索引意图声明完整性」做全站审计（137 个含 `<h1>` 公开页 × 三通道：SeoHead / 字面 canonical / robots meta）。审计脚本单行正则会漏跨行 meta，故逐页人工核实区分真假阳性。
+- **真假阳性甄别**（防止修出不存在的问题）：404/500 已有 `noindex` ✓；首页/ebooks/putseller 为**手写**完整 OG+canonical+robots（SeoHead 前遗留范式，非 bug）✓；dashboard/launchcheck/strategies/owned 已有 `noindex` ✓；ebooks/[slug] 付费墙有意 `noindex` ✓；signals/[ticker] 实有跨行 meta description（审计误报）但确缺 canonical/OG/robots。
+- **真实 bug 两组**：① **admin×5 全缺 robots**——后台控制台可被搜索引擎收录（扩大攻击面；与 dashboard/launchcheck 既有 noindex 范式不一致）；② **strategies/[id] + signals/[ticker] 公开页只有 `<title>`**——strategies/[id] 是 §8 策略市场的分享落地页（创作者分享链接无社交预览、无 canonical），signals/[ticker] 是 SSG「可索引落地页」（页面注释自称）却无 canonical/OG。
+- **修复**：admin×5 `<Head>` 补 `<meta name="robots" content="noindex, nofollow" />`（sed 单行替换，5 页同范式）。strategies/[id].js（CSR）：`pageTitle` 变量（title/og:title 单一事实源）+ robots + 条件 canonical（`id` 就绪才渲染，hydration 前不输出坏 URL）+ og:title/og:description（新 i18n key `metaDesc` zh/en 成对，i18nParity 守卫不破）+ og:type + twitter:card；OG 取 hydration 后值、未加载时通用兜底（社交爬虫不执行 JS 的现实下尽力而为，绝不 "undefined"）。signals/[ticker].js（SSG）：`desc`/`canonical` 变量（meta description 与 og:description 单一事实源）+ robots + canonical + 完整 OG（og:title/description/type/url/site_name）+ twitter:card——SSG 页 OG 在初始 HTML，社交预览完整生效。
+- **守卫**（2 新增，各 2 用例）：
+  - `tests/privateNoindex.guard.test.mjs`：11 个私密/内部页（admin×5/dashboard/launchcheck/owned/404/500/ebooks/[slug]）必须 robots noindex；清单为守卫内单一事实源（新增私密页须登记，同 SMOKE_ROUTES 范式）；「有 robots 但 index,follow」也判违规。正向对照 4 条。
+  - `tests/publicCanonical.guard.test.mjs`：含 `<h1>` 的页必须三通道任一声明索引意图（SeoHead / 字面 canonical / robots）；半径排除 api/ 与 _app/_document、无 h1 页不进半径。正向对照 5 条（违规抓出 + 三通道各自不误报 + 半径外不误报）。
+- **测试**：新守卫 4/4；全量 **2805/2805**（较 §0{nn} +4）；0 fail。三快照同步 2801→2805、文件数 278→280。
+- 验证：esbuild JSX 转换 7 个改动页 OK；admin×5 noindex 各 1；全仓复扫「公开页三通道全缺」= 0。
+- **现状**：全仓「每页声明索引意图」（公开页可索引/私密页 noindex）成立且有双守卫。仍留（需显式授权）：① `/journal` 独立导入向导页 + 落库（产品决策）；② `push`（领先 190+ 提交 + 3 凭证门 + 5 SQL 迁移）。
+

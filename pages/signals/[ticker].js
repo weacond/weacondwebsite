@@ -24,6 +24,14 @@ export default function TickerSignalPage({ signal }) {
   const pct = (n) => `${Math.round(Number(n) * 100)}%`;
   const rationale =
     typeof signal.rationale === "string" ? signal.rationale : JSON.stringify(signal.rationale);
+  // §0{oo}：SSG 可索引落地页——补 canonical/OG/robots（社交爬虫不执行 JS，OG 必须在初始 HTML）；
+  // desc 单一事实源（meta description 与 og:description 共用，防口径漂移）
+  const desc = `${signal.ticker}（${signal.name}）三引擎信号：盈利概率 ${pct(
+    signal.probOfProfit
+  )}（95% 区间 ${pct(signal.confidenceBand[0])}–${pct(
+    signal.confidenceBand[1]
+  )}）。教育性参考，非投资建议。`;
+  const canonical = `https://weacond.com/signals/${signal.ticker}`;
 
   return (
     <div className="min-h-screen bg-slate-50 font-sans text-slate-900">
@@ -31,14 +39,15 @@ export default function TickerSignalPage({ signal }) {
         <title>
           {signal.ticker} 信号 — 盈利概率 {pct(signal.probOfProfit)} | Weacond
         </title>
-        <meta
-          name="description"
-          content={`${signal.ticker}（${signal.name}）三引擎信号：盈利概率 ${pct(
-            signal.probOfProfit
-          )}（95% 区间 ${pct(signal.confidenceBand[0])}–${pct(
-            signal.confidenceBand[1]
-          )}）。教育性参考，非投资建议。`}
-        />
+        <meta name="description" content={desc} />
+        <meta name="robots" content="index, follow" />
+        <link rel="canonical" href={canonical} />
+        <meta property="og:title" content={`${signal.ticker} 信号 — Weacond`} />
+        <meta property="og:description" content={desc} />
+        <meta property="og:type" content="website" />
+        <meta property="og:url" content={canonical} />
+        <meta property="og:site_name" content="Weacond" />
+        <meta name="twitter:card" content="summary" />
       </Head>
       <StructuredData
         data={[

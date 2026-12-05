@@ -26,7 +26,7 @@ export default function AdminIndex() {
   const L = lang === "en" ? LOCALE_EN : LOCALE_ZH;
   return (
     <main className="mx-auto max-w-3xl px-4 py-10">
-      <Head><title>{L.title}</title></Head>
+      <Head><title>{L.title}</title><meta name="robots" content="noindex, nofollow" /></Head>
       <h1 className="text-2xl font-bold mb-1">{L.title}</h1>
       <p className="text-sm text-slate-500 mb-4">{L.sub}</p>
 
