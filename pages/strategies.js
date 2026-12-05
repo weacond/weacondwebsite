@@ -7,6 +7,7 @@ import Head from "next/head";
 import SeoHead from "../components/SeoHead.js";
 import Link from "next/link";
 import { STRATEGY_REGISTRY } from "../lib/backtest";
+import { auditStrategy, buildStrategyAuditContext } from "../lib/strategyAuditor";
 import CreatorRevenue from "../components/CreatorRevenue";
 
 
@@ -16,6 +17,36 @@ const DEMO_STRATEGIES = [
   { id: 3, name: "动量轮动", author: "momentum_lab", category: "轮动", sharpe: 1.5, maxDD: 15, trades: 24, winRate: 55, price: "免费", verified: false, desc: "月度再平衡，持有过去6个月表现最佳的5个行业ETF" },
   { id: 4, name: "均值回归套利", author: "stat_arb", category: "统计套利", sharpe: 1.3, maxDD: 6, trades: 380, winRate: 58, price: "$29.9/月", verified: true, desc: "基于协整关系的配对交易，适用于高相关性ETF对" },
 ];
+
+// 红旗级别 → 全字面 Tailwind 类（JIT 不识别动态拼接，逐级写死），与 /performance 同口径。
+const FLAG_CLS = {
+  good: "text-emerald-700 bg-emerald-50",
+  info: "text-slate-600 bg-slate-50",
+  warn: "text-amber-700 bg-amber-50",
+  bad: "text-red-700 bg-red-50",
+};
+
+// 策略体检 TXT 报告：裁决 + 红旗 + 建议 + LLM 接地上下文。纯本地，与 journal 导出同构。
+function buildStrategyReport(audit, lang = "zh") {
+  const L = lang === "en" ? en : zh;
+  const a = audit || {};
+  const v = a.verdict || {};
+  const out = [];
+  out.push(`${L.auditTitle}${a.strategy && a.strategy.name ? " — " + a.strategy.name : ""}`);
+  out.push("");
+  out.push(`${L.auditVerdict}: ${v.band || "n/a"}${v.trustScore != null ? ` (${v.trustScore}/100)` : ""}`);
+  out.push(`  ${lang === "en" ? v.summaryEn : v.summaryZh || ""}`);
+  out.push("");
+  out.push(`${L.auditFlags} (${(a.flags || []).length}):`);
+  (a.flags || []).forEach((f, i) => out.push(`  ${i + 1}. [${f.level}] ${lang === "en" ? f.en : f.zh}`));
+  out.push("");
+  out.push(`${L.auditSuggestions}:`);
+  (a.suggestions || []).forEach((s) => out.push(`  - ${lang === "en" ? s.en : s.zh}`));
+  out.push("");
+  out.push("LLM context:");
+  out.push(buildStrategyAuditContext(a, { lang }));
+  return out.join("\n");
+}
 
 export default function StrategiesPage() {
   const { lang } = useLanguage();
@@ -28,6 +59,32 @@ export default function StrategiesPage() {
       .then((d) => setLive({ status: "ok", strategies: Array.isArray(d.strategies) ? d.strategies : [] }))
       .catch(() => setLive({ status: "ok", strategies: [] }));
   }, []);
+  // 策略体检：审计所选示例策略的可信度（确定性红旗 + 裁决 + 建议 + 导出，全在本地，零 PII）。
+  const [selIdx, setSelIdx] = useState(0);
+  const [copied, setCopied] = useState(false);
+  const audit = auditStrategy(DEMO_STRATEGIES[selIdx] || DEMO_STRATEGIES[0], { lang });
+  async function copyContext() {
+    if (typeof navigator === "undefined" || !navigator.clipboard) return;
+    try {
+      await navigator.clipboard.writeText(buildStrategyAuditContext(audit, { lang }));
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1500);
+    } catch {
+      /* 剪贴板不可用时静默忽略 */
+    }
+  }
+  function downloadReport() {
+    if (typeof navigator === "undefined") return;
+    const blob = new Blob([buildStrategyReport(audit, lang)], { type: "text/plain;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `strategy-audit-${DEMO_STRATEGIES[selIdx].id}.txt`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  }
   return (
     <div className="min-h-screen bg-slate-50 font-sans text-slate-900">
       <Head>
@@ -110,6 +167,64 @@ export default function StrategiesPage() {
                 </div>
               </div>
             ))}
+          </div>
+
+          {/* 策略体检：审计示例策略可信度（复用 lib/strategyAuditor，全本地确定性 + 双语 + 可导出） */}
+          <div className="mt-10 bg-white rounded-xl p-6 shadow-sm border border-slate-100">
+            <div className="flex items-center justify-between mb-1">
+              <h2 className="text-xl font-bold">{L.auditTitle}</h2>
+              {copied && <span className="text-xs text-emerald-600">{L.auditCopied}</span>}
+            </div>
+            <p className="text-sm text-slate-500 mb-4">{L.auditDesc}</p>
+            <label className="block text-sm font-medium mb-2">{L.auditPick}</label>
+            <select
+              value={selIdx}
+              onChange={(e) => setSelIdx(Number(e.target.value))}
+              className="w-full max-w-xs mb-4 p-2 border border-slate-200 rounded-lg text-sm"
+            >
+              {DEMO_STRATEGIES.map((s, i) => (
+                <option key={s.id} value={i}>{s.name}</option>
+              ))}
+            </select>
+            {/* 裁决 */}
+            <div className="mb-4 p-3 rounded-lg bg-slate-50">
+              <div className="flex items-center gap-2 mb-1">
+                <span className={`inline-flex items-center gap-1 text-xs font-medium px-2 py-0.5 rounded-full border ${(TRUST_PILL_META[audit.verdict.band] || TRUST_PILL_META.insufficient).cls}`}>
+                  {(TRUST_PILL_META[audit.verdict.band] || TRUST_PILL_META.insufficient).icon}
+                  {L.trustTitle}
+                </span>
+                {audit.verdict.trustScore != null && <span className="text-sm font-bold">{audit.verdict.trustScore}/100</span>}
+              </div>
+              <p className="text-xs text-slate-600">{lang === "en" ? audit.verdict.summaryEn : audit.verdict.summaryZh}</p>
+            </div>
+            {/* 红旗 / findings */}
+            <div className="mb-4">
+              <h3 className="text-sm font-semibold mb-2">{L.auditFlags}</h3>
+              {audit.flags.length === 0 ? (
+                <p className="text-sm text-slate-400">{L.auditFlagsNone}</p>
+              ) : (
+                <ul className="space-y-1">
+                  {audit.flags.map((f, i) => (
+                    <li key={i} className={`text-xs p-2 rounded ${FLAG_CLS[f.level] || FLAG_CLS.info}`}>{lang === "en" ? f.en : f.zh}</li>
+                  ))}
+                </ul>
+              )}
+            </div>
+            {/* 建议 / suggestions */}
+            <div className="mb-4">
+              <h3 className="text-sm font-semibold mb-2">{L.auditSuggestions}</h3>
+              <ul className="space-y-1">
+                {audit.suggestions.map((s, i) => (
+                  <li key={i} className="text-xs text-slate-700">• {lang === "en" ? s.en : s.zh}</li>
+                ))}
+              </ul>
+            </div>
+            {/* 导出 / export */}
+            <div className="flex gap-4">
+              <button type="button" onClick={copyContext} className="text-sm text-indigo-600 hover:underline">{L.auditCopyCtx}</button>
+              <button type="button" onClick={downloadReport} className="text-sm text-indigo-600 hover:underline">{L.auditDownload}</button>
+            </div>
+            <p className="mt-3 text-xs text-slate-400">{L.auditDisclaimer}</p>
           </div>
 
           {/* 平台内置策略（引擎 registry，单一数据源） */}
@@ -211,6 +326,18 @@ const zh = {
   trustCaution: "需谨慎",
   trustReject: "低可信",
   trustInsufficient: "数据不足",
+  // 策略体检（复用 lib/strategyAuditor，全本地确定性）
+  auditTitle: "策略体检",
+  auditDesc: "选一个示例策略，本地即时体检其可信度：样本量 / 夏普 / 胜率 / 盈亏比 / 破产概率 / 假设披露 / 可复现 / 完整性。零 PII，全在本地。",
+  auditPick: "选择示例策略",
+  auditVerdict: "可信度裁决",
+  auditFlags: "体检红旗",
+  auditFlagsNone: "无可信度疑点",
+  auditSuggestions: "建议",
+  auditCopyCtx: "复制 LLM 上下文",
+  auditDownload: "下载 TXT 报告",
+  auditCopied: "已复制 ✓",
+  auditDisclaimer: "示例策略仅供演示，非投资建议；体检基于本地确定性规则，教育用途。",
 };
 const en = {
   title: "Strategy Marketplace",
@@ -240,4 +367,16 @@ const en = {
   trustCaution: "Caution",
   trustReject: "Low trust",
   trustInsufficient: "Insufficient data",
+  // Strategy audit (reuses lib/strategyAuditor, fully local + deterministic)
+  auditTitle: "Strategy Audit",
+  auditDesc: "Pick a demo strategy and audit its trustworthiness on-device: sample size, Sharpe, win rate, return/risk, ruin probability, assumption disclosure, reproducibility, integrity. Zero PII, fully local.",
+  auditPick: "Pick a demo strategy",
+  auditVerdict: "Trust verdict",
+  auditFlags: "Findings",
+  auditFlagsNone: "No red flags",
+  auditSuggestions: "Suggestions",
+  auditCopyCtx: "Copy LLM context",
+  auditDownload: "Download TXT",
+  auditCopied: "Copied ✓",
+  auditDisclaimer: "Demo strategies are illustrative, not advice; the audit uses local deterministic rules, educational only.",
 };

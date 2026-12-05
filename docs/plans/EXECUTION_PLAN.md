@@ -1526,3 +1526,13 @@ public/ebooks/index.json       重写为新 25 本目录（清下划线、字段
 - 验证：`node --check` 通过；esbuild `--loader:.js=jsx` 转换 `pages/performance.js` OK（exit 0）；全量 **2783/2783**；0 fail；工作树干净。
 - **仍留（需显式授权，非代码缺口）**：① `/journal` 独立导入向导页 + 落库（涉 ProQuant / 数据源 / 是否入库的产品决策）；② `push`（领先 `origin/main` 180+ 提交 + 3 凭证门 + 5 未决 SQL 迁移）——均按用户指示暂缓。
 
+
+### 0{hh} 策略体检接入 /strategies — 复用 lib/strategyAuditor 渲染裁决/红旗/建议 + 导出（引擎已算好、从未被页面消费的姊妹缺口，2026-12-03）
+- **背景**：连续两轮把 `tradeJournal` 的「引擎已算好、无 UI 消费」缺口补上后，审计发现姊妹缺口——`lib/strategyAuditor`（`auditStrategy`→`runStrategyFlags`/`buildStrategySuggestions`/`computeVerdict` + `buildStrategyAuditContext`/`SystemPrompt`/`Prompt`，与 `tradeJournal` 完全同构，已有 `strategyAuditor.test.mjs` + e2e 覆盖）此前 **零页面消费**。
+- **决策（团队自决，零新增产品决策）**：在 `/strategies` 落地「策略体检」区块——审计**示例策略**（`DEMO_STRATEGIES`，纯演示、零 PII）的可信度；与 `/performance` 行为体检同构（裁决 band + 红旗 + 建议 + 复制 LLM 上下文 + 下载 TXT）。示例策略的顶层 `sharpe/maxDD/winRate/trades`（百分数）经 `normalizeStrategyInput` 自动归一（62→0.62、12→0.12），开箱即审；裁决 band 复用本页既有 `TRUST_PILL_META` 配色（5 band 全字面）；引擎已产双语 `verdict.summaryZh/En` + flag `zh/en` + suggestion `zh/en`，UI 只补 chrome key。
+- **代码增量**：
+  - `pages/strategies.js`：`import { auditStrategy, buildStrategyAuditContext }`；模块级 `FLAG_CLS`（good/warn/bad/info → 全字面 Tailwind 类，JIT 安全）+ 纯函数 `buildStrategyReport(audit, lang)`（裁决+红旗+建议+附 LLM 上下文 TXT）；组件内 `selIdx`/`copied` state + `audit = auditStrategy(DEMO_STRATEGIES[selIdx], { lang })`；`copyContext`（`navigator.clipboard.writeText` + 已复制反馈）+ `downloadReport`（`Blob` + `URL.createObjectURL` + 程序化 `a.click()`，`typeof navigator === "undefined"` 守卫防 SSR）；新增「策略体检」区块（示例策略下拉 → 裁决徽章 + 红旗列表 + 建议列表 + 复制/下载双按钮）；新增 `auditTitle`/`auditDesc`/`auditPick`/`auditVerdict`/`auditFlags`/`auditFlagsNone`/`auditSuggestions`/`auditCopyCtx`/`auditDownload`/`auditCopied`/`auditDisclaimer` 11 个 key（zh/en 双语齐备）。
+- **测试**：新增 `tests/strategiesAudit.guard.test.mjs`（4 用例：示例策略可审计 + 百分数归一；buildStrategyAuditContext 接地上下文；接线守卫 import/区块/导出/SSR/双语 key；FLAG_CLS 全字面）；全量 **2787/2787**（较 §0{gg} +4）；0 fail。
+- 验证：esbuild `--loader:.js=jsx` 转换 `pages/strategies.js` OK（exit 0）；全量 **2787/2787**；0 fail；工作树干净。
+- **仍留（需显式授权，非代码缺口）**：① `/journal` 独立导入向导页 + 落库（涉 ProQuant / 数据源 / 是否入库的产品决策）；② `buildStrategyAuditSystemPrompt`（系统提示构建器）仍未被页面消费——可后续与「复制上下文」合并为「复制完整 prompt」；③ `push`（领先 `origin/main` 180+ 提交 + 3 凭证门 + 5 未决 SQL 迁移）——均按用户指示暂缓。
+
