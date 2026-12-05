@@ -235,6 +235,7 @@ export default function SubmitPage() {
                 <div className="text-xs font-semibold uppercase tracking-wide text-slate-400 mb-2">{L.baseTitle}</div>
                 <select
                   id="sub-base"
+                  aria-label={L.baseTitle}
                   className={inputCls}
                   value={baseStrategy}
                   onChange={(e) => {

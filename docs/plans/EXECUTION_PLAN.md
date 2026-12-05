@@ -1570,3 +1570,14 @@ public/ebooks/index.json       重写为新 25 本目录（清下划线、字段
 - 验证：esbuild JSX 转换 5 admin 页 OK；全仓复扫「有 `<h1>` 无 title 通道」= 0；全量 **2795/2795**；0 fail。
 - **现状**：全仓「渲染 h1 却缺 document title」= 0 且有牙守卫。仍留（需显式授权）：① `/journal` 独立导入向导页 + 落库（产品决策）；② `push`（领先 180+ 提交 + 3 凭证门 + 5 SQL 迁移）。
 
+### 0{mm} a11y/卫生六类审计：修 submit.js 无标签 select + formLabel/clientConsole 双守卫（2026-12-03 · 本提交）
+- **背景**：延续「审计→修复→守卫锁死」节奏，对 6 类 a11y/UX/卫生 bug 做全站审计（pages/ + components/，花括号深度感知标签扫描器）：① `<img>` 缺 alt；② 空 `href="#"`；③ div/span onClick 无 role/tabIndex（键盘不可达）；④ console.log 生产噪音；⑤ 同文件重复 id；⑥ 表单控件无可及名称。
+- **审计结论**：①②③⑤ 全仓 **0 违规**（基线扎实）；④ 7 处**全部在 `pages/api/checkout/webhook.js`**——服务端路由的 `console.*` 是本项目既定可观测惯例（purchase/cron/push 等 api 路由同样使用），**客户端代码（pages 非 api + components）0 处**；⑥ **1 处真实 bug**：`pages/submit.js` 的 `<select id="sub-base">` 三通道全缺（无 htmlFor/for、无 aria-label、非 label 包裹）——屏幕阅读器只会念「列表框」，同表单其余控件（sub-trades/sub-desc/参数区）均有正规关联，唯此漏网。
+- **修复**：submit.js select 加 `aria-label={L.baseTitle}`（「基于内置策略（可选）」/「Base on a built-in strategy (optional)」，zh/en 既有 key，单一事实源；与项目 aria-label 惯例一致——adx.js preset、calculators.js search 同模式）。区块标题 div 保持视觉不变（它同时是参数区的节标题，不改 label 以免语义错位）。
+- **守卫**（2 新增，各 2 用例）：
+  - `tests/formLabel.guard.test.mjs`：带字面 id 的 input/select/textarea 必须有可及名称——三通道任一即合法（htmlFor/for 显式 · aria-label/aria-labelledby 内在 · `<label>` 包裹隐式）；豁免 type=hidden/submit/button/reset 与动态 id（静态不可匹配，记明边界）。正向对照 7 条（违规抓出 + 三通道/豁免/`=>` 深度不误报）。**踩坑已修**：正向对照初版拿数组与 0 比较（漏 `.length`）→ 修。
+  - `tests/clientConsole.guard.test.mjs`：客户端代码（pages/**/*.js 排除 api/ 子树 + components/**）禁 console.log（生产噪音 + 业务数据泄入浏览器控制台）；console.error/warn 不在半径（可能是有意上报）；api 路由豁免（服务端惯例）。正向对照含「api 不进客户端清单」「清单非空防扫描失效」。
+- **测试**：新守卫 4/4；全量 **2799/2799**（较 §0{ll} +4）；0 fail。三快照同步 2795→2799、文件数 275→277。
+- 验证：esbuild JSX 转换 submit.js OK；全仓复扫六类 = 0（修复后）；全量 **2799/2799**；0 fail。
+- **现状**：全仓六类 a11y/卫生基线 = 0 违规，其中「表单可及名称」「客户端 console.log」两类新增有牙守卫。仍留（需显式授权）：① `/journal` 独立导入向导页 + 落库（产品决策）；② `push`（领先 180+ 提交 + 3 凭证门 + 5 SQL 迁移）。
+
