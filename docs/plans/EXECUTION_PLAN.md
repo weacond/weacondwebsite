@@ -1544,3 +1544,10 @@ public/ebooks/index.json       重写为新 25 本目录（清下划线、字段
 - 验证：esbuild `--loader:.js=jsx` 转换两页均 OK（exit 0）；全量 **2787/2787**；0 fail；工作树干净。
 - **现状**：全仓「引擎已算好、无页面消费」缺口清零（runJournal / buildJournalContext / auditStrategy / buildStrategyAuditContext / buildJournalSystemPrompt / buildStrategyAuditSystemPrompt 全部被页面消费）。仍留（需显式授权）：① `/journal` 独立导入向导页 + 落库（产品决策）；② `push`（领先 180+ 提交 + 3 凭证门 + 5 SQL 迁移）。
 
+### 0{jj} i18n 顶层 key 对称守卫：tests/i18nParity.guard.test.mjs（2026-12-03 · 本提交）
+- **背景**：全量 i18n 审计发现「一个 key 只加到 zh 没加到 en（或反之）」会静默渲染 `undefined`（坏 UX、无报错）。先排查全站：71+ 页面，用花括号深度 + 字符串 + 注释感知解析器提取 `const zh`/`const en` 顶层 key 比对，**确认 0 真实缺口**（两版朴素正则各产生假阳性：行首正则漏「行内紧凑键」、全量正则误抓「英文散文冒号 / 注释文本」；修正解析器后 0 gap）。
+- **决策（团队自决，零产品决策）**：把「全站 zh/en 顶层 key 对称」锁成永久守卫，防未来漏译回归。
+- **实现**：`tests/i18nParity.guard.test.mjs`（新增，2 用例）：① 扫描 `pages/*.js` 全量断言 zh/en 顶层 key 集合相等（实际扫描 ≥50 页）；② 正向对照——故意不对称 fixture 必须被抓出 + 「行内紧凑 + 块注释」fixture 不误报（保证守卫有牙）。解析器为花括号深度 + 单/双/反引号字符串 + `//`/`/* */` 注释感知，避免假阳性。
+- **测试**：新守卫 2/2；全量 **2789/2789**（+2）；0 fail。三快照同步 2787→2789、文件数 269→270。
+- **现状**：代码侧 2789/2789（0 fail）· 全仓 i18n 顶层 key 对称（无漏译）· 全仓「未消费引擎」缺口清零 · 工作树干净。仍留（需显式授权）：① `/journal` 独立导入向导页 + 落库（产品决策）；② `push`（领先 180+ 提交 + 3 凭证门 + 5 SQL 迁移）。
+
