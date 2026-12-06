@@ -82,7 +82,7 @@ export default function SlippagePage() {
         <SeoHead title={L.title} description={L.subtitle} path="/slippage" />
 </Head>
       <CalcLd slug="slippage" />
-      <StructuredData items={[
+      <StructuredData data={[
         howToLd(L.howToTitle, L.howTo, "/slippage"),
         breadcrumbLd([{ name: "Home", href: "/" }, { name: "Slippage / Spread Cost", href: "/slippage" }]),
       ]} />

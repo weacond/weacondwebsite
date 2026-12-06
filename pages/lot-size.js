@@ -120,7 +120,7 @@ export default function LotSizePage() {
         <SeoHead title={L.title} description={L.subtitle} path="/lot-size" />
 </Head>
       <CalcLd slug="lot-size" />
-      <StructuredData items={[
+      <StructuredData data={[
         howToLd(L.howToTitle, L.howTo, "/lot-size"),
         breadcrumbLd([{ name: "Home", href: "/" }, { name: "Lot Size / Contract Multiplier", href: "/lot-size" }]),
       ]} />

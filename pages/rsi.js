@@ -135,7 +135,7 @@ export default function RsiPage() {
         <SeoHead title={L.title} description={L.subtitle} path="/rsi" />
       </Head>
       <CalcLd slug="rsi" />
-      <StructuredData items={[
+      <StructuredData data={[
         howToLd(L.howToTitle, L.howTo, "/rsi"),
         breadcrumbLd([{ name: "Home", href: "/" }, { name: "RSI", href: "/rsi" }]),
       ]} />

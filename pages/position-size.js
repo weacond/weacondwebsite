@@ -59,7 +59,7 @@ export default function PositionSizePage() {
 
       </Head>
       <CalcLd slug="position-size" />
-      <StructuredData items={[
+      <StructuredData data={[
         howToLd(L.howToTitle, L.howTo, "/position-size"),
         breadcrumbLd([{ name: "Home", href: "/" }, { name: "Position Sizer", href: "/position-size" }]),
       ]} />

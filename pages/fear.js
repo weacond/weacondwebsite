@@ -51,7 +51,7 @@ export default function FearPage() {
 
       </Head>
       <CalcLd slug="fear" />
-      <StructuredData items={[
+      <StructuredData data={[
         howToLd(L.howToTitle, L.howTo, "/fear"),
         breadcrumbLd([{ name: "Home", href: "/" }, { name: "Market Fear Index", href: "/fear" }]),
       ]} />

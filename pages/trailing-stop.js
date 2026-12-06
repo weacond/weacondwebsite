@@ -127,7 +127,7 @@ export default function TrailingStopPage() {
         <SeoHead title={L.title} description={L.subtitle} path="/trailing-stop" />
 </Head>
       <CalcLd slug="trailing-stop" />
-      <StructuredData items={[
+      <StructuredData data={[
         howToLd(L.howToTitle, L.howTo, "/trailing-stop"),
         breadcrumbLd([{ name: "Home", href: "/" }, { name: "Trailing / Break-even Stop", href: "/trailing-stop" }]),
       ]} />

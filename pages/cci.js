@@ -240,14 +240,10 @@ export default function CciPage() {
       </main>
       <Footer />
       <CalcLd slug="cci" />
-      <StructuredData
-        type="howto"
-        data={howToLd("cci", "cci", L, "cci")}
-      />
-      <StructuredData
-        type="breadcrumb"
-        data={breadcrumbLd("cci", L)}
-      />
+      <StructuredData data={[
+        howToLd(L.howToTitle, L.howTo, "/cci"),
+        breadcrumbLd([{ name: "Home", href: "/" }, { name: "CCI", href: "/cci" }]),
+      ]} />
       <CrossLinks slug="cci" lang={lang} />
       <Head>
         <title>{L.title}</title>
@@ -287,6 +283,12 @@ const zh = {
     "CCI 对均值回归敏感，震荡市假信号多。",
     "本工具为教育性参考，不构成投资建议。",
   ],
+  howToTitle: "如何使用 CCI 计算器",
+  howTo: [
+    "粘贴或选择 OHLC 序列（也可套用内置预设）。",
+    "计算器按所选周期计算 CCI。",
+    "读取 ±100/±200 阈值判定与图表，留意震荡市假信号。",
+  ],
   disclaimer:
     "本工具提供教育性指标参考，计算结果不构成投资建议。市场有风险，决策需谨慎。",
   needMore: "数据不足，无法计算",
@@ -321,6 +323,12 @@ const en = {
     "±200 is a stronger threshold, common at breakouts or reversals.",
     "CCI is sensitive to mean reversion; false signals abound in ranges.",
     "This tool is for educational reference, not investment advice.",
+  ],
+  howToTitle: "How to use the CCI calculator",
+  howTo: [
+    "Paste or pick an OHLC series (or start from a built-in preset).",
+    "The calculator computes CCI for the chosen period.",
+    "Read the ±100/±200 threshold verdict and charts; watch for choppy-market fake signals.",
   ],
   disclaimer:
     "Educational reference only; not investment advice. Markets carry risk.",

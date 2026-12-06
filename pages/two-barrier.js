@@ -50,7 +50,7 @@ export default function BarrierPage() {
 
       </Head>
       <CalcLd slug="two-barrier" />
-      <StructuredData items={[
+      <StructuredData data={[
         howToLd(L.howToTitle, L.howTo, "/two-barrier"),
         breadcrumbLd([{ name: "Home", href: "/" }, { name: "Two-barrier Hit Probability", href: "/two-barrier" }]),
       ]} />

@@ -55,7 +55,7 @@ export default function BreakevenPage() {
 
       </Head>
       <CalcLd slug="breakeven" />
-      <StructuredData items={[
+      <StructuredData data={[
         howToLd(L.howToTitle, L.howTo, "/breakeven"),
         breadcrumbLd([{ name: "Home", href: "/" }, { name: "Breakeven After Fees", href: "/breakeven" }]),
       ]} />

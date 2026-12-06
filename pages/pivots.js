@@ -66,7 +66,7 @@ export default function PivotsPage() {
 
       </Head>
       <CalcLd slug="pivots" />
-      <StructuredData items={[
+      <StructuredData data={[
         howToLd(L.howToTitle, L.howTo, "/pivots"),
         breadcrumbLd([{ name: "Home", href: "/" }, { name: "Pivot Points Calculator", href: "/pivots" }]),
       ]} />

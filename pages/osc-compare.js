@@ -299,14 +299,10 @@ export default function OscComparePage() {
       </main>
       <Footer />
       <CalcLd slug="osc-compare" />
-      <StructuredData
-        type="howto"
-        data={howToLd("osc-compare", "osc-compare", L, "osc-compare")}
-      />
-      <StructuredData
-        type="breadcrumb"
-        data={breadcrumbLd("osc-compare", L)}
-      />
+      <StructuredData data={[
+        howToLd(L.howToTitle, L.howTo, "/osc-compare"),
+        breadcrumbLd([{ name: "Home", href: "/" }, { name: "RSI × Stochastic comparison", href: "/osc-compare" }]),
+      ]} />
       <CrossLinks slug="osc-compare" lang={lang} />
       <Head>
         <title>{L.title}</title>
@@ -353,6 +349,12 @@ const zh = {
     "价格创新高而指标未同步（背离）= 反转警示。",
     "本工具为教育性参考，不构成投资建议。",
   ],
+  howToTitle: "如何使用双震荡器对比",
+  howTo: [
+    "粘贴或选择 OHLC 序列（也可套用内置预设）。",
+    "计算器同时计算 RSI 与随机指标并同图对比。",
+    "观察两条线的超买/超卖共振与背离，作为反转警示。",
+  ],
   disclaimer:
     "本工具提供教育性指标参考，计算结果不构成投资建议。市场有风险，决策需谨慎。",
   needMore: "数据不足，无法计算",
@@ -393,6 +395,12 @@ const en = {
     "Both overbought/oversold = momentum convergence, a stronger signal.",
     "Price makes a new high but the indicator doesn't (divergence) = reversal warning.",
     "This tool is for educational reference, not investment advice.",
+  ],
+  howToTitle: "How to use the RSI × Stochastic comparison",
+  howTo: [
+    "Paste or pick an OHLC series (or start from a built-in preset).",
+    "The calculator computes RSI and Stochastic together on one chart.",
+    "Watch for overbought/oversold resonance and divergence between the two lines as reversal warnings.",
   ],
   disclaimer:
     "Educational reference only; not investment advice. Markets carry risk.",

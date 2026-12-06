@@ -84,7 +84,7 @@ export default function ContinuousPage() {
         <SeoHead title={L.title} description={L.subtitle} path="/continuous" />
 </Head>
       <CalcLd slug="continuous" />
-      <StructuredData items={[
+      <StructuredData data={[
         howToLd(L.howToTitle, L.howTo, "/continuous"),
         breadcrumbLd([{ name: "Home", href: "/" }, { name: "Continuous Compounding", href: "/continuous" }]),
       ]} />

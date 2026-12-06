@@ -64,7 +64,7 @@ export default function SystemPage() {
 
       </Head>
       <CalcLd slug="system" />
-      <StructuredData items={[
+      <StructuredData data={[
         howToLd(L.howToTitle, L.howTo, "/system"),
         breadcrumbLd([{ name: "Home", href: "/" }, { name: "Trading System Simulator", href: "/system" }]),
       ]} />

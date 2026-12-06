@@ -238,14 +238,10 @@ export default function WilliamsPage() {
       </main>
       <Footer />
       <CalcLd slug="williams" />
-      <StructuredData
-        type="howto"
-        data={howToLd("williams", "williams", L, "williams")}
-      />
-      <StructuredData
-        type="breadcrumb"
-        data={breadcrumbLd("williams", L)}
-      />
+      <StructuredData data={[
+        howToLd(L.howToTitle, L.howTo, "/williams"),
+        breadcrumbLd([{ name: "Home", href: "/" }, { name: "Williams %R", href: "/williams" }]),
+      ]} />
       <CrossLinks slug="williams" lang={lang} />
       <Head>
         <title>{L.title}</title>
@@ -286,6 +282,12 @@ const zh = {
     "震荡市假信号多，常与趋势指标（如 ADX）配合。",
     "本工具为教育性参考，不构成投资建议。",
   ],
+  howToTitle: "如何使用威廉指标计算器",
+  howTo: [
+    "粘贴或选择 OHLC 序列（也可套用内置预设）。",
+    "计算器按所选周期计算 Williams %R。",
+    "读取 −20/−80 超买超卖判定与图表，宜与趋势指标配合。",
+  ],
   disclaimer:
     "本工具提供教育性指标参考，计算结果不构成投资建议。市场有风险，决策需谨慎。",
   needMore: "数据不足，无法计算",
@@ -321,6 +323,12 @@ const en = {
     "%R near 0 means price is near the range high; near −100 near the range low.",
     "False signals are common in ranging markets — pair with trend filters like ADX.",
     "This tool is for educational reference, not investment advice.",
+  ],
+  howToTitle: "How to use the Williams %R calculator",
+  howTo: [
+    "Paste or pick an OHLC series (or start from a built-in preset).",
+    "The calculator computes Williams %R for the chosen period.",
+    "Read the −20/−80 overbought/oversold verdict and charts; pair with a trend indicator.",
   ],
   disclaimer:
     "Educational reference only; not investment advice. Markets carry risk.",

@@ -69,7 +69,7 @@ export default function RMultiplePage() {
 
       </Head>
       <CalcLd slug="r-multiple" />
-      <StructuredData items={[
+      <StructuredData data={[
         howToLd(L.howToTitle, L.howTo, "/r-multiple"),
         breadcrumbLd([{ name: "Home", href: "/" }, { name: "R-Multiple Calculator", href: "/r-multiple" }]),
       ]} />

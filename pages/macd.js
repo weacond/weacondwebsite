@@ -172,7 +172,7 @@ export default function MacdPage() {
       </Head>
       <CalcLd slug="macd" />
       <StructuredData
-        items={[
+        data={[
           howToLd(L.howToTitle, L.howTo, "/macd"),
           breadcrumbLd([{ name: "Home", href: "/" }, { name: "MACD", href: "/macd" }]),
         ]}

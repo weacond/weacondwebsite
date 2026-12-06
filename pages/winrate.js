@@ -7,20 +7,9 @@ import { useLanguage } from "../contexts/LanguageContext";
 import Head from "next/head";
 import CalcLd from "../components/CalcLd";
 import StructuredData from "../components/StructuredData";
-import { howToLd, breadcrumbLd, softwareLd } from "../lib/jsonLd";
+import { howToLd, breadcrumbLd } from "../lib/jsonLd";
 import { assessWinRate } from "../lib/winRateStats";
 import SeoHead from "../components/SeoHead";
-
-const TOOL = {
-  id: "winrate",
-  icon: "🎲",
-  title: "胜率显著性",
-  titleEn: "Win-Rate Significance",
-  desc: "Wilson 95% 置信区间 + 二项检验：这个回测胜率是真 edge 还是抛硬币？",
-  descEn: "Wilson 95% CI + binomial test: is this backtest win rate a real edge or a coin flip?",
-  href: "/winrate",
-  category: "risk",
-};
 
 export default function WinRatePage() {
   const { lang } = useLanguage();
@@ -46,16 +35,15 @@ export default function WinRatePage() {
         <SeoHead title={L.title} description={L.subtitle} path="/winrate" />
       </Head>
       <CalcLd slug="winrate" />
-      <StructuredData items={[
+      <StructuredData data={[
         howToLd(L.howToTitle, L.howTo, "/winrate"),
         breadcrumbLd([{ name: "Home", href: "/" }, { name: "Win-Rate Significance", href: "/winrate" }]),
       ]} />
-      <StructuredData data={[softwareLd(TOOL)]} />
       <Navbar />
       <section className="pt-24 pb-16 px-4">
         <div className="max-w-3xl mx-auto">
           <div className="flex items-center gap-2 mb-2">
-            <span className="text-3xl">{TOOL.icon}</span>
+            <span className="text-3xl">🎲</span>
             <h1 className="text-3xl font-bold">{L.title}</h1>
           </div>
           <p className="text-slate-500 mb-8">{L.subtitle}</p>

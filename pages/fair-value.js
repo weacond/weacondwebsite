@@ -63,7 +63,7 @@ export default function FairValuePage() {
 
       </Head>
       <CalcLd slug="fair-value" />
-      <StructuredData items={[
+      <StructuredData data={[
         howToLd(L.howToTitle, L.howTo, "/fair-value"),
         breadcrumbLd([{ name: "Home", href: "/" }, { name: "Fair Value Calculator", href: "/fair-value" }]),
       ]} />

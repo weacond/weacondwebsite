@@ -282,14 +282,10 @@ export default function StochasticPage() {
       </main>
       <Footer />
       <CalcLd slug="stochastic" />
-      <StructuredData
-        type="howto"
-        data={howToLd("stochastic", "stoch", L, "stochastic")}
-      />
-      <StructuredData
-        type="breadcrumb"
-        data={breadcrumbLd("stochastic", L)}
-      />
+      <StructuredData data={[
+        howToLd(L.howToTitle, L.howTo, "/stochastic"),
+        breadcrumbLd([{ name: "Home", href: "/" }, { name: "Stochastic", href: "/stochastic" }]),
+      ]} />
       <CrossLinks slug="stochastic" lang={lang} />
       <Head>
         <title>{L.title}</title>
@@ -338,6 +334,12 @@ const zh = {
     "震荡市假信号多，常与趋势指标（如 ADX）配合。",
     "本工具为教育性参考，不构成投资建议。",
   ],
+  howToTitle: "如何使用随机指标计算器",
+  howTo: [
+    "粘贴或选择 OHLC 序列（也可套用内置预设）。",
+    "计算器计算 %K/%D 与超买超卖区。",
+    "读取金叉/死叉判定与图表，震荡市宜与趋势指标配合。",
+  ],
   disclaimer:
     "本工具提供教育性指标参考，计算结果不构成投资建议。市场有风险，决策需谨慎。",
   needMore: "数据不足，无法计算",
@@ -381,6 +383,12 @@ const en = {
     "%K crossing above %D is a golden cross (bullish); below is death (bearish).",
     "False signals are common in ranging markets — pair with trend filters like ADX.",
     "This tool is for educational reference, not investment advice.",
+  ],
+  howToTitle: "How to use the Stochastic calculator",
+  howTo: [
+    "Paste or pick an OHLC series (or start from a built-in preset).",
+    "The calculator computes %K/%D and the overbought/oversold zones.",
+    "Read golden/dead cross verdicts and charts; pair with a trend indicator in choppy markets.",
   ],
   disclaimer:
     "Educational reference only; not investment advice. Markets carry risk.",

@@ -62,7 +62,7 @@ export default function AtrStopPage() {
 
       </Head>
       <CalcLd slug="atr-stop" />
-      <StructuredData items={[
+      <StructuredData data={[
         howToLd(L.howToTitle, L.howTo, "/atr-stop"),
         breadcrumbLd([{ name: "Home", href: "/" }, { name: "ATR Stop & Position Size", href: "/atr-stop" }]),
       ]} />

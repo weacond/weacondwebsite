@@ -59,7 +59,7 @@ export default function MarginPage() {
 
       </Head>
       <CalcLd slug="margin" />
-      <StructuredData items={[
+      <StructuredData data={[
         howToLd(L.howToTitle, L.howTo, "/margin"),
         breadcrumbLd([{ name: "Home", href: "/" }, { name: "Margin Financing / Interest", href: "/margin" }]),
       ]} />

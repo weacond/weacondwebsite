@@ -56,7 +56,7 @@ export default function OptionsPayoffPage() {
 
       </Head>
       <CalcLd slug="options-payoff" />
-      <StructuredData items={[
+      <StructuredData data={[
         howToLd(L.howToTitle, L.howTo, "/options-payoff"),
         breadcrumbLd([{ name: "Home", href: "/" }, { name: "Options Payoff / Break-Even", href: "/options-payoff" }]),
       ]} />

@@ -1601,4 +1601,16 @@ public/ebooks/index.json       重写为新 25 本目录（清下划线、字段
 - **测试**：新守卫 4/4；全量 **2805/2805**（较 §0{nn} +4）；0 fail。三快照同步 2801→2805、文件数 278→280。
 - 验证：esbuild JSX 转换 7 个改动页 OK；admin×5 noindex 各 1；全仓复扫「公开页三通道全缺」= 0。
 - **现状**：全仓「每页声明索引意图」（公开页可索引/私密页 noindex）成立且有双守卫。仍留（需显式授权）：① `/journal` 独立导入向导页 + 落库（产品决策）；② `push`（领先 190+ 提交 + 3 凭证门 + 5 SQL 迁移）。
+### 0{pp} StructuredData prop 静默失败全站清零（§0o 后续：items= 陷阱揪出 + 61 页修复 + 7 页签名修复 + 守卫）
+- **背景（团队式追查）**：审计「JSON-LD 覆盖」时发现 `components/StructuredData.js` 签名是 `({ data = [] })`——React 对未知 prop **静默丢弃**。全站曾有 **61 页**写成 `<StructuredData items={[...]}/>`：howTo/breadcrumb JSON-LD **从未输出**（页面看似正常、搜索引擎拿到的却是零结构化数据）。这正是既有守卫链没抓到的静默失败类别。
+- **修复（三层）**：
+  - ① **prop 修复（61 页）**：`items=` → `data=`（59 页单行 sed + bollinger/macd 多行写法漏网被新守卫揪出后补修；全站 `items={` 清零）。
+  - ② **签名修复（7 页）**：adx/aroon/cci/osc-compare/stochastic/supertrend/williams 曾用**错误签名**调 howToLd/breadcrumbLd（`howToLd("adx","ADX", L,"series")` → url 产 `[object Object]`、step/面包屑为空；`type="howto"` 是组件不认的 prop）。改为规范签名 `howToLd(L.howToTitle, L.howTo, "/slug")` + `breadcrumbLd([{name,href}…])`，并在各页 zh/en 字典新增 `howToTitle`/`howTo` 键（内容只描述页面真实 UI 操作，阈值语义取自页内 learnList，零编造；i18nParity 守卫通过）。
+  - ③ **winrate.js 清理**：移除死引用 TOOL/findTool（早前批次遗留）。
+- **新守卫**：
+  - `tests/structuredDataProp.guard.test.mjs`：pages/ 每个 `<StructuredData>` 只许 `data=` prop（旧 bug 形态 items= 必被抓出；多行写法可识别——本次即靠它揪出 2 页漏网）。正向对照 3 条。
+  - `tests/howToCoverage.test.mjs` 清单纳入修复的 7 页（其「页面必须含 howToLd」断言此前从未覆盖这 7 页，故签名错误一直逃逸）。
+- **测试**：新守卫 2/2；全量 **2807/2807**（较 §0o +2）；0 fail。三快照同步 2805→2807、文件数 280→281。
+- 验证：esbuild JSX 转换 11 个改动页（winrate/fear/putseller + 7 指标页 + bollinger/macd）OK；全站 `items={` 残留 = 0。
+- **现状**：全站「结构化数据 prop 正确 + howTo/breadcrumb 内容规范」成立且有双守卫。仍留（需显式授权）：① `/journal` 独立导入向导页 + 落库（产品决策）；② `push`。
 

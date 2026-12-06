@@ -46,7 +46,7 @@ export default function ProbReturnPage() {
         <SeoHead title={L.title} description={L.subtitle} path="/prob-return" />
 </Head>
       <CalcLd slug="prob-return" />
-      <StructuredData items={[
+      <StructuredData data={[
         howToLd(L.howToTitle, L.howTo, "/prob-return"),
         breadcrumbLd([{ name: "Home", href: "/" }, { name: "Probability-Weighted Return", href: "/prob-return" }]),
       ]} />

@@ -120,7 +120,7 @@ export default function VarPage() {
         <SeoHead title={L.title} description={L.subtitle} path="/var" />
 </Head>
       <CalcLd slug="var" />
-      <StructuredData items={[
+      <StructuredData data={[
         howToLd(L.howToTitle, L.howTo, "/var"),
         breadcrumbLd([{ name: "Home", href: "/" }, { name: "Value at Risk", href: "/var" }]),
       ]} />

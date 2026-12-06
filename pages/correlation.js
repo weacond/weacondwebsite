@@ -45,7 +45,7 @@ export default function CorrelationPage() {
 
       </Head>
       <CalcLd slug="correlation" />
-      <StructuredData items={[
+      <StructuredData data={[
         howToLd(L.howToTitle, L.howTo, "/correlation"),
         breadcrumbLd([{ name: "Home", href: "/" }, { name: "Correlation & Diversification", href: "/correlation" }]),
       ]} />

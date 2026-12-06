@@ -63,7 +63,7 @@ export default function CompoundPage() {
 
       </Head>
       <CalcLd slug="compound" />
-      <StructuredData items={[
+      <StructuredData data={[
         howToLd(L.howToTitle, L.howTo, "/compound"),
         breadcrumbLd([{ name: "Home", href: "/" }, { name: "Compound Growth Planner", href: "/compound" }]),
       ]} />

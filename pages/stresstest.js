@@ -31,7 +31,7 @@ export default function StressTestPage() {
 
       </Head>
       <CalcLd slug="stresstest" />
-      <StructuredData items={[
+      <StructuredData data={[
         howToLd(L.howToTitle, L.howTo, "/stresstest"),
         breadcrumbLd([{ name: "Home", href: "/" }, { name: "Portfolio Stress Test", href: "/stresstest" }]),
       ]} />

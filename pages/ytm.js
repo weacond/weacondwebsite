@@ -55,7 +55,7 @@ export default function YtmPage() {
 
       </Head>
       <CalcLd slug="ytm" />
-      <StructuredData items={[
+      <StructuredData data={[
         howToLd(L.howToTitle, L.howTo, "/ytm"),
         breadcrumbLd([{ name: "Home", href: "/" }, { name: "Yield to Maturity", href: "/ytm" }]),
       ]} />

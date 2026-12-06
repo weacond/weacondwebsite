@@ -63,7 +63,7 @@ export default function RealReturnPage() {
 
       </Head>
       <CalcLd slug="real-return" />
-      <StructuredData items={[
+      <StructuredData data={[
         howToLd(L.howToTitle, L.howTo, "/real-return"),
         breadcrumbLd([{ name: "Home", href: "/" }, { name: "Real Return (Inflation-Adjusted)", href: "/real-return" }]),
       ]} />

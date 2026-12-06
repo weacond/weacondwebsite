@@ -43,7 +43,7 @@ export default function VolTargetPage() {
 
       </Head>
       <CalcLd slug="voltarget" />
-      <StructuredData items={[
+      <StructuredData data={[
         howToLd(L.howToTitle, L.howTo, "/voltarget"),
         breadcrumbLd([{ name: "Home", href: "/" }, { name: "Volatility-Target Allocator", href: "/voltarget" }]),
       ]} />

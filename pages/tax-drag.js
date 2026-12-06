@@ -57,7 +57,7 @@ export default function TaxDragPage() {
 
       </Head>
       <CalcLd slug="tax-drag" />
-      <StructuredData items={[
+      <StructuredData data={[
         howToLd(L.howToTitle, L.howTo, "/tax-drag"),
         breadcrumbLd([{ name: "Home", href: "/" }, { name: "After-tax Compounding / Tax Drag", href: "/tax-drag" }]),
       ]} />

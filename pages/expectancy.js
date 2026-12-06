@@ -58,7 +58,7 @@ export default function ExpectancyPage() {
 
       </Head>
       <CalcLd slug="expectancy" />
-      <StructuredData items={[
+      <StructuredData data={[
         howToLd(L.howToTitle, L.howTo, "/expectancy"),
         breadcrumbLd([{ name: "Home", href: "/" }, { name: "Trade Expectancy / Profit Factor", href: "/expectancy" }]),
       ]} />

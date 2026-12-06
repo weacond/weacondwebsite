@@ -32,7 +32,7 @@ export default function FibTimePage() {
         <SeoHead title={L.title} description={L.subtitle} path="/fib-time" />
 </Head>
       <CalcLd slug="fib-time" />
-      <StructuredData items={[
+      <StructuredData data={[
         howToLd(L.howToTitle, L.howTo, "/fib-time"),
         breadcrumbLd([{ name: "Home", href: "/" }, { name: "Fibonacci Time Zones", href: "/fib-time" }]),
       ]} />

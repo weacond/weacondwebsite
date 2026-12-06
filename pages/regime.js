@@ -47,7 +47,7 @@ export default function RegimePage() {
 
       </Head>
       <CalcLd slug="regime" />
-      <StructuredData items={[
+      <StructuredData data={[
         howToLd(L.howToTitle, L.howTo, "/regime"),
         breadcrumbLd([{ name: "Home", href: "/" }, { name: "Market Regime Classifier", href: "/regime" }]),
       ]} />

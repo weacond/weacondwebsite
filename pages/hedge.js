@@ -43,7 +43,7 @@ export default function HedgePage() {
 
       </Head>
       <CalcLd slug="hedge" />
-      <StructuredData items={[
+      <StructuredData data={[
         howToLd(L.howToTitle, L.howTo, "/hedge"),
         breadcrumbLd([{ name: "Home", href: "/" }, { name: "Hedge Ratio Calculator", href: "/hedge" }]),
       ]} />

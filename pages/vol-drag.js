@@ -50,7 +50,7 @@ export default function VolDragPage() {
 
       </Head>
       <CalcLd slug="vol-drag" />
-      <StructuredData items={[
+      <StructuredData data={[
         howToLd(L.howToTitle, L.howTo, "/vol-drag"),
         breadcrumbLd([{ name: "Home", href: "/" }, { name: "Volatility Drag / Geometric vs Arithmetic", href: "/vol-drag" }]),
       ]} />

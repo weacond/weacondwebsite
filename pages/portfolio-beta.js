@@ -52,7 +52,7 @@ export default function PortfolioBetaPage() {
 
       </Head>
       <CalcLd slug="portfolio-beta" />
-      <StructuredData items={[
+      <StructuredData data={[
         howToLd(L.howToTitle, L.howTo, "/portfolio-beta"),
         breadcrumbLd([{ name: "Home", href: "/" }, { name: "Portfolio Beta / Systematic Risk", href: "/portfolio-beta" }]),
       ]} />

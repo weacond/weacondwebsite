@@ -62,7 +62,7 @@ export default function LeveredEtfPage() {
 
       </Head>
       <CalcLd slug="levered-etf" />
-      <StructuredData items={[
+      <StructuredData data={[
         howToLd(L.howToTitle, L.howTo, "/levered-etf"),
         breadcrumbLd([{ name: "Home", href: "/" }, { name: "Leveraged ETF Decay", href: "/levered-etf" }]),
       ]} />

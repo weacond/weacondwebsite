@@ -111,7 +111,7 @@ export default function TakeProfitPage() {
         <SeoHead title={L.title} description={L.subtitle} path="/take-profit" />
 </Head>
       <CalcLd slug="take-profit" />
-      <StructuredData items={[
+      <StructuredData data={[
         howToLd(L.howToTitle, L.howTo, "/take-profit"),
         breadcrumbLd([{ name: "Home", href: "/" }, { name: "Take-Profit / R:R Target", href: "/take-profit" }]),
       ]} />

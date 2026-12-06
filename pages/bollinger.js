@@ -159,7 +159,7 @@ export default function BollingerPage() {
       </Head>
       <CalcLd slug="bollinger" />
       <StructuredData
-        items={[
+        data={[
           howToLd(L.howToTitle, L.howTo, "/bollinger"),
           breadcrumbLd([{ name: "Home", href: "/" }, { name: "Bollinger", href: "/bollinger" }]),
         ]}

@@ -50,7 +50,7 @@ export default function StakingPage() {
 
       </Head>
       <CalcLd slug="staking" />
-      <StructuredData items={[
+      <StructuredData data={[
         howToLd(L.howToTitle, L.howTo, "/staking"),
         breadcrumbLd([{ name: "Home", href: "/" }, { name: "Crypto Staking / Inflation Erosion", href: "/staking" }]),
       ]} />

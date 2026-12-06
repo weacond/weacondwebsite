@@ -52,7 +52,7 @@ export default function GoalSolverPage() {
 
       </Head>
       <CalcLd slug="goal-solver" />
-      <StructuredData items={[
+      <StructuredData data={[
         howToLd(L.howToTitle, L.howTo, "/goal-solver"),
         breadcrumbLd([{ name: "Home", href: "/" }, { name: "Goal Solver / Compound Inverse", href: "/goal-solver" }]),
       ]} />

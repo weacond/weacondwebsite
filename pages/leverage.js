@@ -68,7 +68,7 @@ export default function LeveragePage() {
 
       </Head>
       <CalcLd slug="leverage" />
-      <StructuredData items={[
+      <StructuredData data={[
         howToLd(L.howToTitle, L.howTo, "/leverage"),
         breadcrumbLd([{ name: "Home", href: "/" }, { name: "Leverage & Liquidation", href: "/leverage" }]),
       ]} />

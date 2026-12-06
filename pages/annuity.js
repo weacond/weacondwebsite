@@ -48,7 +48,7 @@ export default function AnnuityPage() {
 
       </Head>
       <CalcLd slug="annuity" />
-      <StructuredData items={[
+      <StructuredData data={[
         howToLd(L.howToTitle, L.howTo, "/annuity"),
         breadcrumbLd([{ name: "Home", href: "/" }, { name: "Annuity Payout / Retirement", href: "/annuity" }]),
       ]} />

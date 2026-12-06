@@ -99,7 +99,7 @@ export default function InflationGoalPage() {
         <SeoHead title={L.title} description={L.subtitle} path="/inflation-goal" />
 </Head>
       <CalcLd slug="inflation-goal" />
-      <StructuredData items={[
+      <StructuredData data={[
         howToLd(L.howToTitle, L.howTo, "/inflation-goal"),
         breadcrumbLd([{ name: "Home", href: "/" }, { name: "Inflation-Adjusted DCA Goal", href: "/inflation-goal" }]),
       ]} />

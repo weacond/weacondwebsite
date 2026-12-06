@@ -251,14 +251,10 @@ export default function AroonPage() {
       </main>
       <Footer />
       <CalcLd slug="aroon" />
-      <StructuredData
-        type="howto"
-        data={howToLd("aroon", "aroon", L, "aroon")}
-      />
-      <StructuredData
-        type="breadcrumb"
-        data={breadcrumbLd("aroon", L)}
-      />
+      <StructuredData data={[
+        howToLd(L.howToTitle, L.howTo, "/aroon"),
+        breadcrumbLd([{ name: "Home", href: "/" }, { name: "Aroon", href: "/aroon" }]),
+      ]} />
       <CrossLinks slug="aroon" lang={lang} />
       <Head>
         <title>{L.title}</title>
@@ -304,6 +300,12 @@ const zh = {
     "Aroon 是领先指标，可能先于价格转折，但会假信号。",
     "本工具为教育性参考，不构成投资建议。",
   ],
+  howToTitle: "如何使用 Aroon 计算器",
+  howTo: [
+    "粘贴或选择 OHLC 序列（也可套用内置预设）。",
+    "计算器按所选周期计算 Aroon Up/Down。",
+    "观察 Up/Down 交叉与接近 100 的极值，判断趋势强弱与转折。",
+  ],
   disclaimer:
     "本工具提供教育性指标参考，计算结果不构成投资建议。市场有风险，决策需谨慎。",
   needMore: "数据不足，无法计算",
@@ -344,6 +346,12 @@ const en = {
     "Up crossing above Down = bullish; below = bearish.",
     "Aroon is leading and can turn before price, but it whipsaws.",
     "This tool is for educational reference, not investment advice.",
+  ],
+  howToTitle: "How to use the Aroon calculator",
+  howTo: [
+    "Paste or pick an OHLC series (or start from a built-in preset).",
+    "The calculator computes Aroon Up/Down for the chosen period.",
+    "Watch Up/Down crosses and values near 100 to read trend strength and turns.",
   ],
   disclaimer:
     "Educational reference only; not investment advice. Markets carry risk.",

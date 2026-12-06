@@ -87,7 +87,7 @@ export default function FirePage() {
         <SeoHead title={L.title} description={L.subtitle} path="/fire" />
 </Head>
       <CalcLd slug="fire" />
-      <StructuredData items={[
+      <StructuredData data={[
         howToLd(L.howToTitle, L.howTo, "/fire"),
         breadcrumbLd([{ name: "Home", href: "/" }, { name: "FIRE / Financial Freedom", href: "/fire" }]),
       ]} />

@@ -42,7 +42,7 @@ export default function PortfolioPage() {
 
       </Head>
       <CalcLd slug="portfolio" />
-      <StructuredData items={[
+      <StructuredData data={[
         howToLd(L.howToTitle, L.howTo, "/portfolio"),
         breadcrumbLd([{ name: "Home", href: "/" }, { name: "Portfolio Optimizer", href: "/portfolio" }]),
       ]} />

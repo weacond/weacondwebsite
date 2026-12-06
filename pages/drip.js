@@ -50,7 +50,7 @@ export default function DripPage() {
 
       </Head>
       <CalcLd slug="drip" />
-      <StructuredData items={[
+      <StructuredData data={[
         howToLd(L.howToTitle, L.howTo, "/drip"),
         breadcrumbLd([{ name: "Home", href: "/" }, { name: "Dividend Reinvestment / Total Income", href: "/drip" }]),
       ]} />

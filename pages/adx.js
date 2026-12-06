@@ -260,14 +260,10 @@ export default function AdxPage() {
       </main>
       <Footer />
       <CalcLd slug="adx" />
-      <StructuredData
-        type="howto"
-        data={howToLd("adx", "adx", L, "adx")}
-      />
-      <StructuredData
-        type="breadcrumb"
-        data={breadcrumbLd("adx", L)}
-      />
+      <StructuredData data={[
+        howToLd(L.howToTitle, L.howTo, "/adx"),
+        breadcrumbLd([{ name: "Home", href: "/" }, { name: "ADX", href: "/adx" }]),
+      ]} />
       <CrossLinks slug="adx" lang={lang} />
       <Head>
         <title>{L.title}</title>
@@ -313,6 +309,12 @@ const zh = {
     "ADX 衡量强度而非方向，需与 +DI/−DI 配合判断方向。",
     "本工具为教育性参考，不构成投资建议。",
   ],
+  howToTitle: "如何使用 ADX 计算器",
+  howTo: [
+    "粘贴或选择 OHLC 序列（也可一键套用内置预设）。",
+    "计算器按所选周期计算 ADX 与 +DI/−DI。",
+    "读取趋势强度判定与图表，配合 +DI/−DI 判断方向。",
+  ],
   disclaimer:
     "本工具提供教育性指标参考，计算结果不构成投资建议。市场有风险，决策需谨慎。",
   needMore: "数据不足，无法计算",
@@ -353,6 +355,12 @@ const en = {
     "+DI above −DI is bullish; −DI above +DI is bearish.",
     "ADX gauges strength, not direction — pair with +DI/−DI for direction.",
     "This tool is for educational reference, not investment advice.",
+  ],
+  howToTitle: "How to use the ADX calculator",
+  howTo: [
+    "Paste or pick an OHLC series (or start from a built-in preset).",
+    "The calculator computes ADX and +DI/−DI for the chosen period.",
+    "Read the trend-strength verdict and charts; pair ADX with +DI/−DI for direction.",
   ],
   disclaimer:
     "Educational reference only; not investment advice. Markets carry risk.",

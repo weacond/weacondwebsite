@@ -55,7 +55,7 @@ export default function ExcursionPage() {
 
       </Head>
       <CalcLd slug="excursion" />
-      <StructuredData items={[
+      <StructuredData data={[
         howToLd(L.howToTitle, L.howTo, "/excursion"),
         breadcrumbLd([{ name: "Home", href: "/" }, { name: "Max Excursion (MFE/MAE)", href: "/excursion" }]),
       ]} />

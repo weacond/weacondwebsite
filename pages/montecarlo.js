@@ -34,7 +34,7 @@ export default function MonteCarloPage() {
 
       </Head>
       <CalcLd slug="montecarlo" />
-      <StructuredData items={[
+      <StructuredData data={[
         howToLd(L.howToTitle, L.howTo, "/montecarlo"),
         breadcrumbLd([{ name: "Home", href: "/" }, { name: "Monte Carlo Risk Simulator", href: "/montecarlo" }]),
       ]} />

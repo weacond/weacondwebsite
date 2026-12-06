@@ -60,7 +60,7 @@ export default function AverageEntryPage() {
 
       </Head>
       <CalcLd slug="average-entry" />
-      <StructuredData items={[
+      <StructuredData data={[
         howToLd(L.howToTitle, L.howTo, "/average-entry"),
         breadcrumbLd([{ name: "Home", href: "/" }, { name: "Average Entry & P&L", href: "/average-entry" }]),
       ]} />

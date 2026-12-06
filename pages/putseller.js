@@ -137,7 +137,7 @@ export default function PutSellingPage() {
         />
       </Head>
       <CalcLd slug="putseller" />
-      <StructuredData items={[
+      <StructuredData data={[
         howToLd(t.howToTitle, t.howTo, "/putseller"),
         breadcrumbLd([{ name: "Home", href: "/" }, { name: "Put-Selling Screener", href: "/putseller" }]),
       ]} />

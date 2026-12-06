@@ -57,7 +57,7 @@ export default function TaxLossPage() {
 
       </Head>
       <CalcLd slug="tax-loss" />
-      <StructuredData items={[
+      <StructuredData data={[
         howToLd(L.howToTitle, L.howTo, "/tax-loss"),
         breadcrumbLd([{ name: "Home", href: "/" }, { name: "Tax-Loss Harvesting", href: "/tax-loss" }]),
       ]} />

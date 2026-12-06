@@ -247,14 +247,10 @@ export default function SupertrendPage() {
       </main>
       <Footer />
       <CalcLd slug="supertrend" />
-      <StructuredData
-        type="howto"
-        data={howToLd("supertrend", "supertrend", L, "supertrend")}
-      />
-      <StructuredData
-        type="breadcrumb"
-        data={breadcrumbLd("supertrend", L)}
-      />
+      <StructuredData data={[
+        howToLd(L.howToTitle, L.howTo, "/supertrend"),
+        breadcrumbLd([{ name: "Home", href: "/" }, { name: "Supertrend", href: "/supertrend" }]),
+      ]} />
       <CrossLinks slug="supertrend" lang={lang} />
       <Head>
         <title>{L.title}</title>
@@ -298,6 +294,12 @@ const zh = {
     "震荡市会反复假突破，宜与趋势强度(如 ADX)配合过滤。",
     "本工具为教育性参考，不构成投资建议。",
   ],
+  howToTitle: "如何使用 Supertrend 计算器",
+  howTo: [
+    "粘贴或选择 OHLC 序列（也可套用内置预设）。",
+    "设置 ATR 周期与倍数，计算器绘制 Supertrend 趋势线。",
+    "读取多空判定；趋势线可作移动止损参考，震荡市注意假突破。",
+  ],
   disclaimer:
     "本工具提供教育性指标参考，计算结果不构成投资建议。市场有风险，决策需谨慎。",
   needMore: "数据不足，无法计算",
@@ -336,6 +338,12 @@ const en = {
     "The trend line itself can act as a trailing stop.",
     "In ranging markets it whipsaws — pair with a strength filter (e.g. ADX).",
     "This tool is for educational reference, not investment advice.",
+  ],
+  howToTitle: "How to use the Supertrend calculator",
+  howTo: [
+    "Paste or pick an OHLC series (or start from a built-in preset).",
+    "Set the ATR period and multiplier; the calculator draws the Supertrend line.",
+    "Read the bullish/bearish verdict; the line doubles as a trailing-stop reference — watch fake breakouts in chop.",
   ],
   disclaimer:
     "Educational reference only; not investment advice. Markets carry risk.",

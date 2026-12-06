@@ -47,7 +47,7 @@ export default function XirrPage() {
 
       </Head>
       <CalcLd slug="xirr" />
-      <StructuredData items={[
+      <StructuredData data={[
         howToLd(L.howToTitle, L.howTo, "/xirr"),
         breadcrumbLd([{ name: "Home", href: "/" }, { name: "IRR / XIRR", href: "/xirr" }]),
       ]} />

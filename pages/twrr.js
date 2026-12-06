@@ -81,7 +81,7 @@ export default function TwrrPage() {
         <meta name="description" content={L.subtitle} />
       </Head>
       <CalcLd slug="twrr" />
-      <StructuredData items={[
+      <StructuredData data={[
         howToLd(L.howToTitle, L.howTo, "/twrr"),
         breadcrumbLd([{ name: "Home", href: "/" }, { name: "Time-Weighted Return (TWRR)", href: "/twrr" }]),
       ]} />

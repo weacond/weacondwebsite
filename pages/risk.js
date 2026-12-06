@@ -68,7 +68,7 @@ export default function RiskPage() {
 
       </Head>
       <CalcLd slug="risk" />
-      <StructuredData items={[
+      <StructuredData data={[
         howToLd(L.howToTitle, L.howTo, "/risk"),
         breadcrumbLd([{ name: "Home", href: "/" }, { name: "Risk & Performance Dashboard", href: "/risk" }]),
       ]} />

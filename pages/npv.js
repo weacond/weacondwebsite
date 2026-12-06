@@ -49,7 +49,7 @@ export default function NpvPage() {
         <SeoHead title={L.title} description={L.subtitle} path="/npv" />
 </Head>
       <CalcLd slug="npv" />
-      <StructuredData items={[
+      <StructuredData data={[
         howToLd(L.howToTitle, L.howTo, "/npv"),
         breadcrumbLd([{ name: "Home", href: "/" }, { name: "Net Present Value", href: "/npv" }]),
       ]} />

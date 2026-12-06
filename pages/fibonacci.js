@@ -73,7 +73,7 @@ export default function FibonacciPage() {
 
       </Head>
       <CalcLd slug="fibonacci" />
-      <StructuredData items={[
+      <StructuredData data={[
         howToLd(L.howToTitle, L.howTo, "/fibonacci"),
         breadcrumbLd([{ name: "Home", href: "/" }, { name: "Fibonacci Retracement / Extension", href: "/fibonacci" }]),
       ]} />

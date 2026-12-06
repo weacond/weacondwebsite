@@ -84,7 +84,7 @@ export default function FundingPage() {
         <meta name="description" content={L.subtitle} />
       </Head>
       <CalcLd slug="funding" />
-      <StructuredData items={[
+      <StructuredData data={[
         howToLd(L.howToTitle, L.howTo, "/funding"),
         breadcrumbLd([{ name: "Home", href: "/" }, { name: "Funding Rate Cost", href: "/funding" }]),
       ]} />

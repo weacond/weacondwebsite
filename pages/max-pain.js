@@ -125,7 +125,7 @@ export default function MaxPainPage() {
         <SeoHead title={L.title} description={L.subtitle} path="/max-pain" />
       </Head>
       <CalcLd slug="max-pain" />
-      <StructuredData items={[
+      <StructuredData data={[
         howToLd(L.howToTitle, L.howTo, "/max-pain"),
         breadcrumbLd([{ name: "Home", href: "/" }, { name: "Max Pain", href: "/max-pain" }]),
       ]} />

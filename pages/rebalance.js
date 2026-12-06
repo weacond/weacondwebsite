@@ -56,7 +56,7 @@ export default function RebalancePage() {
 
       </Head>
       <CalcLd slug="rebalance" />
-      <StructuredData items={[
+      <StructuredData data={[
         howToLd(L.howToTitle, L.howTo, "/rebalance"),
         breadcrumbLd([{ name: "Home", href: "/" }, { name: "Rebalancing Bonus", href: "/rebalance" }]),
       ]} />

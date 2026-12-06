@@ -50,7 +50,7 @@ export default function RPositionPage() {
         <SeoHead title={L.title} description={L.subtitle} path="/r-position" />
 </Head>
       <CalcLd slug="r-position" />
-      <StructuredData items={[
+      <StructuredData data={[
         howToLd(L.howToTitle, L.howTo, "/r-position"),
         breadcrumbLd([{ name: "Home", href: "/" }, { name: "R-Multiple Position Sizing", href: "/r-position" }]),
       ]} />

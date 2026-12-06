@@ -95,7 +95,7 @@ export default function OptionsPage() {
         <SeoHead title={L.title} description={L.subtitle} path="/options" />
 </Head>
       <CalcLd slug="options" />
-      <StructuredData items={[
+      <StructuredData data={[
         howToLd(L.howToTitle, L.howTo, "/options"),
         breadcrumbLd([{ name: "Home", href: "/" }, { name: "Options Chain · Volatility Surface", href: "/options" }]),
       ]} />

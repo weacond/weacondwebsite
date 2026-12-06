@@ -47,7 +47,7 @@ export default function ZScorePage() {
 
       </Head>
       <CalcLd slug="z-score" />
-      <StructuredData items={[
+      <StructuredData data={[
         howToLd(L.howToTitle, L.howTo, "/z-score"),
         breadcrumbLd([{ name: "Home", href: "/" }, { name: "Z-Score / Standardization", href: "/z-score" }]),
       ]} />

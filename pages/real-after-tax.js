@@ -52,7 +52,7 @@ export default function RealAfterTaxPage() {
         <SeoHead title={L.title} description={L.subtitle} path="/real-after-tax" />
 </Head>
       <CalcLd slug="real-after-tax" />
-      <StructuredData items={[
+      <StructuredData data={[
         howToLd(L.howToTitle, L.howTo, "/real-after-tax"),
         breadcrumbLd([{ name: "Home", href: "/" }, { name: "Real After-Tax Compound", href: "/real-after-tax" }]),
       ]} />

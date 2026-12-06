@@ -40,7 +40,7 @@ export default function KellyPage() {
         <SeoHead title={L.title} description={L.subtitle} path="/kelly" />
 </Head>
       <CalcLd slug="kelly" />
-      <StructuredData items={[
+      <StructuredData data={[
         howToLd(L.howToTitle, L.howTo, "/kelly"),
         breadcrumbLd([{ name: "Home", href: "/" }, { name: "Kelly Criterion", href: "/kelly" }]),
       ]} />

@@ -142,7 +142,7 @@ export default function PerformancePage() {
 
       </Head>
       <CalcLd slug="performance" />
-      <StructuredData items={[
+      <StructuredData data={[
         howToLd(L.howToTitle, L.howTo, "/performance"),
         breadcrumbLd([{ name: "Home", href: "/" }, { name: "Trade Journal / Performance", href: "/performance" }]),
       ]} />
