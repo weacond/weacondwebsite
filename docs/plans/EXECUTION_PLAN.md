@@ -1768,3 +1768,20 @@ public/ebooks/index.json       重写为新 25 本目录（清下划线、字段
 - **过程踩坑**：JSX 分段插入时 insert_line 落在函数中段（原文件 100 行非预估 89）→ sed 删除错位块复原后按 EOF 逐段追加；esbuild 每段即验（§0{ccc} 教训生效，本轮 JSX 零截断）。
 - **验证**：reviewDeck 10/10；定向守卫 14 文件 **47/47**（sitemapConsistency/howToCoverage/i18nParity/documentTitle/internalLinks/publicCanonical/formLabel/buttonType/clientConsole/a11yColor/structuredDataProp/crossLinks/linkIntegrity）；esbuild review/learning/resources 三页 OK；全量 **2885/2885**（0 fail，+10）。文档：三快照 2875→2885、文件 290→291、lib 188/193→189/194、pages 184→185、提交 →885。
 - **下一步候选**：① 词典卡源扩展（learningPath 模块→卡）；② 复习 streak/每日提醒（需 push 凭据）；③ E2E（Playwright）；④ journal 落库（产品决策）。
+- **下一步候选**：① 词典卡源扩展（learningPath 模块→卡）；② 复习 streak/每日提醒（需 push 凭据）；③ E2E（Playwright）；④ journal 落库（产品决策）。
+
+### §0{ggg} /review 留存层：streak 连续打卡 + 28 天热力图 + 每日目标（2026-12-06）
+
+- **动机**：§0{fff} 给 /review 装了 SM-2 引擎，本轮补「用户每天回来」的第二块砖——**留存机制**。三件套全部纯 localStorage（零凭据、数据不出端，与产品哲学一致；每日提醒需 VAPID 凭据、留待用户门禁后做）。
+- **`lib/reviewDeck.js` +6 纯函数**（向后兼容 v1 进度——旧数据无 history → {}，卡进度不丢）：
+  - `dayKey(ms)`——UTC "YYYY-MM-DD" 确定性日键（SSR/CSR 一致、无时区漂移）；
+  - `normalizeHistory`——非法键/负数/零/NaN 全丢，绝不抛；
+  - `recordPractice`——不可变，当日 +1；
+  - `practiceStreak`——current（今天/昨天练过才存活，**宽限日**：练到昨天今天没练不断签）+ longest（独立遍历）+ lastDay；未来日期数据 → current=0（诚实归零）；
+  - `activityWindow(history, now, 28)`——热力图数据（升序、含今天、缺日补 0）；
+  - `goalProgress`——{goal:10, today, remaining 钳 0, reached}。
+  - `loadProgress/serializeProgress` 扩展携带 history（第 2 可选参数，旧调用不破）。
+- **`pages/review.js`**：history state + grade() 每评一张 recordPractice + persist 双参 + reset 清 history；新卡片 UI：🔥 streak（current/longest）+ 每日目标进度条（达成 🎯 切换）+ 28 格热力图（grid-cols-7，4 档色阶 slate-100/indigo-200/400/600，title tooltip，role="img" + aria-label）。zh/en 各 +6 键（i18nParity 对称）。
+- **测试 +6**（16/16）：dayKey 确定性、normalizeHistory 丢非法、recordPractice 不可变+累加、streak 连击/宽限/断签/longest 独立/未来数据归零、热力图窗口升序补零、goal 钳制、history 向后兼容往返。过程修 1 处**测试期望错**（宽限日用例误把「未来日期」当宽限——引擎对、测试错，改为正确的「练到昨天今天没练」数据 + 补未来数据归零断言）；另修测试体误用 `require`（ESM）→ 顶部 import。
+- **验证**：esbuild JSX exit 0；定向守卫（i18nParity/documentTitle/a11yColor/howToCoverage/reviewDeck）26/26；全量 **2891/2891**（0 fail，+6）；三快照 2885→2891、提交 →886（文件数 291 不变——扩展既有文件）。
+- **下一步候选**：① learningPath 模块扩展卡源（词典→模块卡）；② E2E（Playwright）；③ journal 落库（产品决策）；④ 每日提醒（需 VAPID）。

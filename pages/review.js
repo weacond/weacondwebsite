@@ -14,7 +14,8 @@ import { scheduleCard } from "../lib/mastery";
 import {
   buildDeck, loadProgress, serializeProgress, mergeDeckProgress,
   sessionQueue, applyGrade, sessionSummary,
-  PROGRESS_KEY, DEFAULT_SESSION_LIMIT,
+  recordPractice, practiceStreak, activityWindow, goalProgress,
+  PROGRESS_KEY, DEFAULT_SESSION_LIMIT, DEFAULT_DAILY_GOAL,
 } from "../lib/reviewDeck";
 
 export default function ReviewPage() {
@@ -22,6 +23,7 @@ export default function ReviewPage() {
   const L = lang === "en" ? en : zh;
   const [loaded, setLoaded] = useState(false);
   const [cards, setCards] = useState([]);
+  const [history, setHistory] = useState({}); // 练习史 {day: count}（localStorage）
   const [queue, setQueue] = useState([]); // 本轮会话的卡 id 序列
   const [idx, setIdx] = useState(0);
   const [revealed, setRevealed] = useState(false);
@@ -39,19 +41,23 @@ export default function ReviewPage() {
     const progress = loadProgress(raw, now);
     const merged = mergeDeckProgress(buildDeck(GLOSSARY), progress, now);
     setCards(merged);
+    setHistory(progress.history || {});
     setLoaded(true);
   }, []);
 
   const now = useMemo(() => Date.now(), [loaded, reviewed]); // 每次评分后刷新「现在」
   const summary = useMemo(() => sessionSummary(cards, now), [cards, now]);
+  const streak = useMemo(() => practiceStreak(history, now), [history, now]);
+  const goal = useMemo(() => goalProgress(history, now), [history, now]);
+  const activity = useMemo(() => activityWindow(history, now, 28), [history, now]);
   const currentId = queue[idx] || null;
   const current = cards.find((c) => c.id === currentId) || null;
 
-  const persist = (nextCards) => {
+  const persist = (nextCards, nextHistory) => {
     try {
       const map = {};
       for (const c of nextCards) map[c.id] = c;
-      window.localStorage.setItem(PROGRESS_KEY, serializeProgress(map));
+      window.localStorage.setItem(PROGRESS_KEY, serializeProgress(map, nextHistory));
     } catch {
       /* 存储不可用 → 本轮进度留在内存，不崩 */
     }
@@ -67,9 +73,12 @@ export default function ReviewPage() {
 
   const grade = (quality) => {
     if (!current) return;
-    const { cards: next } = applyGrade(cards, current.id, quality, Date.now());
+    const ts = Date.now();
+    const { cards: next } = applyGrade(cards, current.id, quality, ts);
+    const nextHistory = recordPractice(history, ts); // 每评一张 = 一次练习（streak/热力图/目标）
     setCards(next);
-    persist(next);
+    setHistory(nextHistory);
+    persist(next, nextHistory);
     setReviewed((n) => n + 1);
     setRevealed(false);
     setIdx((i) => i + 1);
@@ -83,8 +92,9 @@ export default function ReviewPage() {
     } catch {
       /* ignore */
     }
-    const fresh = mergeDeckProgress(buildDeck(GLOSSARY), { version: 1, cards: {} }, Date.now());
+    const fresh = mergeDeckProgress(buildDeck(GLOSSARY), { version: 1, cards: {}, history: {} }, Date.now());
     setCards(fresh);
+    setHistory({});
     setQueue([]);
     setIdx(0);
     setRevealed(false);
@@ -143,6 +153,39 @@ export default function ReviewPage() {
               <div className="h-full bg-indigo-500 rounded-full transition-all" style={{ width: `${Math.round(summary.score * 100)}%` }} />
             </div>
           </div>
+
+          {/* 留存层：连续打卡 + 每日目标 + 28 天热力图（纯本地） */}
+          {loaded && (
+            <div className="bg-white rounded-xl border border-slate-200 p-4 mb-4">
+              <div className="flex items-center justify-between mb-3">
+                <div className="flex items-center gap-2">
+                  <span className="text-xl">🔥</span>
+                  <span className="text-sm font-semibold text-slate-800">
+                    {L.streak.replace("{n}", String(streak.current))}
+                  </span>
+                  {streak.longest > 0 && (
+                    <span className="text-xs text-slate-400">{L.best.replace("{n}", String(streak.longest))}</span>
+                  )}
+                </div>
+                <span className={`text-xs font-semibold ${goal.reached ? "text-green-700" : "text-slate-500"}`}>
+                  {goal.reached ? L.goalDone : L.goalLabel.replace("{t}", String(goal.today)).replace("{g}", String(goal.goal))}
+                </span>
+              </div>
+              {!goal.reached && (
+                <div className="mb-3 h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                  <div className="h-full bg-amber-400 rounded-full transition-all" style={{ width: `${Math.min(100, Math.round((goal.today / goal.goal) * 100))}%` }} />
+                </div>
+              )}
+              <div className="grid grid-cols-7 gap-1" role="img" aria-label={L.activityAria}>
+                {activity.map((d) => {
+                  const level = d.count === 0 ? 0 : d.count < 4 ? 1 : d.count < 10 ? 2 : 3;
+                  const cls = ["bg-slate-100", "bg-indigo-200", "bg-indigo-400", "bg-indigo-600"][level];
+                  return <div key={d.day} title={`${d.day}: ${d.count}`} className={`h-3.5 rounded-sm ${cls}`} />;
+                })}
+              </div>
+              <div className="text-[10px] text-slate-400 mt-1.5 text-right">{L.activity28}</div>
+            </div>
+          )}
 
           {!loaded && <p className="text-sm text-slate-400 text-center py-8">{L.loading}</p>}
           {/* 会话中：卡片 */}
@@ -261,6 +304,12 @@ const zh = {
   allCaughtUp: "全部完成 🎉 下次复习：{d}",
   dueHint: "今天有 {n} 张卡到期（单轮上限 12 张，防止一次性糊脸）",
   startReview: "开始复习",
+  streak: "连续打卡 {n} 天",
+  best: "最长 {n} 天",
+  goalLabel: "今日 {t}/{g} 张",
+  goalDone: "今日目标达成 🎯",
+  activity28: "近 28 天复习记录",
+  activityAria: "近 28 天复习热力图",
   linkGlossary: "概念词典",
   linkLearning: "学习路径",
   reset: "重置本地进度",
@@ -297,6 +346,12 @@ const en = {
   allCaughtUp: "All caught up 🎉 Next review: {d}",
   dueHint: "{n} cards due today (capped at 12 per round to avoid overload)",
   startReview: "Start review",
+  streak: "{n}-day streak",
+  best: "Best {n} days",
+  goalLabel: "Today {t}/{g} cards",
+  goalDone: "Daily goal reached 🎯",
+  activity28: "Reviews, last 28 days",
+  activityAria: "Review activity heatmap for the last 28 days",
   linkGlossary: "Glossary",
   linkLearning: "Learning Path",
   reset: "Reset local progress",

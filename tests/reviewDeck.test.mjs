@@ -3,7 +3,8 @@ import assert from "node:assert/strict";
 import {
   buildDeck, loadProgress, serializeProgress, mergeDeckProgress,
   sessionQueue, applyGrade, sessionSummary, daysUntilDue,
-  PROGRESS_KEY, PROGRESS_VERSION, DEFAULT_SESSION_LIMIT,
+  dayKey, normalizeHistory, recordPractice, practiceStreak, activityWindow, goalProgress,
+  PROGRESS_KEY, PROGRESS_VERSION, DEFAULT_SESSION_LIMIT, DEFAULT_DAILY_GOAL,
 } from "../lib/reviewDeck.js";
 import { GLOSSARY } from "../lib/glossary.js";
 
@@ -124,4 +125,96 @@ test("§reviewDeck{summary} 空集合优雅：全 0/null，不除零不抛", () 
 test("§reviewDeck{const} 存储键带版本（防旧数据语义冲突）", () => {
   assert.equal(PROGRESS_KEY, "weacond.review.v1");
   assert.ok(PROGRESS_KEY.includes("v1"));
+});
+
+// ── 留存层：history / streak / 热力图 / 每日目标 ──
+const DAY = 86400000;
+const TODAY_MS = Date.parse("2026-12-06T12:00:00Z");
+const TODAY = "2026-12-06";
+
+test("§reviewDeck{history} dayKey 确定性（UTC）+ normalizeHistory 丢非法", () => {
+  assert.equal(dayKey(TODAY_MS), TODAY);
+  assert.equal(dayKey(TODAY_MS - DAY), "2026-12-05");
+  assert.equal(dayKey(null), "1970-01-01"); // 0 兜底，不抛
+  const clean = normalizeHistory({
+    "2026-12-06": 5, "2026-12-05": 2.7, "bad-key": 3, "2026-1-1": 1,
+    "2026-12-04": -2, "2026-12-03": 0, "2026-12-02": "x",
+  });
+  assert.deepEqual(clean, { "2026-12-06": 5, "2026-12-05": 2 }); // floor；非法键/负/零/NaN 全丢
+  assert.deepEqual(normalizeHistory(null), {});
+  assert.deepEqual(normalizeHistory("x"), {});
+});
+
+test("§reviewDeck{history} recordPractice：不可变 + 同日累加", () => {
+  const h0 = {};
+  const h1 = recordPractice(h0, TODAY_MS);
+  const h2 = recordPractice(h1, TODAY_MS);
+  assert.deepEqual(h0, {}, "入参不可变");
+  assert.equal(h1[TODAY], 1);
+  assert.equal(h2[TODAY], 2);
+});
+
+test("§reviewDeck{streak} 连续段 + 宽限日 + 断签 + longest 独立", () => {
+  // 三天连击（12-04/05/06），今天练过 → current=3
+  const run3 = { "2026-12-04": 2, "2026-12-05": 3, "2026-12-06": 1 };
+  const s1 = practiceStreak(run3, TODAY_MS);
+  assert.equal(s1.current, 3);
+  assert.equal(s1.longest, 3);
+  assert.equal(s1.lastDay, TODAY);
+  // 宽限：练到昨天（12-05）、今天（12-06）还没练 → current 仍 =3（当天结束才断）
+  const grace = { "2026-12-03": 2, "2026-12-04": 3, "2026-12-05": 1 };
+  const s2 = practiceStreak(grace, TODAY_MS);
+  assert.equal(s2.current, 3);
+  assert.equal(s2.longest, 3);
+  // 未来日期数据（history 含「现在」之后的天）→ current=0（数据不一致，诚实归零）
+  const s2b = practiceStreak(run3, TODAY_MS - DAY);
+  assert.equal(s2b.current, 0);
+  // 断签：最后练习是 3 天前 → current=0，但 longest 保留
+  const s3 = practiceStreak(run3, TODAY_MS + 3 * DAY);
+  assert.equal(s3.current, 0);
+  assert.equal(s3.longest, 3);
+  // 两段不连续：3 连击 + 孤立一天 → longest=3
+  const broken = { ...run3, "2026-12-09": 1 };
+  const s4 = practiceStreak(broken, Date.parse("2026-12-09T12:00:00Z"));
+  assert.equal(s4.current, 1);
+  assert.equal(s4.longest, 3);
+  // 空 → 全 0
+  const s5 = practiceStreak({}, TODAY_MS);
+  assert.deepEqual(s5, { current: 0, longest: 0, lastDay: null });
+});
+
+test("§reviewDeck{activity} 热力图窗口：长度/升序/含今天/缺日补 0", () => {
+  const w = activityWindow({ "2026-12-06": 4, "2026-11-20": 2 }, TODAY_MS, 28);
+  assert.equal(w.length, 28);
+  assert.equal(w[27].day, TODAY, "最后一格是今天");
+  assert.equal(w[27].count, 4);
+  assert.equal(w[w.findIndex((d) => d.day === "2026-11-20")].count, 2);
+  assert.equal(w[0].count, 0, "窗口外补 0");
+  for (let i = 1; i < w.length; i++) assert.ok(w[i].day > w[i - 1].day, "升序");
+  assert.equal(activityWindow(null, TODAY_MS, 7).length, 7); // null 优雅
+});
+
+test("§reviewDeck{goal} 每日目标：计数/达成/remaining 钳 0/自定义目标", () => {
+  assert.equal(DEFAULT_DAILY_GOAL, 10);
+  const g1 = goalProgress({ [TODAY]: 3 }, TODAY_MS);
+  assert.deepEqual(g1, { goal: 10, today: 3, remaining: 7, reached: false });
+  const g2 = goalProgress({ [TODAY]: 12 }, TODAY_MS);
+  assert.equal(g2.remaining, 0, "超额钳 0 不为负");
+  assert.equal(g2.reached, true);
+  const g3 = goalProgress({}, TODAY_MS, 5);
+  assert.equal(g3.goal, 5);
+  assert.equal(g3.today, 0);
+  assert.equal(g3.reached, false);
+});
+
+test("§reviewDeck{progress} history 向后兼容：旧数据无 history → 卡进度不丢", () => {
+  const oldData = JSON.stringify({ version: PROGRESS_VERSION, cards: { sharpe: { ef: 2.5, reps: 2, interval: 6, dueMs: TODAY_MS } } });
+  const loaded = loadProgress(oldData, TODAY_MS);
+  assert.deepEqual(loaded.history, {}, "旧数据 → 空 history");
+  assert.equal(loaded.cards.sharpe.ef, 2.5, "卡进度完整保留");
+  // 往返：serialize(cards, history) → load 一致
+  const json = serializeProgress({ sharpe: loaded.cards.sharpe }, { [TODAY]: 7 });
+  const back = loadProgress(json, TODAY_MS);
+  assert.equal(back.history[TODAY], 7);
+  assert.equal(back.cards.sharpe.reps, 2);
 });
