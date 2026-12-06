@@ -1856,3 +1856,14 @@ public/ebooks/index.json       重写为新 25 本目录（清下划线、字段
 - **测试 +3**（mcpTools.test，照 csp 范式）：合成正弦K线 happy path（breakout_up + maxLevels 透传截断）/ 入参非法四态（缺失/minItems/未知字段/条目缺必填）/ 引擎拒绝（high<low → isError 带 reason）。
 - **验证**：定向守卫 113/113（mcpTools+mcpServer+toolCount+crossLinks）；全量 **2912/2912**（0 fail）；三快照 2909→2912、提交 →892；全仓 `63 个工具/63 tools/63 calculators` 残留 = 0；密钥扫描零命中。
 - **下一步候选**：① E2E（Playwright）；② journal 落库（产品决策）；③ 词典补 support/resistance 概念 → CONCEPT_BY_TOOL 映射（当前 concepts 为空，仅 compare+mcp 两区）。
+
+### §0{nnn} 技术面 4 概念入词典 + support-resistance 概念映射——CrossLinks 三区补齐（2026-12-07）
+
+- **动机**：§0{mmm} 声明的候选③。/support-resistance 页 CrossLinks 的 concepts 区一直为空（仅 compare+mcp 两区）；词典 76 条**零技术面概念**（无支撑/阻力/突破/摆动点）、无第 6 类别——技术面引擎在教育面「裸奔」：概念不可复习、无 related 互链入口。
+- **先调查后开发**：消费方全查（crossLinks.js 精确+反向映射 / reviewDeck buildDeck category 直通 / pages/glossary groupedGlossary 动态分组 / search.js buildIndex 动态索引 / CrossLinks 组件双语渲染）——**全动态消费零硬编码**，新概念自动落全站；glossary 守卫锁 related 为 string（非数组）；reviewDeck 测试无硬编码卡数断言（76/92 均不锁定）。
+- **`lib/glossary.js`**：+1 类别 `technical`（技术面分析 / Technical Analysis，order 5）+4 概念——`swingPoint` 摆动点（分形极值，窗口默认 2）/ `supportLevel` 支撑位（0.75% 容差聚类质心，强度=触碰封顶 5 次+新近度）/ `resistanceLevel` 阻力位（镜像+极性翻转）/ `breakout` 突破（0.25% 缓冲+3 根确认窗，最近穿越获胜）；定义严格对齐引擎常量（§0{lll}），related 全指 `/support-resistance`（string，守卫约束）。
+- **`lib/crossLinks.js`**：`CONCEPT_BY_TOOL["support-resistance"]` = 4 概念精确映射（教学链路序：摆动→支撑/阻力→突破）；`const` → `export const`（测试直接锁定精确映射，不依赖反向映射兜底——additive 变更）。
+- **测试 +2**（2912→2914）：glossary「技术面 4 概念已入词典」守卫（category/related/双语完整 + technical 类别注册）；crossLinks 测试 11（CONCEPT_BY_TOOL deepEqual 锁定 + crossLinksFor 联合解析 + 双语标题 + /glossary href）。既有守卫同步：known href 白名单 +`/support-resistance`、「覆盖 5 个类别」→「覆盖 6 个类别」。
+- **用户视角**：/support-resistance 页「相关概念」区 0→4（摆动点/支撑位/阻力位/突破 → /glossary）；/glossary 第 6 类别「技术面分析」；/review 卡堆 92→96（词典 76→80 + 16 模块），4 新卡自动聚 `/support-resistance` 簇（interleaving + 簇可视化自动生效）；全站搜索「支撑」/「breakout」中英文直达工具页+概念卡（indexStats terms 76→80）。
+- **验证**：定向守卫 44/44（glossary+crossLinks+reviewDeck+i18nParity）；全量 **2914/2914**（0 fail，+2）；运行时端到端（concepts 4 概念双语 / technical 组 ×4 / fullDeck 96 新卡全聚簇 / search 中英命中 / indexStats {tools:98,terms:80,total:178}）；三快照 2912→2914、提交 →893；密钥扫描零命中。
+- **下一步候选**：① 词典卡 /review 徽章双语化（EN 模式现显示 category 原串——全部 80 张词典卡的既有行为）；② E2E（Playwright）；③ journal 落库（产品决策）；④ fibonacci/pivots 页概念映射补齐（词典已有 fibTime 条目但无精确映射，两页 concepts 区同样为空）。

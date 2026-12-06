@@ -6,6 +6,7 @@ import path from "node:path";
 import {
   crossLinksFor,
   hasCrossLinks,
+  CONCEPT_BY_TOOL,
   MCP_NAME_BY_SLUG,
   SLUG_BY_MCP_NAME,
   mcpPageHref,
@@ -143,6 +144,28 @@ test("期权系三角：互链双向闭环 + 概念映射 + 页面渲染", () =>
   // 概念 id 必须真实存在于词典（防映射到拼错/已删概念）
   for (const id of ["ivrank", "breakeven", "probprofit"]) {
     assert.doesNotThrow(() => getGlossaryTerm(id), `词典概念 ${id} 应存在`);
+  }
+});
+
+// 11) 技术面引擎概念（2026-12，§0{nnn}）：/support-resistance 精确概念映射——
+//     摆动点→聚类→水平位→突破全链路四概念。CONCEPT_BY_TOOL 直接锁定（不依赖反向映射兜底），
+//     crossLinksFor 联合解析后每个 id 都必须在词典可解析且双语完整。
+test("support-resistance 概念映射：技术面 4 概念精确锁定 + 词典可解析", () => {
+  const expected = ["swingPoint", "supportLevel", "resistanceLevel", "breakout"];
+  assert.deepEqual(
+    CONCEPT_BY_TOOL["support-resistance"],
+    expected,
+    "CONCEPT_BY_TOOL 精确映射应锁定 4 个技术面概念"
+  );
+  const c = crossLinksFor("support-resistance");
+  const ids = c.concepts.map((x) => x.id);
+  for (const id of expected) {
+    assert.ok(ids.includes(id), `concepts 应含 ${id}（当前 ${ids.join(",")}）`);
+    assert.doesNotThrow(() => getGlossaryTerm(id), `词典概念 ${id} 应存在`);
+  }
+  for (const x of c.concepts) {
+    assert.ok(x.term && x.termEn, `${x.id} 概念缺双语标题`);
+    assert.equal(x.href, "/glossary", `${x.id} 概念 href 应指向 /glossary`);
   }
 });
 
