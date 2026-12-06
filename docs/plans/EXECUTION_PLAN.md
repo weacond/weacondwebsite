@@ -1731,3 +1731,15 @@ public/ebooks/index.json       重写为新 25 本目录（清下划线、字段
 - **过程踩坑**：editor 分段写入连环截断 3 次（输入区后半丢失/zh 字典尾部丢失/重复残片）——esbuild JSX 校验逐次暴露，逐一补齐后 277 行编译通过。教训：>150 行 JSX 页分段写后必须立即 esbuild 校验，不能等全部段写完。
 - **验证**：定向守卫 10 文件 39/39；全量 **2868/2868**（0 fail，+4）；sitemap 快照再生成 122 条；密钥扫描零命中。文档：三快照 2864→2868、文件 289→290、pages 183→184、提交 →882。
 - **下一步候选**：① E2E（Playwright）真实用户流；② journal 落库（产品决策待授权）；③ `/putseller` 页互链到 /csp-wheel（crossLinks 深化）。
+- **下一步候选**：① E2E（Playwright）真实用户流；② journal 落库（产品决策待授权）；③ `/putseller` 页互链到 /csp-wheel（crossLinks 深化）。
+
+### §0{ddd} 期权系三角互链：putseller ↔ csp-wheel ↔ options-payoff（2026-12-06）
+
+- **动机**：§0{ccc} 的 /csp-wheel 是孤岛页——put 卖方用户（/putseller 受众）无从发现它。互链是零成本发现路径，且三页构成自然漏斗：**筛选器（批量选标的）→ 单契约收益/Wheel（csp-wheel 决定卖不卖、何时 roll）→ 盈亏图（options-payoff 看风险形状）**。
+- **交付（lib/crossLinks.js 单一事实源）**：
+  - `CONCEPT_BY_TOOL` 增 `putseller: [ivrank, breakeven, probprofit]` + `csp-wheel: [ivrank, breakeven]`（概念均实存于词典，getGlossaryTerm 校验）；
+  - `COMPARE_BY_TOOL` 增期权系三角三条目（putseller/csp-wheel/options-payoff 两两互指）——**核查无键冲突**：既有 `payoff` 键（→expectancy/sharpe）与 `options-payoff` 是两个不同工具，互不覆盖（运行时实测确认）。
+- **页面接线**：putseller.js + csp-wheel.js 各加 `import CrossLinks` + `<CrossLinks slug=…/>`（Footer 前）；options-payoff 页本就渲染 CrossLinks，映射加入后自动获得三角链接。CrossLinks 组件双语/空返回 null 特性复用，页面零新 i18n 键（i18nParity 不受扰）。
+- **守卫 `tests/crossLinks.test.mjs` 第 10 条**：三角双向闭环（每页 compare 含另两页）+ 概念映射非空 + 三页都渲染 `<CrossLinks>` + 概念 id 实存。**必要性**：三页不在 MCP_NAME_BY_SLUG，既有第 2/3/4 条测试扫不到——单独锁死。补 `getGlossaryTerm` import（写测试时发现未导入，先于运行修掉）。
+- **验证**：crossLinks **10/10**；esbuild putseller+csp-wheel 双页 OK；全量 **2869/2869**（0 fail，+1）；运行时实测 crossLinksFor 三页输出正确（compare/concepts 全解析）。文档：三快照 2868→2869、提交 →883。
+- **下一步候选**：① E2E（Playwright）真实用户流；② journal 落库（产品决策待授权）；③ /verify ↔ /strategies 深链已通（§0{xx}），可考虑 ledger 分享卡加 csp-wheel 类工具页互推。

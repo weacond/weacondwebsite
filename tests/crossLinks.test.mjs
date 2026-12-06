@@ -12,6 +12,7 @@ import {
 } from "../lib/crossLinks.js";
 import { TOOLS as MCP_TOOLS } from "../lib/mcp/tools.js";
 import { getToolBySlug } from "../lib/toolsIndex.js";
+import { getGlossaryTerm } from "../lib/glossary.js";
 
 // MCP 工具名集合（反向校验：引擎里引用的 MCP 名必须真实存在）
 const MCP_NAMES = new Set(MCP_TOOLS.map((t) => t.name));
@@ -115,6 +116,34 @@ test("/mcp 页已接入反向计算器链接", () => {
   const src = fs.readFileSync(path.join(PAGES, "mcp.js"), "utf8");
   assert.ok(src.includes("mcpPageHref"), "mcp.js 应使用 mcpPageHref");
   assert.ok(src.includes('from "../lib/crossLinks.js"'), "mcp.js 应 import crossLinks");
+});
+
+// 10) 期权系三角互链（2026-12，§0{ddd}）：putseller ↔ csp-wheel ↔ options-payoff
+//     三页互为 compare 兄弟、概念映射非空、且页面都渲染 <CrossLinks>。
+//     这三页不在 MCP_NAME_BY_SLUG 里，上面第 2/3/4 条测试扫不到——本条单独锁死。
+test("期权系三角：互链双向闭环 + 概念映射 + 页面渲染", () => {
+  const trio = ["putseller", "csp-wheel", "options-payoff"];
+  for (const slug of trio) {
+    const c = crossLinksFor(slug);
+    const siblings = c.compare.map((x) => x.slug);
+    for (const other of trio.filter((s) => s !== slug)) {
+      assert.ok(siblings.includes(other), `${slug} 的 compare 应含 ${other}（当前 ${siblings.join(",")}）`);
+    }
+    assert.ok(c.concepts.length > 0, `${slug} 应有相关概念映射`);
+    const src = fs.readFileSync(path.join(PAGES, slug + ".js"), "utf8");
+    assert.ok(
+      src.includes(`<CrossLinks slug="${slug}" />`),
+      `${slug} 页应渲染 <CrossLinks slug="${slug}" />`
+    );
+    assert.ok(
+      src.includes('import CrossLinks from "../components/CrossLinks"'),
+      `${slug} 页应 import CrossLinks`
+    );
+  }
+  // 概念 id 必须真实存在于词典（防映射到拼错/已删概念）
+  for (const id of ["ivrank", "breakeven", "probprofit"]) {
+    assert.doesNotThrow(() => getGlossaryTerm(id), `词典概念 ${id} 应存在`);
+  }
 });
 
 console.log(`✅ crossLinks 全部通过（${mappedSlugs.length} 个映射 slug）`);

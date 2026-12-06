@@ -3,6 +3,7 @@
 import { useLanguage } from "../contexts/LanguageContext";
 import Navbar from "../components/Navbar";
 import Footer from "../components/Footer";
+import CrossLinks from "../components/CrossLinks";
 import Head from "next/head";
 import CalcLd from "../components/CalcLd";
 import StructuredData from "../components/StructuredData";
@@ -250,6 +251,7 @@ export default function PutSellingPage() {
           </p>
         </section>
       </main>
+      <CrossLinks slug="putseller" />
       <Footer />
     </div>
   );

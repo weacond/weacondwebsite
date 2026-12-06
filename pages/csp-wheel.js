@@ -1,6 +1,7 @@
 import { useState } from "react";
 import Navbar from "../components/Navbar";
 import Footer from "../components/Footer";
+import CrossLinks from "../components/CrossLinks";
 import { useLanguage } from "../contexts/LanguageContext";
 import Head from "next/head";
 import CalcLd from "../components/CalcLd";
@@ -143,6 +144,7 @@ export default function CspWheelPage() {
           <p className="text-xs text-slate-400 leading-relaxed">{L.disclaimer}</p>
         </div>
       </section>
+      <CrossLinks slug="csp-wheel" />
       <Footer />
     </div>
   );
