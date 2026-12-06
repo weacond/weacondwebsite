@@ -1652,3 +1652,13 @@ public/ebooks/index.json       重写为新 25 本目录（清下划线、字段
 - **验证**：全量 **2833/2833**（0 fail，较 §0{ss} +8）；esbuild JSX 转换 OK；定向守卫 17/17；开发中抓到并修掉 1 个引擎真 bug（默认参数只兜 undefined、null 直穿抛错 → 可选链自兜）。
 - **文档同步**：三快照 2825→2833 用例、文件 284→285、lib 184/189→185/190；提交数 →875。
 - **仍留（需显式授权）**：① `/journal` 独立导入向导 + 落库（产品决策）；② `push`。下一步候选：purged 组合交叉验证（CPCV）/ 公开验证绩效页骨架。
+
+### §0{uu} 2026-12-06 回测诚信深化 II：Purged Walk-Forward 样本外审计（CPCV 家族）+ /backtest 接线
+
+- **背景**：§0{tt} 的 DSR 校正「N 次试验挑最好」的选择偏差；本回合补姊妹篇——**跨段稳定性**：把逐期收益分成带防护带的连续测试段（purge 掐头防回看指标泄漏、embargo 掐尾防邻段前渗），量化 IS→OOS 衰减与正收益段占比。López de Prado《Advances in Financial ML》(2018) 的确定性 walk-forward 成员。
+- **引擎** `lib/purgedWalkForward.js`（纯函数、零依赖、SSR/Edge 安全）：`cvVerdict` 四档（fragile：正段<50%；consistent：正段≥60% 且 OOS≥半IS；degrading：IS>0 但 OOS<半IS；mixed 兜底）+ `purgedWalkForward`（均分 k 折、末段吃余数、防护带内观测不参与统计、折不足 minFold=5 诚实跳过不硬凑）。graceful：null/n<folds/防护带过宽 → {valid:false,reason}，永不抛、永不 NaN、不改入参；assumptions[] 全披露（含关键诚实边界：**非重训练式 CPCV，不能追溯修复参数选择泄漏**）；notAdvice:true。复用零（mean/std 自含，口径与 risk.js 一致 n−1）。
+- **页面** `pages/backtest.js`：新增「样本外审计（去泄漏 Walk-Forward）」卡（IS vs OOS 均值+SR / 衰减 / 正段占比 / verdict 徽章 + 折数输入 2–20 + 假设折叠）。防护带固定 purge=1/embargo=1（假设披露）；zh/en 8 键对称；label htmlFor 关联。equityCurve<26 点或引擎判 invalid → 整卡不渲染（优雅降级）。
+- **测试** `tests/purgedWalkForward.test.mjs`（8 例，确定性构造器、无 RNG）：verdict 阈值边界 / 全序列不重不漏覆盖（含末段余数）/ **purge 与 embargo 真生效**（折头尾异常值剔除→均值下降、折边界位移精确断言）/ 稳定性方向性（全正→consistent、负段占多→fragile）/ decay 语义（无防护带 OOS≡IS）/ graceful（钳制+过滤+拒绝硬算）/ 纯函数性 / 常数序列退化。
+- **验证**：全量 **2841/2841**（0 fail，较 §0{tt} +8）；esbuild OK；定向守卫（i18nParity/formLabel/financialCalc/documentTitle/a11yColor）0 fail。**开发中抓到并修掉 2 个引擎真 bug**：① 常数序列浮点累加噪声（std~1e-18）致 Sharpe 爆到 2.8e15 → periodSharpe 加 1e-12 退化阈值（真实数据逐期 std ≥1e-4 量级，不误伤）；② `decay.sharpeDrop` 误引用 `isStats.sharpe`（meanStd 只返回 {mean,std}）→ undefined 参与运算成 NaN → 改显式 `periodSharpe(returns)`。两 bug 均由测试先行暴露。
+- **文档同步**：三快照 2833→2841 用例、文件 285→286、lib 185/190→186/191；提交数 →876。
+- **仍留（需显式授权）**：① `/journal` 独立导入向导 + 落库（产品决策）；② `push`。下一步：公开验证绩效页骨架（接指纹链）或真·重训练式 CPCV（训练段重优化，工程量大、列后续）。

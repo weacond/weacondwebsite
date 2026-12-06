@@ -14,6 +14,7 @@ import { PRESET_MARKETS, generateMockCandles, runFullBacktest } from "../lib/mar
 import { riskProfileFromEquity, kellyFraction, fractionalKelly, riskBudget, probabilityOfRuin, maxDrawdownStats } from "../lib/risk.js";
 import { assessWinRate } from "../lib/winRateStats.js";
 import { deflatedSharpeSummary } from "../lib/deflatedSharpe.js";
+import { purgedWalkForward } from "../lib/purgedWalkForward.js";
 import { buildExecutableRun } from "../lib/strategyExecution.js";
 import { strategyMetrics } from "../lib/marketplace.js";
 
@@ -121,6 +122,7 @@ export default function BacktestPage() {
   const [optResult, setOptResult] = useState(null);
   const [optTarget, setOptTarget] = useState("sharpe");
   const [dsrTrials, setDsrTrials] = useState(1); // 多重检验校正：试过的参数/策略组合数 N（优化器跑过自动带入）
+  const [pwfFolds, setPwfFolds] = useState(5);   // Purged Walk-Forward：折数（防护带固定 purge=1/embargo=1，假设中披露）
   const [runningOpt, setRunningOpt] = useState(false);
   const [includeCmf, setIncludeCmf] = useState(false);
   const [includeKeltner, setIncludeKeltner] = useState(false);
@@ -1002,6 +1004,70 @@ export default function BacktestPage() {
               );
             })()}
 
+          {/* Purged Walk-Forward 样本外审计（CPCV 家族：防护带防跨段泄漏，量化 IS→OOS 衰减与跨段稳定性） */}
+          {result?.equityCurve &&
+            (() => {
+              const ec = result.equityCurve;
+              if (!Array.isArray(ec) || ec.length < 26) return null; // 折宽须 ≥ minFold(5)+防护带(2)：至少 7×(5+2)≈50？保守取 26 起步、引擎再验
+              const per = [];
+              for (let i = 1; i < ec.length; i++) {
+                const a = ec[i - 1]?.value, b = ec[i]?.value;
+                if (Number.isFinite(a) && Number.isFinite(b) && a > 0) per.push(b / a - 1);
+              }
+              const pwf = purgedWalkForward({ returns: per, folds: pwfFolds, purge: 1, embargo: 1 });
+              if (!pwf.valid) return null;
+              const vColor = pwf.verdict === "consistent" ? "text-green-600"
+                : pwf.verdict === "fragile" ? "text-red-600"
+                : pwf.verdict === "degrading" ? "text-orange-600" : "text-slate-500";
+              const vLabel = {
+                consistent: lang === "en" ? "Consistent across segments" : "跨段稳定",
+                fragile: lang === "en" ? "Fragile — likely overfit" : "脆弱——疑似过拟合",
+                degrading: lang === "en" ? "Marked IS→OOS decay" : "样本内→外明显衰减",
+                mixed: lang === "en" ? "Mixed evidence" : "证据混合",
+              }[pwf.verdict] || pwf.verdict;
+              const pct = (x) => `${(x * 100).toFixed(2)}%`;
+              return (
+                <div className="bg-white rounded-xl p-6 shadow-sm border border-slate-100 mb-8">
+                  <div className="flex items-center justify-between flex-wrap gap-2 mb-3">
+                    <h3 className="font-semibold">{L.pwfTitle}</h3>
+                    <span className={`text-sm font-bold ${vColor}`}>{vLabel}</span>
+                  </div>
+                  <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                    <div className="text-center">
+                      <div className="text-xs text-slate-400">{L.pwfIS}</div>
+                      <div className="font-bold text-lg">{pct(pwf.is.mean)}<span className="text-xs text-slate-400 ml-1">SR {pwf.is.sharpe.toFixed(2)}</span></div>
+                    </div>
+                    <div className="text-center">
+                      <div className="text-xs text-slate-400">{L.pwfOOS}</div>
+                      <div className={`font-bold text-lg ${pwf.oos.mean >= 0 ? "text-green-600" : "text-red-600"}`}>{pct(pwf.oos.mean)}<span className="text-xs text-slate-400 ml-1">SR {pwf.oos.sharpe.toFixed(2)}</span></div>
+                    </div>
+                    <div className="text-center">
+                      <div className="text-xs text-slate-400">{L.pwfDecay}</div>
+                      <div className={`font-bold text-lg ${pwf.decay.meanDrop <= 0 ? "text-green-600" : "text-orange-500"}`}>{pct(pwf.decay.meanDrop)}</div>
+                    </div>
+                    <div className="text-center">
+                      <div className="text-xs text-slate-400">{L.pwfPos}</div>
+                      <div className="font-bold text-lg text-indigo-600">{pwf.positiveFolds}/{pwf.perFold.length}</div>
+                    </div>
+                  </div>
+                  <div className="mt-3 flex items-center gap-2 flex-wrap">
+                    <label htmlFor="pwf-folds" className="text-xs text-slate-500">{L.pwfFolds}</label>
+                    <input id="pwf-folds" type="number" min="2" max="20" step="1" value={pwfFolds}
+                      onChange={(e) => setPwfFolds(Math.min(20, Math.max(2, Math.floor(Number(e.target.value) || 5))))}
+                      className="w-24 px-2 py-1 border rounded text-sm" />
+                    <span className="text-xs text-slate-400">{L.pwfFoldsHint}</span>
+                  </div>
+                  <p className="text-xs text-slate-400 mt-3">{L.pwfHint}</p>
+                  <details className="mt-2">
+                    <summary className="text-xs text-slate-500 cursor-pointer">{lang === "en" ? "Assumptions & method (purged walk-forward)" : "假设与方法（去泄漏 walk-forward）"}</summary>
+                    <ul className="mt-2 space-y-1 text-xs text-slate-400 list-disc pl-4">
+                      {pwf.assumptions.map((a, i) => <li key={i}>{a}</li>)}
+                    </ul>
+                  </details>
+                </div>
+              );
+            })()}
+
           {/* 全策略对比 */}
           {sortedComparison && (
             <div className="bg-white rounded-xl p-6 shadow-sm border border-slate-100 mb-8">
@@ -1248,6 +1314,9 @@ const zh = {
   dsrTitle: "去幻 Sharpe（多重检验校正）", dsrObserved: "观测 Sharpe", dsrHurdle: "试验门槛 SR₀*", dsrHaircut: "扣减（观测−门槛）", dsrPs: "PSR(SR>0)",
   dsrTrials: "试验组合数 N", dsrTrialsHint: "你在同一数据上试过的参数/策略组合数（跑参数优化会自动带入）；越大门槛越高。",
   dsrHint: "试得越多，纯靠运气也能挑出漂亮 Sharpe（选择偏差）。DSR≥0.95 才算通过多重检验校正；它不替代样本外验证。",
+  pwfTitle: "样本外审计（去泄漏 Walk-Forward）", pwfIS: "样本内（全段）", pwfOOS: "样本外（纯测试段）", pwfDecay: "IS→OOS 衰减", pwfPos: "正收益段",
+  pwfFolds: "折数", pwfFoldsHint: "序列均分的测试段数；每段掐头去尾各 1 期作防护带（防跨段泄漏）。",
+  pwfHint: "把序列分成若干测试段、段间留防护带后重算统计：样本外均值与正段占比才是「策略跨段还灵不灵」的诚实证据。注意：参数是看着全量数据挑的，本审计度量跨段稳定性、不能追溯修复选择泄漏。",
 };
 const en = {
   title: "Strategy Backtest", subtitle: "Select strategy, configure parameters, run backtest, view metrics",
@@ -1293,5 +1362,8 @@ const en = {
   dsrTitle: "Deflated Sharpe (multiple-testing correction)", dsrObserved: "Observed Sharpe", dsrHurdle: "Trial hurdle SR₀*", dsrHaircut: "Haircut (obs − hurdle)", dsrPs: "PSR(SR>0)",
   dsrTrials: "Trial combinations N", dsrTrialsHint: "Param/strategy combos you tried on this data (auto-filled when you run the optimizer); the bigger N, the higher the hurdle.",
   dsrHint: "The more trials you run, the easier luck alone finds a pretty Sharpe (selection bias). DSR ≥ 0.95 means it passes the multiple-testing correction; it does not replace out-of-sample validation.",
+  pwfTitle: "Out-of-sample audit (purged walk-forward)", pwfIS: "In-sample (full)", pwfOOS: "Out-of-sample (pure test folds)", pwfDecay: "IS→OOS decay", pwfPos: "Positive folds",
+  pwfFolds: "Folds", pwfFoldsHint: "Number of contiguous test segments; each keeps a 1-period guard band at both ends (prevents cross-segment leakage).",
+  pwfHint: "Split the series into test folds with guard bands and recompute: the OOS mean and positive-fold ratio are the honest evidence of whether the strategy holds across segments. Note: params were chosen seeing all data — this measures cross-segment stability, it cannot retroactively fix selection leakage.",
 };
 
