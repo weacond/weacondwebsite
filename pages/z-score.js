@@ -3,6 +3,7 @@
 import { useState, useMemo } from "react";
 import Navbar from "../components/Navbar";
 import Footer from "../components/Footer";
+import CrossLinks from "../components/CrossLinks";
 import { useLanguage } from "../contexts/LanguageContext";
 import Head from "next/head";
 import SeoHead from "../components/SeoHead.js";
@@ -123,6 +124,7 @@ export default function ZScorePage() {
           </p>
         </div>
       </section>
+      <CrossLinks slug="z-score" />
       <Footer />
     </div>
   );

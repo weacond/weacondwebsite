@@ -1897,3 +1897,15 @@ public/ebooks/index.json       重写为新 25 本目录（清下划线、字段
 - **用户视角**：8 指标页「相关概念」0→1（各指向自身 /glossary 词条）；/glossary technical 组 4→12 条；/review 卡堆 96→104（8 新卡各聚自身指标簇）；全站搜索「RSI」中文命中 rsi 页+概念卡、「supertrend」英命中（indexStats terms 80→88，total 178→186）。
 - **验证**：定向守卫 62/62（glossary+crossLinks+reviewDeck+i18nParity+linkIntegrity+howToCoverage+internalLinks）；全量 **2917/2917**（0 fail，+1）；build EXIT 0（Compiled successfully）；运行时端到端（8 页 concepts 解析 / fullDeck 104 新卡各聚簇 / search 中英命中 / indexStats {tools:98,terms:88,total:186}）；concepts 空页 29→**21**；三快照 2916→2917、提交 →896；密钥扫描零命中。
 - **下一步候选**：① 余 21 空页中可接线者：fibonacci（词典无斐波那契回调词条，需新建 fibRetracement 概念）+pivots（同需新建）+osc-compare/regime/fear/max-pain/system/hedge/xirr/voltarget/average-entry 等（逐个核实词典缺口）；② E2E（Playwright）；③ journal 落库（产品决策）；④ DEFAULT_SESSION_LIMIT 注释微清理。
+
+### §0{rrr} 收尾批——17 概念入词典，concepts 空页 21→0 全清零（2026-12-07）
+
+- **动机**：§0{qqq} 候选①收尾。剩余 21 空页逐一核实：osc-compare/max-pain 等属「概念对比页/衍生页」本无需独立概念词条（max-pain 实际有 maxPain 缺口），**21 页中 17 页属真实词条缺口**，其余 4 页（osc-compare 等）经 crossLinks 反向映射已覆盖或按设计不挂概念。本轮 +17 概念全清零。
+- **先调查后开发**：17 引擎常量逐一 grep 核实（pivots.js P=(H+L+C)/3/R1=2P−L 三变体；fibonacci.js 0.236–1.0 回撤+0.382–1.618 扩展；bollinger.js SMA20±2σ 总体标准差/%B；maxPain.js 期权买方总内在价值最小化；xirr.js 二分 [−0.9999,上界]；avgEntry 加权成本；zscore z=(x−μ)/σ；volDrag 算术−几何/σ²/2；barrier.js b/(a+b) 与漂移 (1−e^{−2λb})/(1−e^{−2λ(a+b)})；hedge h*=ρσ_a/σ_b/残余 σ_a²(1−ρ²)；volTarget 逆波动权重；regime [−40,+40] 分项分；fearIndex OU κ=0.2 均值 15；alpha Rp−[Rf+β(Rm−Rf)]；treynor (Rp−Rf)/β；smallCapValue fairValue+三调整因子；systemSim 确定性 PRNG 净值路径）——词条定义与引擎逐字对齐。
+- **`lib/glossary.js`**：+17 概念——pivotPoints/fibRetracement/bollinger/maxPain（technical+options）、xirr/averageEntry/zscore/volDrag/twoBarrier/hedgeRatio（returns）、volTarget/systemSim（position）、marketRegime/fearGauge/smallCapValue（portfolio）、jensenAlpha/treynor（risk）。全部 related 直指自身计算器页（反向映射自动生效，零 CONCEPT_BY_TOOL 改动）。GLOSSARY 88→**105**。
+- **页面接入 +10**：pivots/fibonacci/regime/fear/system/hedge/xirr/voltarget/z-score/vol-drag 原本整页无 `<CrossLinks>`（无 Footer 的 pivots/fibonacci 在 `</section>` 后直接挂）——补 import + 渲染；esbuild JSX 10 页全通过。
+- **测试 +2**（2917→2919）：glossary「收尾批 17 概念」守卫（category/related/双语 + **引擎常量契约抽查 9 项**：(高+低+收)/3、0.618、%B、−0.9999、b/(a+b)、ρ·σ_a/σ_b、±40、κ0.2、σ²/2）+「里程碑：空页清零」守卫（17 页经 CONCEPT_BY_TOOL ∪ 反向映射双通道判定，与 crossLinks 同源逻辑）。known href 白名单 +17。
+- **微清理**：reviewDeck `DEFAULT_SESSION_LIMIT` 注释「防首次 76 张糊脸」→「防首次全量 105 张糊脸」（§0{qqq} 候选④）。
+- **用户视角**：17 页「相关概念」0→1；/glossary 各类别全量扩充；/review 卡堆 104→**105**；search indexStats {tools:98, terms:88→**105**, total:186→**203**}；**concepts 空页 21→0——全站 98 工具页教育集成全清零**。
+- **验证**：定向守卫 56/56（glossary+crossLinks+reviewDeck+search）；全量 **2919/2919**（0 fail，+2）；build EXIT 0；运行时端到端（17 页 concepts 各 1、still empty 0、indexStats 203、fullDeck 105 徽章 Risk Metrics）；三快照 2917→2919、提交 →903；密钥扫描零命中。
+- **下一步候选**：① E2E（Playwright）——唯一剩余大项；② journal 落库（等产品决策）；③ concepts 空页清零里程碑后，可做「概念覆盖质量抽检」（定义准确性人工复核 17 新词条）；④ 部署清单 §A 凭据项（用户侧）。

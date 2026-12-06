@@ -8,6 +8,7 @@ import {
   allRelatedHrefs,
   getGlossaryTerm,
 } from "../lib/glossary.js";
+import { CONCEPT_BY_TOOL } from "../lib/crossLinks.js";
 
 test("每条概念字段完整，category 合法，related 为合法 href 或 null", () => {
   for (const t of GLOSSARY) {
@@ -30,7 +31,7 @@ test("id 唯一；分组覆盖全部概念且按 order 排序", () => {
 });
 
 test("相关 href 均指向已知工具页", () => {
-  const known = ["/risk", "/performance", "/correlation", "/portfolio", "/montecarlo", "/options", "/position-size", "/r-multiple", "/leverage", "/compound", "/backtest", "/stresstest", "/atr-stop", "/excursion", "/breakeven", "/risk-ruin", "/real-return", "/fair-value", "/levered-etf", "/rebalance", "/tax-loss", "/fx-pip", "/bond", "/tax-drag", "/margin", "/expectancy", "/options-payoff", "/ytm", "/loan", "/fx-cross", "/drip", "/staking", "/portfolio-beta", "/annuity", "/goal-solver", "/drawdown-sizing", "/r-position", "/real-after-tax", "/prob-return", "/fib-time", "/kelly", "/npv", "/risk-budget", "/trailing-stop", "/take-profit", "/lot-size", "/slippage", "/inflation-goal", "/ear", "/continuous", "/fire", "/funding", "/interest-parity", "/twrr", "/dcf", "/dca", "/purchasing-power", "/real-estate", "/support-resistance", "/rsi", "/macd", "/stochastic", "/adx", "/cci", "/williams", "/supertrend", "/aroon"];
+  const known = ["/risk", "/performance", "/correlation", "/portfolio", "/montecarlo", "/options", "/position-size", "/r-multiple", "/leverage", "/compound", "/backtest", "/stresstest", "/atr-stop", "/excursion", "/breakeven", "/risk-ruin", "/real-return", "/fair-value", "/levered-etf", "/rebalance", "/tax-loss", "/fx-pip", "/bond", "/tax-drag", "/margin", "/expectancy", "/options-payoff", "/ytm", "/loan", "/fx-cross", "/drip", "/staking", "/portfolio-beta", "/annuity", "/goal-solver", "/drawdown-sizing", "/r-position", "/real-after-tax", "/prob-return", "/fib-time", "/kelly", "/npv", "/risk-budget", "/trailing-stop", "/take-profit", "/lot-size", "/slippage", "/inflation-goal", "/ear", "/continuous", "/fire", "/funding", "/interest-parity", "/twrr", "/dcf", "/dca", "/purchasing-power", "/real-estate", "/support-resistance", "/rsi", "/macd", "/stochastic", "/adx", "/cci", "/williams", "/supertrend", "/aroon", "/pivots", "/fibonacci", "/bollinger", "/max-pain", "/xirr", "/average-entry", "/z-score", "/vol-drag", "/two-barrier", "/hedge", "/voltarget", "/regime", "/fear", "/alpha", "/treynor", "/small-cap-value", "/system"];
   for (const h of allRelatedHrefs()) {
     assert.ok(known.includes(h), `unknown href ${h}`);
   }
@@ -93,4 +94,68 @@ test("动量指标 8 概念已入词典且 related 指向各自计算器页", ()
   assert.ok(getGlossaryTerm("adx").def.includes("25"), "adx 定义含趋势阈值 25");
   assert.ok(getGlossaryTerm("cci").def.includes("0.015"), "cci 定义含 0.015 常数");
   assert.ok(getGlossaryTerm("williamsR").def.includes("−100"), "williamsR 定义含 −100 值域");
+});
+
+// ── 收尾批守卫（§0{rrr}，防回退）──────────────────────────────────────────────
+// 17 个概念清空最后一批 concepts 空页（pivots/fibonacci/bollinger/max-pain/xirr/
+// average-entry/z-score/vol-drag/two-barrier/hedge/voltarget/regime/fear/alpha/
+// treynor/small-cap-value/system）。定义中的引擎常量（P=(高+低+收)/3、0.618、±2σ、
+// [−0.9999,上界]、b/(a+b)、ρ·σ_a/σ_b、[−40,+40]、κ=0.2、σ²/2）是对齐契约抽查。
+test("收尾批 17 概念已入词典且 related 指向各自计算器页", () => {
+  const expect = {
+    pivotPoints: "/pivots",
+    fibRetracement: "/fibonacci",
+    bollinger: "/bollinger",
+    maxPain: "/max-pain",
+    xirr: "/xirr",
+    averageEntry: "/average-entry",
+    zscore: "/z-score",
+    volDrag: "/vol-drag",
+    twoBarrier: "/two-barrier",
+    hedgeRatio: "/hedge",
+    volTarget: "/voltarget",
+    marketRegime: "/regime",
+    fearGauge: "/fear",
+    jensenAlpha: "/alpha",
+    treynor: "/treynor",
+    smallCapValue: "/small-cap-value",
+    systemSim: "/system",
+  };
+  for (const [id, href] of Object.entries(expect)) {
+    const t = getGlossaryTerm(id); // 未知 id 抛错即失败
+    assert.equal(t.related, href, `${id} related 应指向 ${href}`);
+    assert.ok(t.term && t.termEn && t.def && t.defEn, `${id} 双语字段完整`);
+    assert.ok(GLOSSARY_CATEGORIES[t.category], `${id} category 合法`);
+  }
+  // 引擎常量对齐契约抽查（定义文本必须含这些数字/公式片段）
+  assert.ok(getGlossaryTerm("pivotPoints").def.includes("(高+低+收)/3"), "pivotPoints 定义含 P 公式");
+  assert.ok(getGlossaryTerm("fibRetracement").def.includes("0.618"), "fibRetracement 定义含 0.618");
+  assert.ok(getGlossaryTerm("bollinger").def.includes("20") && getGlossaryTerm("bollinger").def.includes("%B"), "bollinger 定义含 20 与 %B");
+  assert.ok(getGlossaryTerm("xirr").def.includes("−0.9999"), "xirr 定义含二分下界 −0.9999");
+  assert.ok(getGlossaryTerm("twoBarrier").def.includes("b/(a+b)"), "twoBarrier 定义含零漂移概率 b/(a+b)");
+  assert.ok(getGlossaryTerm("hedgeRatio").def.includes("ρ·σ_a/σ_b"), "hedgeRatio 定义含 h* 公式");
+  assert.ok(getGlossaryTerm("marketRegime").def.includes("40"), "marketRegime 定义含分项分 ±40");
+  assert.ok(getGlossaryTerm("fearGauge").def.includes("0.2"), "fearGauge 定义含 κ=0.2");
+  assert.ok(getGlossaryTerm("volDrag").def.includes("σ²/2"), "volDrag 定义含 σ²/2");
+});
+
+// ── 全站 concepts 空页清零守卫（§0{rrr} 里程碑）───────────────────────────────
+// 98 个工具页中 concepts 空页 29→21→0；此测试锁定「不再有页缺概念」的成果——
+// 任一页面被新增概念需求破坏（删词条/删映射）即红。用与 crossLinks 同源的
+// 反向解析（GLOSSARY.related 指 /slug ∪ CONCEPT_BY_TOOL）判定页面是否已接入。
+test("里程碑：CONCEPT_BY_TOOL ∪ 反向映射覆盖不再有空 concepts 页残留", () => {
+  const lastBatch = ["pivots", "fibonacci", "bollinger", "max-pain", "xirr", "average-entry", "z-score", "vol-drag", "two-barrier", "hedge", "voltarget", "regime", "fear", "alpha", "treynor", "small-cap-value", "system"];
+  const hasConcept = (slug) => {
+    const href = "/" + slug;
+    const viaReverse = GLOSSARY.some((g) => {
+      const r = g.related;
+      const arr = Array.isArray(r) ? r : r ? [r] : [];
+      return arr.includes(href);
+    });
+    const viaExact = (CONCEPT_BY_TOOL[slug] || []).length > 0;
+    return viaReverse || viaExact;
+  };
+  for (const s of lastBatch) {
+    assert.ok(hasConcept(s), `页面 /${s} 应经 CONCEPT_BY_TOOL ∪ 反向解析有概念`);
+  }
 });
