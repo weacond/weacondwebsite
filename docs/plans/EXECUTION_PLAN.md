@@ -1621,4 +1621,12 @@ public/ebooks/index.json       重写为新 25 本目录（清下划线、字段
 - **新守卫 `tests/internalLinks.guard.test.mjs`（2 用例）**：pages/ + components/ 全部 href= 字面量解析到真实路由；豁免（审计核实）：含 `${…}` 模板串 / 锚点 / mailto / tel / 绝对外链 / public 资产前缀（manifest.json、icons/、robots.txt、sitemap.xml、_headers、ebooks/）；`/api/*` 按 pages/api 真实文件存在性判定；动态段 `[param]` 通配匹配（strategies/[id]、ebooks/[slug]、signals/[ticker]）。正向对照 8 条。过程中修掉对照用例自身一处笔误（normalize 返回规范化字符串而非布尔）。
 - **测试**：新守卫 2/2；全量 **2809/2809**（较 §0{pp} +2）；0 fail。三快照同步 2807→2809、文件数 281→282。
 - **现状**：站内死链防线 = 索引库半径（linkIntegrity）+ JSX 字面量半径（internalLinks）双覆盖，且全站当前 0 死链。仍留（需显式授权）：① `/journal` 独立导入向导页 + 落库（产品决策）；② `push`。
+### 0{rr} sitemap 三方一致性守卫（一次性 seoAudit.mjs 转正 + 提交快照防漂移）
+- **背景（一次性脚本未进测试半径）**：`scripts/seoAudit.mjs` 注释自陈「一次性 SEO 完整性审计」——indexable↔sitemap↔真实页面三方一致性的三条断言从未进常驻测试。sitemap 单一事实源是 `lib/sitemap.js`（CORE_ROUTES + TOOLS 派生 calculatorRoutes），但公开页 robots 策略写在各页、`public/sitemap.xml` 是提交快照，三处任一走样都伤 SEO（收录浪费 / noindex 矛盾 / 404 进 sitemap）。
+- **现状审计（本轮实测）**：119 indexable = 119 noindex(11 之外) = 119 sitemap 条，三方**完全一致、0 违规**；`npm run generate:sitemap` 再生成与提交版仅 lastmod 日期差（12-02→12-06），URL 集合逐条相同——快照健康，已 `git checkout` 还原避免无谓 churn。
+- **新守卫 `tests/sitemapConsistency.guard.test.mjs`（2 用例）**：
+  - ① 三方一致（与 seoAudit 同口径：顶层 pages/*.js、noindex=源码含 content="noindex、indexable=含字面 <title）：indexable⊆sitemap / noindex∉sitemap / sitemap 条目有真实页面 + 基线规模断言（防半径塌成空集）。
+  - ② 提交快照防漂移：`public/sitemap.xml` 的 `<loc>` 集合必与 `buildSitemapXml` 输出一致（忽略 lastmod；URL 拼法约定以生成器本身为准、测试不重复实现——首版自己拼 URL 因首页裸 base 约定假阳性，已改为直接调生成器对比）。
+- **测试**：新守卫 2/2；全量 **2811/2811**（较 §0{qq} +2）；0 fail。三快照同步 2809→2811、文件数 282→283（find 实测吻合）。
+- **现状**：sitemap 漂移防线 = 生成器（prebuild 钩子）+ 双守卫（三方一致 + 快照防漂移）。仍留（需显式授权）：① `/journal` 独立导入向导页 + 落库（产品决策）；② `push`。
 
