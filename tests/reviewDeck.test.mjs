@@ -7,7 +7,7 @@ import {
   dayKey, normalizeHistory, recordPractice, practiceStreak, activityWindow, goalProgress,
   PROGRESS_KEY, PROGRESS_VERSION, DEFAULT_SESSION_LIMIT, DEFAULT_DAILY_GOAL,
 } from "../lib/reviewDeck.js";
-import { GLOSSARY } from "../lib/glossary.js";
+import { GLOSSARY, GLOSSARY_CATEGORIES } from "../lib/glossary.js";
 import { LEARNING_PATH } from "../lib/learningPath.js";
 
 const NOW = 1733100000000;
@@ -21,6 +21,31 @@ test("§reviewDeck{deck} 从真实词典组堆：非空、id 唯一、双语齐�
     assert.ok(c.term && c.def, "zh 内容非空");
     assert.ok(c.termEn, "en 内容非空");
   }
+});
+
+// 词典卡徽章双语化（2026-12-07，§0{ppp}）：页面 EN 模式此前对全部词典卡回落
+// 显示中文 category（80 张卡的既有行为）——buildDeck 现从 GLOSSARY_CATEGORIES
+// 解析 categoryEn，徽章双语闭环。
+test("§reviewDeck{deck} 类别徽章双语：categoryEn 全覆盖且对齐注册表", () => {
+  const deck = buildDeck(GLOSSARY);
+  for (const c of deck) {
+    assert.ok(c.categoryEn, `${c.id} 卡应有 categoryEn（当前 ${JSON.stringify(c.categoryEn)}）`);
+  }
+  // 抽查：每类别至少一张卡，category/categoryEn 与 GLOSSARY_CATEGORIES 注册一致
+  const seenCats = new Set();
+  for (const c of deck) {
+    const meta = Object.values(GLOSSARY_CATEGORIES).find((m) => m.label === c.category);
+    assert.ok(meta, `${c.id} 的 category「${c.category}」应在注册表`);
+    assert.equal(c.categoryEn, meta.labelEn, `${c.id} categoryEn 应对齐注册表`);
+    seenCats.add(c.category);
+  }
+  for (const m of Object.values(GLOSSARY_CATEGORIES)) {
+    assert.ok(seenCats.has(m.label), `类别「${m.label}」应有卡覆盖`);
+  }
+  // 未注册类别优雅降级：categoryEn 回落自身（不抛、不 undefined）
+  const odd = buildDeck([{ id: "odd", term: "O", def: "o", category: "未注册类别" }]);
+  assert.equal(odd[0].category, "未注册类别");
+  assert.equal(odd[0].categoryEn, "", "未注册类别无 en → 空串（页面回落中文）");
 });
 
 test("§reviewDeck{deck} 防重/防非法：重复 id 丢弃、null 条目跳过", () => {

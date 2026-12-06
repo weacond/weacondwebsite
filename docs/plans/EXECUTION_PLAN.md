@@ -1878,3 +1878,12 @@ public/ebooks/index.json       重写为新 25 本目录（清下划线、字段
 - **用户视角**：14 页「相关概念」区 0→1~2（共 +15 个概念链接直达 /glossary）；concepts 空页 43→**29**（余者属「词典确无对应概念」的补词库工程，非映射遗漏）。
 - **验证**：定向守卫 30/30（crossLinks+i18nParity+internalLinks+linkIntegrity+howToCoverage）；全量 **2915/2915**（0 fail，+1）；build EXIT 0；concepts 空页审计 43→29；三快照 2914→2915、提交 →894；密钥扫描零命中。
 - **下一步候选**：① 余 29 空页补词库（pivots/fibonacci/rsi/bollinger/macd/stochastic/adx/williams/cci/osc-compare/regime/fear/supertrend/aroon 等技术面+动量指标——需新建概念条目+类别，工程量同 §0{nnn} 但×3~4 批）；② 词典卡 /review 徽章双语化；③ E2E（Playwright）；④ journal 落库（产品决策）。
+
+### §0{ppp} 词典卡 /review 徽章双语化——categoryEn 注册表解析（2026-12-07）
+
+- **动机**：§0{ooo} 候选②。/review 页徽章渲染 `{lang === "en" && current.categoryEn ? current.categoryEn : current.category}`——模块卡（lp:）一直有 categoryEn（LEVELS 双语），**词典卡 80 张全无**，EN 模式全部回落显示中文类别（风险度量/期权…）。页面逻辑早已就位，纯数据侧缺口。
+- **`lib/reviewDeck.js`**：`buildDeck` 从 `GLOSSARY_CATEGORIES` 注册表解析 `categoryEn`（category 键 → labelEn）；未注册类别优雅降级——category 原样、categoryEn 空串（页面回落中文，不抛不 undefined）。类别键仍是 ID（risk/returns/…），展示标签统一走注册表（zh/en 双对齐）。
+- **测试 +1**（2915→2916）：reviewDeck「类别徽章双语」——全卡 categoryEn 非空 + category/categoryEn 双对齐注册表 + 6 类别全覆盖 + 未注册类别降级语义。
+- **用户视角**：/review 切 EN，词典卡徽章「风险度量」→「Risk Metrics」（80 张卡全量生效）；簇色/interleaving/进度零变化（纯展示层）。
+- **验证**：定向守卫 25/25（reviewDeck）；全量 **2916/2916**（0 fail，+1）；build EXIT 0（175 静态页；`R2 index error: fetch failed` 为本地无 R2 凭证环境噪音，先例 §480/§1023 已定性，构建 0 退出）；运行时抽查 6 类别双语全对齐、0 张缺 categoryEn；三快照 2915→2916、提交 →895；密钥扫描零命中。
+- **下一步候选**：① 余 29 空页补词库（动量指标批 rsi/macd/stochastic/adx/cci/williams/supertrend/aroon——新建概念+类别 technical 已就位，纯词条工程）；② E2E（Playwright）；③ journal 落库（产品决策）；④ reviewDeck DEFAULT_SESSION_LIMIT 注释「防首次 76 张糊脸」已过时（现 96 张）——微清理。
