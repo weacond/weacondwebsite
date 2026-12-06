@@ -1720,3 +1720,14 @@ public/ebooks/index.json       重写为新 25 本目录（清下划线、字段
 - **过程抓到并修复**：editor 大文件分两段写时第一段在 return 对象中间被截断 + 尾部残片重复（L189-203）——node --check 连环暴露，sed 删残片后全绿。heredoc 再次被嵌套 shell 破坏（已知问题）→ 冒烟脚本改走 editor。
 - **验证**：全量 **2864/2864**（0 fail，+10）；文档同步：三快照 2854→2864、文件 288→289、lib 187/192→188/193、提交 →881。
 - **下一步候选**：① `/csp-wheel` 页面（toolsIndex+SEO+CalcLd 全套接线，引擎已就绪）；② E2E（Playwright）；③ journal 落库（待授权）。
+- **下一步候选**：① `/csp-wheel` 页面（toolsIndex+SEO+CalcLd 全套接线，引擎已就绪）；② E2E（Playwright）；③ journal 落库（待授权）。
+
+### §0{ccc} /csp-wheel 页面上线：卖权三合一工具页（2026-12-06）
+
+- **定位**：市场调查（§0{zz}）三缺口的用户出口。免费计算工具（公开公式，引流→付费漏斗：每日筛选才是 PutSeller 付费卖点），纯浏览器计算、数据不出端。
+- **交付 `pages/csp-wheel.js`**（277 行）：三卡共用一组 9 输入（spot/putStrike/putPremium/dte/iv/callStrike/callPremium/intrinsic/origPremium）→ ① CSP 收益卡（押金/年化/单期/盈亏平衡/折价/被行权口径/被行权概率/「被行权仍不亏」判定）② Wheel 不对称卡（两侧年化/ratio/severity 徽章/断裂 rationale）③ Roll 时机卡（外在价值/剩余%/衰减跑道/now·watch·hold 三窗）。`valid:false` 时逐卡优雅降级显示 reason；assumptions 逐条披露。zh/en 字典键对称（i18nParity 绿）。
+- **接线全套**：toolsIndex 注册（options 类，CalculatorRoutes 自动派生 → sitemap 121→122 再生成）；SeoHead+meta description+robots+`<title>`（documentTitle 守卫）；CalcLd slug + StructuredData `data=`（howTo 5 步 + breadcrumb）；Field 用 label 包裹（formLabel 守卫）；howToCoverage COVERED 增列 `csp-wheel`。
+- **新守卫 `tests/cspWheelPage.guard.test.mjs`（4 例）**：三引擎函数真实调用（防「引擎已建页未消费」回归——本项目高发缺口类）/ toolsIndex 注册+页面实存（防悬空 href）/ zh-en 键对称+关键键 / `data=` prop+免责声明。过程修守卫自身 1 处逻辑错（import 行不含括号，调用计数阈值 2→1）。
+- **过程踩坑**：editor 分段写入连环截断 3 次（输入区后半丢失/zh 字典尾部丢失/重复残片）——esbuild JSX 校验逐次暴露，逐一补齐后 277 行编译通过。教训：>150 行 JSX 页分段写后必须立即 esbuild 校验，不能等全部段写完。
+- **验证**：定向守卫 10 文件 39/39；全量 **2868/2868**（0 fail，+4）；sitemap 快照再生成 122 条；密钥扫描零命中。文档：三快照 2864→2868、文件 289→290、pages 183→184、提交 →882。
+- **下一步候选**：① E2E（Playwright）真实用户流；② journal 落库（产品决策待授权）；③ `/putseller` 页互链到 /csp-wheel（crossLinks 深化）。

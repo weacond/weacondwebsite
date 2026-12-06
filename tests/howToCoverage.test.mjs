@@ -58,6 +58,8 @@ const COVERED = [
   "small-cap-value",
   // 2026-12: 公开验证台账页(/verify,指纹链出口)——HowTo + BreadcrumbList 已铺开,纳入锁定。
   "verify",
+  // 2026-12: 卖Put收益与Wheel页(/csp-wheel,市场调查驱动)——HowTo + BreadcrumbList 已铺开,纳入锁定。
+  "csp-wheel",
 ];
 
 // 三处都齐才算“已铺开”：HowTo JSON-LD 注入、BreadcrumbList 注入、且面包屑首项为 Home；
