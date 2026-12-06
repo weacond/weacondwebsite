@@ -1909,3 +1909,17 @@ public/ebooks/index.json       重写为新 25 本目录（清下划线、字段
 - **用户视角**：17 页「相关概念」0→1；/glossary 各类别全量扩充；/review 卡堆 104→**105**；search indexStats {tools:98, terms:88→**105**, total:186→**203**}；**concepts 空页 21→0——全站 98 工具页教育集成全清零**。
 - **验证**：定向守卫 56/56（glossary+crossLinks+reviewDeck+search）；全量 **2919/2919**（0 fail，+2）；build EXIT 0；运行时端到端（17 页 concepts 各 1、still empty 0、indexStats 203、fullDeck 105 徽章 Risk Metrics）；三快照 2917→2919、提交 →897；密钥扫描零命中。
 - **下一步候选**：① E2E（Playwright）——唯一剩余大项；② journal 落库（等产品决策）；③ concepts 空页清零里程碑后，可做「概念覆盖质量抽检」（定义准确性人工复核 17 新词条）；④ 部署清单 §A 凭据项（用户侧）。
+
+### §0{sss} E2E 基建——Playwright 落地，13 用例覆盖关键交互流（2026-12-07）
+
+- **动机**：§0{rrr} 候选①。2919 个 node:test 用例全是纯函数/守卫层，「浏览器真实交互」一环空白——输入联动、语言切换持久化、跨页导航、复习评分流此前无任何自动化覆盖。
+- **基建**：`@playwright/test` devDependency + chromium（`npx playwright install chromium`，~100MB 缓存于 ~/Library/Caches/ms-playwright）；`playwright.config.mjs`——testDir=./e2e、webServer=`next start -p 3210`（服务已构建产物，reuseExistingServer 本地友好）、单 chromium 项目（小而稳原则）、CI github reporter + retries 1；npm scripts `test:e2e` / `e2e:install`；.gitignore +test-results/ playwright-report/ blob-report/ playwright/.cache/。
+- **4 规格 13 用例**（全部确定性 DOM：id/aria-label/固定文案，零脆弱选择器）：
+  - `calculators.spec.mjs`×5：kelly 默认 60/1→20.00%、改 70/2→55.00% 实时联动；预设「公平投币」→50/1→0.00%；kelly/pivots/fibonacci 三页 CrossLinks 概念区（含 §0{rrr} 新接线回归——pivots/fibonacci 无 Footer 结构差异也验）。
+  - `i18n.spec.mjs`×3：glossary「105 个概念」→切 EN「105 terms/Sharpe Ratio/Risk Metrics」；localStorage（weacond_lang）跨页+刷新持久；#lang-select aria-label+双语 option。
+  - `review.spec.mjs`×2：待机→开始复习→1/12→**显示答案**→评分「良好」→2/12（SM-2 队列重排真实流）；类别徽章+练习链接。
+  - `nav.spec.mjs`×3：首页标题+Navbar 控件；/xirr 深层直达；未知路径 404。
+- **踩坑记录**：review 卡答案默认遮罩——评分钮在「显示答案」后才渲染（error-context.md 快照定位，1 轮修复）。
+- **守卫 +4**（2919→2923）：`tests/e2eGuards.test.mjs`——config 形状（testDir/webServer/chromium）、npm scripts+devDep、**spec goto 的页面 slug 全部真实存在**（防 spec 漂移到删页；404 用例用反引号字面量避开扫描）、.gitignore 产物项。E2E 本体不进 node --test 主链路（浏览器依赖重）。
+- **验证**：E2E **13/13**（1.6s）；守卫 4/4；全量 **2923/2923**（0 fail，+4）；build EXIT 0；三快照 2919→2923；密钥扫描零命中。
+- **下一步候选**：① E2E 扩面——搜索页交互/对比页/学习路径（现 13 用例为骨架，可按需扩）；② CI 接线——GitHub Actions 跑 `e2e:install + build + test:e2e`（需用户建 workflow）；③ journal 落库（产品决策）；④ 概念质量抽检（人工复核 §0{rrr} 17 词条）。

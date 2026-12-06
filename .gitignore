@@ -48,3 +48,9 @@ docker-compose.yml
 # build artifacts (Cloudflare Pages / next-on-pages output)
 .vercel
 .next-on-pages
+
+# Playwright E2E 产物（§0{sss}）
+test-results/
+playwright-report/
+blob-report/
+playwright/.cache/
