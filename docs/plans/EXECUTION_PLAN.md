@@ -1907,5 +1907,5 @@ public/ebooks/index.json       重写为新 25 本目录（清下划线、字段
 - **测试 +2**（2917→2919）：glossary「收尾批 17 概念」守卫（category/related/双语 + **引擎常量契约抽查 9 项**：(高+低+收)/3、0.618、%B、−0.9999、b/(a+b)、ρ·σ_a/σ_b、±40、κ0.2、σ²/2）+「里程碑：空页清零」守卫（17 页经 CONCEPT_BY_TOOL ∪ 反向映射双通道判定，与 crossLinks 同源逻辑）。known href 白名单 +17。
 - **微清理**：reviewDeck `DEFAULT_SESSION_LIMIT` 注释「防首次 76 张糊脸」→「防首次全量 105 张糊脸」（§0{qqq} 候选④）。
 - **用户视角**：17 页「相关概念」0→1；/glossary 各类别全量扩充；/review 卡堆 104→**105**；search indexStats {tools:98, terms:88→**105**, total:186→**203**}；**concepts 空页 21→0——全站 98 工具页教育集成全清零**。
-- **验证**：定向守卫 56/56（glossary+crossLinks+reviewDeck+search）；全量 **2919/2919**（0 fail，+2）；build EXIT 0；运行时端到端（17 页 concepts 各 1、still empty 0、indexStats 203、fullDeck 105 徽章 Risk Metrics）；三快照 2917→2919、提交 →903；密钥扫描零命中。
+- **验证**：定向守卫 56/56（glossary+crossLinks+reviewDeck+search）；全量 **2919/2919**（0 fail，+2）；build EXIT 0；运行时端到端（17 页 concepts 各 1、still empty 0、indexStats 203、fullDeck 105 徽章 Risk Metrics）；三快照 2917→2919、提交 →897；密钥扫描零命中。
 - **下一步候选**：① E2E（Playwright）——唯一剩余大项；② journal 落库（等产品决策）；③ concepts 空页清零里程碑后，可做「概念覆盖质量抽检」（定义准确性人工复核 17 新词条）；④ 部署清单 §A 凭据项（用户侧）。
