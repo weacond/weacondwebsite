@@ -54,6 +54,8 @@ const COVERED = [
   // 2026-12 修复批:7 指标页曾用错误签名调 howToLd/breadcrumbLd(url 产 [object Object]、
   // step/面包屑为空),已改为规范签名并补 zh/en howToTitle/howTo 键,纳入锁定。
   "adx", "aroon", "cci", "osc-compare", "stochastic", "supertrend", "williams",
+  // 2026-12: 小众股价值框架页(ProQuant 付费门)——HowTo + BreadcrumbList 已铺开,纳入锁定。
+  "small-cap-value",
 ];
 
 // 三处都齐才算“已铺开”：HowTo JSON-LD 注入、BreadcrumbList 注入、且面包屑首项为 Home；

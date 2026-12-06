@@ -1630,3 +1630,15 @@ public/ebooks/index.json       重写为新 25 本目录（清下划线、字段
 - **测试**：新守卫 2/2；全量 **2811/2811**（较 §0{qq} +2）；0 fail。三快照同步 2809→2811、文件数 282→283（find 实测吻合）。
 - **现状**：sitemap 漂移防线 = 生成器（prebuild 钩子）+ 双守卫（三方一致 + 快照防漂移）。仍留（需显式授权）：① `/journal` 独立导入向导页 + 落库（产品决策）；② `push`。
 
+### 0{ss} 小众股价值框架（ProQuant 付费门）——蓝图末项全链落地
+
+- **蓝图来源**（用户 2026-12 末尾重点）：「目前的网站是在卖『工具』，你要卖的是『确定性的概率』……根据量化系统，给出高胜利概率的，旁边有单独的框架，让用户计算小众的股票价值（收费制）」。高胜利概率侧已有（winProbability/§0c），本条补齐「小众股价值（收费制）」侧。
+- **决策**：独立页 `/small-cap-value`（不并入 fair-value——fair-value 是免费基本盘引擎，门控它=锁死免费核心功能；蓝图原文「旁边有**单独的**框架」）。ProQuant fail-closed 付费门：`/api/subscription-status` → `proquant`；未登录/未订阅/出错/未配置 Supabase 一律 false（绝不越权）；方法论教育内容对全体访客公开，计算器门控。
+- **引擎** `lib/smallCapValue.js`（纯函数、零依赖、SSR/Edge 安全）：价值锚（PE 法 + 可选 DDM，复用 fairValueSummary）+ 三类小众股折扣（illiquidityDiscount 五档 / coverageDiscount 五档 / multipleSanity [8,40] 合理带）只吃「安全边际」不动价值锚本身；调整后边际经 score（线性封顶 0.8，防胜率系统性偏高）映射 winProbability；数据缺失 → dataQuality 三级降级 + 显式 qualityFlags（绝不硬算）；score100 = 保守边际 60% + 胜率 40%（mosScore 线性带 [5%,45%]→[0.2,0.9]，锁定评分膨胀修复）。
+- **校准修复**（新测试抓出并修复）：原 `num(inputs.targetPE) || 15` 把「缺失」塌缩成 15，令 multipleSanity 的 unknown 分支与 +0.03 保守折扣成死代码（违反引擎自述「估值倍数缺失 → 明示降级」）。现拆分：估值用缺省 15、校验用原值（缺失 → unknown → 显式 flag + 保守折扣）。
+- **页面** `pages/small-cap-value.js`（425 行）：3 预置（隐藏价值/炒作高价/零覆盖冷门）+ 9 输入 + 完整结果（公允/保守价值、基础与调整后边际、胜率+95%置信带、综合评分、调整因子明细、假设清单、肥尾警示）+ FAQ；zh/en 双语字典对称（i18nParity 守卫）；SeoHead/CalcLd/FaqLd/StructuredData(data=)/howToLd/breadcrumbLd 齐备。
+- **注册与守卫**：`lib/toolsIndex.js` 注册 smallCapValue（href /small-cap-value）；howToCoverage COVERED 增列 small-cap-value；sitemap 再生成（119→120 条）——sitemapConsistency 守卫抓到快照漂移报红、再生成后转绿（守卫「有牙」生效的实例）。
+- **测试** `tests/smallCapValue.test.mjs`（14 例）：折扣分档边界 / 无效输入拒绝 / gate 单调性（覆盖越多→调整后边际越高）/ dataQuality 分级 / 校准回归（score100<99、hiddenGem>overhyped）/ graceful（永不抛、永不 NaN）/ 导出契约。
+- **验证**：全量 **2825/2825**（0 fail，较 §0{rr} +14）；esbuild JSX 转换 OK；13 个相关守卫批跑 49/49；密钥泄漏扫描零命中。
+- **文档同步**：三快照 2811→2825 用例、文件数 283→284、lib 183/188→184/189、pages 181→182；提交数 →874。
+- **现状**：小众股价值框架代码侧就绪（付费门生效依赖真实 Stripe/Supabase 凭据——属用户门禁）。仍留（需显式授权）：① `/journal` 独立导入向导页 + 落库（产品决策）；② `push`。
