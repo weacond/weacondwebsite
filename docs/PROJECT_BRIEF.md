@@ -7,12 +7,12 @@
 >
 > **快照 2026-12-03** · 数字为**时点快照**，会随提交漂移。刷新：
 > ```bash
-> ls lib/*.js | wc -l                 # 顶层 lib（186；含子目录另计 5 → 191）
-> find pages -name '*.js' | wc -l     # pages 总数（182；其中 api 39 / admin 5 / auth 1）
+> ls lib/*.js | wc -l                 # 顶层 lib（187；含子目录另计 5 → 192）
+> find pages -name '*.js' | wc -l     # pages 总数（183；其中 api 39 / admin 5 / auth 1）
 > find components -name '*.js' | wc -l# components（31）
 > find tests -name '*.test.mjs'|wc -l # 测试文件（269）
 > git rev-list --count HEAD           # 提交数（853 @ 2026-12-03）
-> npm run test | tail                 # 用例总数（2841 pass / 0 fail）
+> npm run test | tail                 # 用例总数（2849 pass / 0 fail）
 > ```
 
 ---
@@ -48,14 +48,14 @@ Cloudflare Pages (@cloudflare/next-on-pages → wrangler pages deploy)
 ## 3. 代码库布局(快照 2026-12-03,数字见顶部刷新命令)
 | 目录 | 量 | 职责 |
 |---|---|---|
-| `lib/` | 186(顶层)/191(含子目录) | 业务/指标/基础设施(纯函数为主) |
-| `pages/` | 182(39 api / 5 admin / 1 auth + ~136 功能页) | 页面 + 边缘路由 |
+| `lib/` | 187(顶层)/192(含子目录) | 业务/指标/基础设施(纯函数为主) |
+| `pages/` | 183(39 api / 5 admin / 1 auth + ~138 功能页) | 页面 + 边缘路由 |
 | `components/` | 31 | UI(图表/计算器/StructuredData 等) |
 | `scripts/` | `.mjs` | 运维/构建/校验(checkDeploy/smoke/checkLeak/enableR2/verifyAlerts…) |
 | `supabase/` | 5 `.sql` | 迁移(按序跑) |
-| `tests/` | 286 文件 / 2841 用例(0 fail) | 单元 + 部署守卫 |
+| `tests/` | 287 文件 / 2849 用例(0 fail) | 单元 + 部署守卫 |
 
-> 计数口径:`lib` 顶层 186,含子目录共 191;`pages/api` 39 即边缘路由全集;`pages/admin` 5
+> 计数口径:`lib` 顶层 187,含子目录共 192;`pages/api` 39 即边缘路由全集;`pages/admin` 5
 > = 4 个审核台(audit/review/settle/privacy)+ 1 index 路由;`pages/auth` 1 = OAuth callback。
 
 ## 4. 核心子系统(各域去哪)
@@ -90,7 +90,7 @@ Cloudflare Pages (@cloudflare/next-on-pages → wrangler pages deploy)
 ```bash
 npm install && cp .env.example .env.local   # 起步
 npm run dev                                   # 开发
-npm run test                                  # 2841/2841(0 fail, 快照 2026-12-03)
+npm run test                                  # 2849/2849(0 fail, 快照 2026-12-03)
 npm run build                                 # prebuild 先 checkLeak(拦密钥泄漏)+sitemap
 npm run check:deploy                          # 密钥/集成/SQL/文件 自检(🔴=阻断)
 npm run smoke -- --url https://<域名>         # 上线冒烟(0/1/2)
@@ -104,7 +104,7 @@ npm run deploy                                # next-on-pages → wrangler pages
 - **已守护正面项**:无真实密钥入库(checkSecrets+checkLeak 双闸门)· cron 恒 200 健康探针 · 后台 fail-closed。
 
 ## 10. 现状 / 余下(快照 2026-12-03)
-- **代码侧上线就绪**:876 提交 · **2841/2841 测试(0 fail)** · build EXIT 0 · 工作树干净 · 安全头(HSTS+CSP)· 隐私控制台 · 法域 Singapore/SIAC · 冒烟单一事实源。
+- **代码侧上线就绪**:877 提交 · **2849/2849 测试(0 fail)** · build EXIT 0 · 工作树干净 · 安全头(HSTS+CSP)· 隐私控制台 · 法域 Singapore/SIAC · 冒烟单一事实源。
 - **余下=你门禁(非代码缺口)**:① 填真实密钥(Stripe/Supabase/R2/VAPID/AlphaVantage/ADMIN_EMAILS)② 跑 5 个 SQL ③ 真机 WebGPU 冒烟 ④ CI Secrets 同步 ⑤ Stripe 商户验证+法律主体(1–3 周,非你能控)。详见 `docs/FINAL_LAUNCH_CHECKLIST.md` §A→§G。
 
 ## 11. 怎么续作(新人 30 分钟上手路径)
@@ -115,7 +115,7 @@ npm run deploy                                # next-on-pages → wrangler pages
 
 ---
 
-**一句话**:`lib 186/191 + pages 182` 的 Next.js/Cloudflare 边缘金融平台,本地 WebGPU 跑 Qwen,
+**一句话**:`lib 187/192 + pages 183` 的 Next.js/Cloudflare 边缘金融平台,本地 WebGPU 跑 Qwen,
 五约定(fail-closed / 诚实降级 / 单一事实源 / 纯函数可测 / 优雅降级)是开发铁律;
 代码已就绪,余下是你门禁(密钥 + 迁移 + 真机)。
 完整操作细节见 `docs/DEV_HANDOVER.md` · 上线勾选项见 `docs/FINAL_LAUNCH_CHECKLIST.md` · 事实来源见 `PLAN.md`。

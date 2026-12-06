@@ -56,6 +56,8 @@ const COVERED = [
   "adx", "aroon", "cci", "osc-compare", "stochastic", "supertrend", "williams",
   // 2026-12: 小众股价值框架页(ProQuant 付费门)——HowTo + BreadcrumbList 已铺开,纳入锁定。
   "small-cap-value",
+  // 2026-12: 公开验证台账页(/verify,指纹链出口)——HowTo + BreadcrumbList 已铺开,纳入锁定。
+  "verify",
 ];
 
 // 三处都齐才算“已铺开”：HowTo JSON-LD 注入、BreadcrumbList 注入、且面包屑首项为 Home；

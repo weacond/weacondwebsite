@@ -1662,3 +1662,14 @@ public/ebooks/index.json       重写为新 25 本目录（清下划线、字段
 - **验证**：全量 **2841/2841**（0 fail，较 §0{tt} +8）；esbuild OK；定向守卫（i18nParity/formLabel/financialCalc/documentTitle/a11yColor）0 fail。**开发中抓到并修掉 2 个引擎真 bug**：① 常数序列浮点累加噪声（std~1e-18）致 Sharpe 爆到 2.8e15 → periodSharpe 加 1e-12 退化阈值（真实数据逐期 std ≥1e-4 量级，不误伤）；② `decay.sharpeDrop` 误引用 `isStats.sharpe`（meanStd 只返回 {mean,std}）→ undefined 参与运算成 NaN → 改显式 `periodSharpe(returns)`。两 bug 均由测试先行暴露。
 - **文档同步**：三快照 2833→2841 用例、文件 285→286、lib 185/190→186/191；提交数 →876。
 - **仍留（需显式授权）**：① `/journal` 独立导入向导 + 落库（产品决策）；② `push`。下一步：公开验证绩效页骨架（接指纹链）或真·重训练式 CPCV（训练段重优化，工程量大、列后续）。
+
+### §0{vv} 公开验证台账 `/verify` —— 指纹链「不可证伪权威」出口（2026-12-06）
+
+- **动机**：蓝图原话「建立『不可证伪』的权威：尽早自动化积累公开的实盘/回测记录」。指纹链（lib/backtest.js：backtestFingerprint/verifyFingerprint，SHA-256 覆盖策略/参数/归一配置/数据窗口身份 {n,start,end}）早已存在但从未有公开页出口——本轮补上。
+- **新引擎 `lib/publicLedger.js`**（纯函数/零依赖/SSR 安全）：LEDGER_STATUS 三态（verified/mismatch/undetermined，undetermined=缺指纹或坏形状——诚实呈现不猜）+ normalizeLedgerEntry（坏形状 → {valid:false,reason}，永不抛）+ verifyLedgerEntry（verifyFingerprint 重算，单一事实源复用）+ summarizeLedger + buildDemoLedger（runner 可注入 seam，同 strategyExecution 范式；演示条目**强制 demo:true 绝不伪装真实业绩**；runner 抛错 → 诚实降级 undetermined，整页不崩）+ specFromCandlesMeta（窗口三元组 → 占位 K 线展开——指纹只覆盖 {n,start,end} 的技术依据，实测核实 backtestFingerprint 实现为真）。反幻觉原则：spec **原样保留不归一**（指纹对 JSON 键序/存在性敏感，任何「顺手归一」都会把 verified 变 mismatch）。
+- **`lib/marketdata.js` +1 字段**：runFullBacktest 返回 `effectiveConfig`（指纹实际覆盖的归一后配置）。指纹对 config 键序/值敏感，用调用方传入的原始（可能不完整的）config 重算会得到不同摘要——此字段是重验自洽的单一事实源。
+- **新页 `pages/verify.js`**：① 演示台账——4 注册策略 × 4 确定性预设，runFullBacktest 客户端现场实算（useEffect 内跑，SSR 渲染 loading 占位避免 hydration 成本/失配），demo 徽章强制逐条；② 粘贴重验——全量 {spec,fingerprint} 或紧凑 candlesMeta 格式，浏览器本地算、数据不出端；「试重验」把演示条目压成紧凑负载填入粘贴框（演示完整闭环）；③ 诚实边界卡——覆盖（「展示 A 卖 B」立即暴露/任何人可重算/紧凑格式只需窗口三元组）vs **不覆盖**（窗口内中间 K 线数值；verified ≠ 好策略——有效性由 DSR/Purged Walk-Forward 回答，绝不混同），全部上页。范式齐备：Head+title/meta/SeoHead/FaqLd/FaqSection/StructuredData(`data=`)/howToLd/breadcrumbLd/cross-links(/backtest,/strategies)，zh/en **44 键对称**（i18nParity 守卫半径自动覆盖）。
+- **CORE_ROUTES 登记**（lib/sitemap.js）+ public/sitemap.xml 再生成（121 条）。**守卫有牙实例**：登记后未再生成快照 → sitemapConsistency + sitemapFresh 双守卫立刻报红（「新路由未再生成」被拦截），`npm run generate:sitemap` 后转绿。
+- **测试** `tests/publicLedger.test.mjs`（8 例）：三态判定 / 坏形状永不抛 / 指纹大小写+空白归一 / summarize 计数（吃 buildDemoLedger 输出与裸条目两种形状）/ runner seam（假 runner 注入）/ **runner 抛错 → 诚实降级不崩** / 窗口展开边界（n=0/1/非数）/ 导出面。howToCoverage COVERED 增列 "verify"。
+- **验证**：全量 **2849/2849**（0 fail，较 §0{uu} +8）；esbuild JSX OK；zh/en 键 44/44 对称 + JSX 全部 `L.*` 命中；密钥扫描零命中。文档同步：三快照 2841→2849 用例、文件 286→287、lib 186/191→187/192、pages 182→183、提交数 →877。
+- **仍留（需显式授权）**：① `/journal` 独立导入向导 + 落库（产品决策）；② `push`。下一步候选：市场策略页指纹徽章（台账条目被消费）或真·重训练式 CPCV。
