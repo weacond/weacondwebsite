@@ -30,7 +30,7 @@ test("id 唯一；分组覆盖全部概念且按 order 排序", () => {
 });
 
 test("相关 href 均指向已知工具页", () => {
-  const known = ["/risk", "/performance", "/correlation", "/portfolio", "/montecarlo", "/options", "/position-size", "/r-multiple", "/leverage", "/compound", "/backtest", "/stresstest", "/atr-stop", "/excursion", "/breakeven", "/risk-ruin", "/real-return", "/fair-value", "/levered-etf", "/rebalance", "/tax-loss", "/fx-pip", "/bond", "/tax-drag", "/margin", "/expectancy", "/options-payoff", "/ytm", "/loan", "/fx-cross", "/drip", "/staking", "/portfolio-beta", "/annuity", "/goal-solver", "/drawdown-sizing", "/r-position", "/real-after-tax", "/prob-return", "/fib-time", "/kelly", "/npv", "/risk-budget", "/trailing-stop", "/take-profit", "/lot-size", "/slippage", "/inflation-goal", "/ear", "/continuous", "/fire", "/funding", "/interest-parity", "/twrr", "/dcf", "/dca", "/purchasing-power", "/real-estate", "/support-resistance"];
+  const known = ["/risk", "/performance", "/correlation", "/portfolio", "/montecarlo", "/options", "/position-size", "/r-multiple", "/leverage", "/compound", "/backtest", "/stresstest", "/atr-stop", "/excursion", "/breakeven", "/risk-ruin", "/real-return", "/fair-value", "/levered-etf", "/rebalance", "/tax-loss", "/fx-pip", "/bond", "/tax-drag", "/margin", "/expectancy", "/options-payoff", "/ytm", "/loan", "/fx-cross", "/drip", "/staking", "/portfolio-beta", "/annuity", "/goal-solver", "/drawdown-sizing", "/r-position", "/real-after-tax", "/prob-return", "/fib-time", "/kelly", "/npv", "/risk-budget", "/trailing-stop", "/take-profit", "/lot-size", "/slippage", "/inflation-goal", "/ear", "/continuous", "/fire", "/funding", "/interest-parity", "/twrr", "/dcf", "/dca", "/purchasing-power", "/real-estate", "/support-resistance", "/rsi", "/macd", "/stochastic", "/adx", "/cci", "/williams", "/supertrend", "/aroon"];
   for (const h of allRelatedHrefs()) {
     assert.ok(known.includes(h), `unknown href ${h}`);
   }
@@ -64,4 +64,33 @@ test("技术面 4 概念已入词典（swingPoint/supportLevel/resistanceLevel/b
     assert.ok(t.term && t.termEn && t.def && t.defEn, `${id} 双语字段完整`);
   }
   assert.ok(GLOSSARY_CATEGORIES.technical, "technical 类别已注册（双语 label）");
+});
+
+// ── 动量指标批守卫（§0{qqq}，防回退）────────────────────────────────────────
+// 8 大指标计算器页（rsi/macd/stochastic/adx/cci/williams/supertrend/aroon）
+// 每页一个核心概念入词典；定义中的引擎常量（14/70/30、12/26/9、80/20、25/50、
+// 0.015、±100/[−100,0]、3×ATR10、Up−Down）是词条与引擎的对齐契约，抽查锁定。
+test("动量指标 8 概念已入词典且 related 指向各自计算器页", () => {
+  const expect = {
+    rsi: "/rsi",
+    macd: "/macd",
+    stochastic: "/stochastic",
+    adx: "/adx",
+    cci: "/cci",
+    williamsR: "/williams",
+    supertrend: "/supertrend",
+    aroon: "/aroon",
+  };
+  for (const [id, href] of Object.entries(expect)) {
+    const t = getGlossaryTerm(id);
+    assert.equal(t.category, "technical", `${id} category 应为 technical`);
+    assert.equal(t.related, href, `${id} related 应指向 ${href}`);
+    assert.ok(t.term && t.termEn && t.def && t.defEn, `${id} 双语字段完整`);
+  }
+  // 引擎常量对齐契约抽查（定义文本必须含这些数字/公式片段）
+  assert.ok(getGlossaryTerm("rsi").def.includes("14"), "rsi 定义含默认周期 14");
+  assert.ok(getGlossaryTerm("macd").def.includes("12") && getGlossaryTerm("macd").def.includes("26"), "macd 定义含 12/26");
+  assert.ok(getGlossaryTerm("adx").def.includes("25"), "adx 定义含趋势阈值 25");
+  assert.ok(getGlossaryTerm("cci").def.includes("0.015"), "cci 定义含 0.015 常数");
+  assert.ok(getGlossaryTerm("williamsR").def.includes("−100"), "williamsR 定义含 −100 值域");
 });

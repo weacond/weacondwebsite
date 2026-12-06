@@ -1887,3 +1887,13 @@ public/ebooks/index.json       重写为新 25 本目录（清下划线、字段
 - **用户视角**：/review 切 EN，词典卡徽章「风险度量」→「Risk Metrics」（80 张卡全量生效）；簇色/interleaving/进度零变化（纯展示层）。
 - **验证**：定向守卫 25/25（reviewDeck）；全量 **2916/2916**（0 fail，+1）；build EXIT 0（175 静态页；`R2 index error: fetch failed` 为本地无 R2 凭证环境噪音，先例 §480/§1023 已定性，构建 0 退出）；运行时抽查 6 类别双语全对齐、0 张缺 categoryEn；三快照 2915→2916、提交 →895；密钥扫描零命中。
 - **下一步候选**：① 余 29 空页补词库（动量指标批 rsi/macd/stochastic/adx/cci/williams/supertrend/aroon——新建概念+类别 technical 已就位，纯词条工程）；② E2E（Playwright）；③ journal 落库（产品决策）；④ reviewDeck DEFAULT_SESSION_LIMIT 注释「防首次 76 张糊脸」已过时（现 96 张）——微清理。
+
+### §0{qqq} 动量指标批——8 大指标概念入词典，concepts 空页 29→21（2026-12-07）
+
+- **动机**：§0{ppp} 候选①。rsi/macd/stochastic/adx/cci/williams/supertrend/aroon 8 个独立指标计算器页 concepts 区全空——词典 technical 类别 §0{nnn} 已就位，本轮纯词条工程（8 新概念 + 8 页反向映射自动生效，零 CONCEPT_BY_TOOL 改动：related 直指各自页，反向映射即命中）。
+- **先调查后开发**：8 引擎常量逐一 grep 核实（rsi.js Wilder14/70-30/背离 lookback4；macd.js 12/26/9；stochastic.js %K14/%D3-SMA/80-20/金叉死叉；adx.js 复用 backtest.adx/14/25-50/+DI−DI；cci.js 典型价/0.015×MD/20/±100；williams.js %R14/[−100,0] 与 stoch 同源反向；supertrend.js 中价±3×ATR10/棘轮过滤/兼移动止损；aroon.js Up−Down/14/±100 趋势确立）——词条定义与引擎常量逐字对齐。
+- **`lib/glossary.js`**：+8 概念（全 technical，related 各指自身计算器页）——rsi/macd/stochastic/adx/cci/williamsR/supertrend/aroon；中英双语 def 含公式+默认参数+信号阈值（如 RSI「100−100/(1+RS)…顶背离」、%R「值域 [−100,0]…与随机指标同源但方向相反」）。
+- **测试 +1**（2916→2917）：glossary「动量指标 8 概念」守卫——category/related/双语完整 + **引擎常量对齐契约抽查**（rsi 含 14、macd 含 12/26、adx 含 25、cci 含 0.015、williamsR 含 −100——词条与引擎脱节即红）。既有守卫同步：known href 白名单 +8。
+- **用户视角**：8 指标页「相关概念」0→1（各指向自身 /glossary 词条）；/glossary technical 组 4→12 条；/review 卡堆 96→104（8 新卡各聚自身指标簇）；全站搜索「RSI」中文命中 rsi 页+概念卡、「supertrend」英命中（indexStats terms 80→88，total 178→186）。
+- **验证**：定向守卫 62/62（glossary+crossLinks+reviewDeck+i18nParity+linkIntegrity+howToCoverage+internalLinks）；全量 **2917/2917**（0 fail，+1）；build EXIT 0（Compiled successfully）；运行时端到端（8 页 concepts 解析 / fullDeck 104 新卡各聚簇 / search 中英命中 / indexStats {tools:98,terms:88,total:186}）；concepts 空页 29→**21**；三快照 2916→2917、提交 →896；密钥扫描零命中。
+- **下一步候选**：① 余 21 空页中可接线者：fibonacci（词典无斐波那契回调词条，需新建 fibRetracement 概念）+pivots（同需新建）+osc-compare/regime/fear/max-pain/system/hedge/xirr/voltarget/average-entry 等（逐个核实词典缺口）；② E2E（Playwright）；③ journal 落库（产品决策）；④ DEFAULT_SESSION_LIMIT 注释微清理。
