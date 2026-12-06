@@ -9,8 +9,8 @@ import {
 } from "../lib/mcp/tools.js";
 import { stdNormalQuantile } from "../lib/var.js";
 
-test("注册 60 个高风险意图工具，公开定义含 inputSchema 且无 run", () => {
-  assert.equal(TOOLS.length, 60);
+test("注册 63 个高风险意图工具，公开定义含 inputSchema 且无 run", () => {
+  assert.equal(TOOLS.length, 63);
   const names = TOOLS.map((t) => t.name);
   for (const n of [
     "kelly", "atr_stop", "risk_of_ruin", "risk_budget", "drawdown_sizing", "leverage",
@@ -25,12 +25,13 @@ test("注册 60 个高风险意图工具，公开定义含 inputSchema 且无 ru
     "dcf", "dca", "purchasingPower",
     "calmar", "sortino", "alpha", "infoRatio", "sharpe", "treynor", "omega", "payoff",
     "sterling", "martin", "tailRatio",
+    "csp_yield", "wheel_asymmetry", "roll_timing",
     "copilotDiagnose",
   ]) {
     assert.ok(names.includes(n), `缺少工具 ${n}`);
   }
   const defs = listToolDefs();
-  assert.equal(defs.length, 60);
+  assert.equal(defs.length, 63);
   for (const d of defs) {
     assert.ok(d.name && d.title && d.description);
     assert.ok(d.inputSchema && d.inputSchema.type === "object");
@@ -731,4 +732,52 @@ test("callTool tailRatio 入参非法 → isError", () => {
   assert.equal(callTool("tailRatio", { lowerQ: 0.05, upperQ: 0.95 }).isError, true); // 缺 returns
   assert.equal(callTool("tailRatio", { returns: "abc", lowerQ: 0.05, upperQ: 0.95 }).isError, true); // 收益非法
   assert.equal(callTool("tailRatio", { returns: "0.01,0.02", lowerQ: 0.05, upperQ: 0.95, bogus: 1 }).isError, true); // 未知字段
+});
+
+// ── 期权系三工具（2026-12，§0{eee}）：csp_yield / wheel_asymmetry / roll_timing ──
+
+test("callTool csp_yield 计算 CSP 收益（押金/年化/盈亏平衡/被行权概率）", () => {
+  const r = callTool("csp_yield", { spot: 100, strike: 90, premium: 3, dte: 30, iv: 0.3 });
+  assert.equal(r.isError, false);
+  assert.equal(r.structuredContent.valid, true);
+  assert.equal(r.structuredContent.capital, 9000);
+  assert.ok(Math.abs(r.structuredContent.annualizedReturn - (1 / 30) * (365 / 30)) < 1e-9);
+  assert.equal(r.structuredContent.breakeven, 87);
+  assert.ok(r.structuredContent.assignmentProb > 0 && r.structuredContent.assignmentProb < 1);
+  assert.equal(r.structuredContent.notAdvice, true);
+});
+
+test("callTool csp_yield 入参非法 → isError（缺 dte / schema 边界 / 未知字段）", () => {
+  assert.equal(callTool("csp_yield", { spot: 100, strike: 90, premium: 3 }).isError, true); // 缺 dte
+  assert.equal(callTool("csp_yield", { spot: 0, strike: 90, premium: 3, dte: 30 }).isError, true); // spot≤0
+  assert.equal(callTool("csp_yield", { spot: 100, strike: 90, premium: 3, dte: 30, bogus: 1 }).isError, true); // 未知字段
+});
+
+test("callTool wheel_asymmetry 检测 wheel 断裂（call 权利金薄 → severe）", () => {
+  const r = callTool("wheel_asymmetry", { spot: 100, putPremium: 3, callPremium: 0.8, dte: 30, putStrike: 90, callStrike: 110 });
+  assert.equal(r.isError, false);
+  assert.equal(r.structuredContent.valid, true);
+  assert.equal(r.structuredContent.severity, "severe");
+  assert.equal(r.structuredContent.wheelBreaks, true);
+  assert.ok(r.structuredContent.ratio < 0.35);
+});
+
+test("callTool wheel_asymmetry 入参非法 → isError", () => {
+  assert.equal(callTool("wheel_asymmetry", { spot: 100, putPremium: 3 }).isError, true); // 缺 callPremium/dte
+  assert.equal(callTool("wheel_asymmetry", { spot: 100, putPremium: -1, callPremium: 1, dte: 30 }).isError, true); // 负权利金
+  assert.equal(callTool("wheel_asymmetry", { spot: 100, putPremium: 3, callPremium: 1, dte: 30, bogus: 1 }).isError, true); // 未知字段
+});
+
+test("callTool roll_timing 判定 roll 窗口（外在价值耗尽 → now）", () => {
+  const r = callTool("roll_timing", { premium: 3, intrinsic: 2.85, dte: 20, origPremium: 3 });
+  assert.equal(r.isError, false);
+  assert.equal(r.structuredContent.valid, true);
+  assert.equal(r.structuredContent.rollWindow, "now");
+  assert.ok(r.structuredContent.remainingPct < 0.1);
+});
+
+test("callTool roll_timing 入参非法 → isError", () => {
+  assert.equal(callTool("roll_timing", { premium: 3 }).isError, true); // 缺 dte
+  assert.equal(callTool("roll_timing", { premium: 3, dte: 5, intrinsic: -1 }).isError, true); // 负内在价值
+  assert.equal(callTool("roll_timing", { premium: 3, dte: 5, bogus: 1 }).isError, true); // 未知字段
 });

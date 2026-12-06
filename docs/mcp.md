@@ -95,8 +95,9 @@ examples) is at <https://weacond.com/mcp>. Representative tools:
 | `rebalance` | `/rebalance` | Rebalancing bonus |
 | `beta` | `/portfolio-beta` | Portfolio beta |
 | `npv` | `/npv` | Net present value |
+| `csp_yield` | `/csp-wheel` | CSP yield, wheel break & roll timing |
 
-…and 35 more — see the live catalog.
+…and 49 more — see the live catalog.
 
 ## Environment variables
 

@@ -1743,3 +1743,15 @@ public/ebooks/index.json       重写为新 25 本目录（清下划线、字段
 - **守卫 `tests/crossLinks.test.mjs` 第 10 条**：三角双向闭环（每页 compare 含另两页）+ 概念映射非空 + 三页都渲染 `<CrossLinks>` + 概念 id 实存。**必要性**：三页不在 MCP_NAME_BY_SLUG，既有第 2/3/4 条测试扫不到——单独锁死。补 `getGlossaryTerm` import（写测试时发现未导入，先于运行修掉）。
 - **验证**：crossLinks **10/10**；esbuild putseller+csp-wheel 双页 OK；全量 **2869/2869**（0 fail，+1）；运行时实测 crossLinksFor 三页输出正确（compare/concepts 全解析）。文档：三快照 2868→2869、提交 →883。
 - **下一步候选**：① E2E（Playwright）真实用户流；② journal 落库（产品决策待授权）；③ /verify ↔ /strategies 深链已通（§0{xx}），可考虑 ledger 分享卡加 csp-wheel 类工具页互推。
+- **下一步候选**：① E2E（Playwright）真实用户流；② journal 落库（产品决策待授权）；③ /verify ↔ /strategies 深链已通（§0{xx}），可考虑 ledger 分享卡加 csp-wheel 类工具页互推。
+
+### §0{eee} cspWheel 接入 MCP：60→63 工具（2026-12-06）
+
+- **动机**：蓝图「服务→协议」（Fastlane Signal Protocol）方向——crossLinks.js 头注释明说设计意图：「同一份确定性计算，同时服务散户/教育面与 AI agent 面」。cspWheel 三引擎（§0{zz}）此前只有网页出口；接入 MCP 后 AI 助手可直接经 /api/mcp 调用（无状态 JSON-RPC 2.0，双运行时）。
+- **决策：3 个独立工具而非 1 个复合工具**——三函数入参 schema 完全不同（yield 要 spot/strike/premium/dte/iv；wheel 要两侧权利金/DTE；roll 要外在价值），复合 tool 的 schema 对 AI 发现不友好；且先例支持（leverage 多函数合一因共享同一杠杆参数域，此处不共享）。
+- **交付 `lib/mcp/tools.js`**：`csp_yield` / `wheel_asymmetry` / `roll_timing` 三注册项（category: derivatives，与 option_payoff 同族）；inputSchema 用 exclusiveMinimum/minimum 把引擎的域校验前移到 schema 层（callTool 的 valid===false→isError 封装原生兼容引擎返回形状，零适配代码）。
+- **计数同步（60→63）五处**：`tests/mcpTools.test.mjs`（注册测试名+两处断言+名单）· `tests/mcpServer.test.mjs`（**全量套件抓到的漏网点**——toolCount 守卫只扫 docs/INDEX.md+weacond-vs.js+mcp.md，扫不到它；已修并全仓 tests/ 排查无残留）· `docs/INDEX.md` · `pages/weacond-vs.js`（中英共 6 处，含首改漏掉的 enDesc/L296）· `docs/mcp.md`（代表工具表加行 + 「…and 35 more」→「49 more」按 63−14 实算）。
+- **crossLinks 闭环**：`MCP_NAME_BY_SLUG` 加 `"csp-wheel": "csp_yield"`（1:1 映射取主工具）——/csp-wheel 页 CrossLinks 区块自此多出「AI 可调用」链接；既有守卫自动覆盖（MCP 名存在性/页面渲染/逆映射唯一性）。
+- **测试 +6**：每工具 happy path（数学精确断言：capital=9000/年化=(1/30)(365/30)/breakeven=87/severe 断裂/roll=now）+ 入参非法三态（缺必填/schema 边界/未知字段）。
+- **验证**：定向 mcpTools+toolCount+crossLinks+jsonLd 102/102；全量 **2875/2875**（0 fail，+6）；文档：三快照 2869→2875、提交 →884。
+- **下一步候选**：① E2E（Playwright）；② journal 落库（产品决策）；③ 其余「无 MCP 出口」引擎盘点（如 cspWheel 的 wheel/roll 已有页面无 MCP 名映射，可评估多工具映射结构）。
