@@ -63,3 +63,44 @@ test("§strategies{audit} FLAG_CLS 全字面 Tailwind 类（JIT 安全）", () =
   assert.match(flagCls, /warn:\s*"text-amber-700 bg-amber-50"/, "warn 全字面");
   assert.doesNotMatch(flagCls, /\$\{/, "无动态拼接类");
 });
+
+// ── 指纹徽章：硬编码信任声明已废除，徽章由 publicLedger 指纹链实算 ──
+test("§strategies{badge} 硬编码 verified 已废除——徽章必须走指纹链 + /verify 出口", () => {
+  // \b 词界确保 fpUnverified: 这类键名不误伤
+  assert.doesNotMatch(strategiesSrc, /\bverified:\s*(true|false)/, "DEMO_STRATEGIES 不得硬编码 verified 信任声明");
+  assert.doesNotMatch(strategiesSrc, /s\.verified/, "徽章不得读硬编码字段");
+  assert.match(strategiesSrc, /import \{ buildDemoLedger, LEDGER_STATUS \} from "\.\.\/lib\/publicLedger"/, "import publicLedger");
+  assert.match(strategiesSrc, /import \{ runFullBacktest \} from "\.\.\/lib\/marketdata"/, "import marketdata");
+  assert.match(strategiesSrc, /buildDemoLedger\(specs, \(s\) =>/, "徽章经 buildDemoLedger 实算");
+  assert.match(strategiesSrc, /fpMap\[String\(s\.id\)\] === LEDGER_STATUS\.VERIFIED/, "徽章状态来自实算 verdict");
+  assert.match(strategiesSrc, /href="\/verify"/, "徽章/说明链接到 /verify 重验出口");
+  // 诚实呈现：无 ledgerSpec 的策略必须显示未验证徽章（不是消失、不是假装）
+  assert.match(strategiesSrc, /s\.ledgerSpec \?/, "有/无 ledgerSpec 分支渲染");
+  assert.match(strategiesSrc, /\{L\.fpUnverified\}/, "无 spec → 未验证徽章");
+  for (const k of ["fpVerified", "fpPending", "fpUnverified", "fpBadgeTitle", "fpUnverifiedTitle", "fpNote", "fpVerifyLink"]) {
+    assert.match(zh, new RegExp(k + ":"), "zh " + k);
+    assert.match(en, new RegExp(k + ":"), "en " + k);
+  }
+});
+
+test("§strategies{badge} ledgerSpec 诚实映射注册表引擎 + 指纹链端到端 verified", async () => {
+  const { STRATEGY_REGISTRY } = await import("../lib/backtest.js");
+  const { buildDemoLedger } = await import("../lib/publicLedger.js");
+  const { runFullBacktest } = await import("../lib/marketdata.js");
+  // 页面里所有 ledgerSpec 的 strategy 键必须真实存在于 STRATEGY_REGISTRY（防「挂羊头卖狗肉」映射）
+  const keys = [...strategiesSrc.matchAll(/ledgerSpec:\s*\{\s*strategy:\s*"([a-z_]+)"/g)].map((m) => m[1]);
+  assert.ok(keys.length >= 1, "至少一条策略带 ledgerSpec");
+  for (const k of keys) assert.ok(STRATEGY_REGISTRY[k], `ledgerSpec strategy '${k}' 必须在 STRATEGY_REGISTRY`);
+  // 诚实锚点：id 1 卡片描述「10/30 日均线交叉」→ ledgerSpec 必须是 ma_cross fast:10 slow:30（描述与规格不得漂移）
+  assert.match(strategiesSrc, /ledgerSpec:\s*\{\s*strategy:\s*"ma_cross",\s*params:\s*\{\s*fast:\s*10,\s*slow:\s*30\s*\}/, "描述-规格诚实锚定");
+  // 端到端：与页面同构的 spec 经真 runner 必须 verified（徽章不是装饰）
+  const config = { initialCapital: 100000, commission: 0.001, slippage: 0.0005, maxPositionPct: 0.25, direction: "long" };
+  const ledger = buildDemoLedger(
+    [{ id: "1", title: "MA", strategy: "ma_cross", params: { fast: 10, slow: 30 }, config, preset: "SPY_2023" }],
+    (s) => {
+      const r = runFullBacktest({ strategy: s.strategy, params: s.params, config: s.config, preset: s.preset });
+      return { fingerprint: r.fingerprint, spec: { strategy: s.strategy, params: s.params, config: r.effectiveConfig, candles: r.rawCandles } };
+    },
+  );
+  assert.equal(ledger[0].status, "verified", "同构 spec 端到端必须 verified");
+});

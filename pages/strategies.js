@@ -8,14 +8,22 @@ import SeoHead from "../components/SeoHead.js";
 import Link from "next/link";
 import { STRATEGY_REGISTRY } from "../lib/backtest";
 import { auditStrategy, buildStrategyAuditContext, buildStrategyAuditSystemPrompt } from "../lib/strategyAuditor";
+import { buildDemoLedger, LEDGER_STATUS } from "../lib/publicLedger";
+import { runFullBacktest } from "../lib/marketdata";
 import CreatorRevenue from "../components/CreatorRevenue";
 
+// 演示市场配置（与 /verify DEMO_CONFIG 同构）——ledgerSpec 实算指纹用。
+const DEMO_MARKET_CONFIG = { initialCapital: 100000, commission: 0.001, slippage: 0.0005, maxPositionPct: 0.25, direction: "long" };
 
+
+// 注意：不再带硬编码 verified 字段——信任声明必须由指纹链实算（见 fpMap）。
+// ledgerSpec 只在策略描述诚实映射到已注册引擎策略时给出（双均线 → ma_cross 10/30）；
+// 其余（卖Put/动量轮动/均值回归）无对应引擎 → 诚实呈现「未验证」，绝不假装有徽章。
 const DEMO_STRATEGIES = [
-  { id: 1, name: "双均线趋势跟踪", author: "quant_joe", category: "趋势", sharpe: 1.8, maxDD: 12, trades: 45, winRate: 62, price: "免费", verified: true, desc: "10/30 日均线交叉，适合中大市值趋势行情" },
-  { id: 2, name: "卖Put增强收益", author: "option_master", category: "期权", sharpe: 2.1, maxDD: 8, trades: 120, winRate: 71, price: "$9.9/月", verified: true, desc: "IV Rank > 50 时卖出 ATM Put，结合 Gamma 对冲" },
-  { id: 3, name: "动量轮动", author: "momentum_lab", category: "轮动", sharpe: 1.5, maxDD: 15, trades: 24, winRate: 55, price: "免费", verified: false, desc: "月度再平衡，持有过去6个月表现最佳的5个行业ETF" },
-  { id: 4, name: "均值回归套利", author: "stat_arb", category: "统计套利", sharpe: 1.3, maxDD: 6, trades: 380, winRate: 58, price: "$29.9/月", verified: true, desc: "基于协整关系的配对交易，适用于高相关性ETF对" },
+  { id: 1, name: "双均线趋势跟踪", author: "quant_joe", category: "趋势", sharpe: 1.8, maxDD: 12, trades: 45, winRate: 62, price: "免费", ledgerSpec: { strategy: "ma_cross", params: { fast: 10, slow: 30 }, config: DEMO_MARKET_CONFIG, preset: "SPY_2023" }, desc: "10/30 日均线交叉，适合中大市值趋势行情" },
+  { id: 2, name: "卖Put增强收益", author: "option_master", category: "期权", sharpe: 2.1, maxDD: 8, trades: 120, winRate: 71, price: "$9.9/月", desc: "IV Rank > 50 时卖出 ATM Put，结合 Gamma 对冲" },
+  { id: 3, name: "动量轮动", author: "momentum_lab", category: "轮动", sharpe: 1.5, maxDD: 15, trades: 24, winRate: 55, price: "免费", desc: "月度再平衡，持有过去6个月表现最佳的5个行业ETF" },
+  { id: 4, name: "均值回归套利", author: "stat_arb", category: "统计套利", sharpe: 1.3, maxDD: 6, trades: 380, winRate: 58, price: "$29.9/月", desc: "基于协整关系的配对交易，适用于高相关性ETF对" },
 ];
 
 // 红旗级别 → 全字面 Tailwind 类（JIT 不识别动态拼接，逐级写死），与 /performance 同口径。
@@ -62,6 +70,25 @@ export default function StrategiesPage() {
   // 策略体检：审计所选示例策略的可信度（确定性红旗 + 裁决 + 建议 + 导出，全在本地，零 PII）。
   const [selIdx, setSelIdx] = useState(0);
   const [copied, setCopied] = useState(false);
+  // 指纹徽章：带 ledgerSpec 的策略客户端现场实算（同 /verify 范式——SSR 渲染 pending，避免 hydration 失配）。
+  // 徽章语义 = 「该策略配置可被任何人在 /verify 重算复现」，不是「卡片指标为真」（卡片指标是演示值）。
+  const [fpMap, setFpMap] = useState({});
+  useEffect(() => {
+    const specs = DEMO_STRATEGIES.filter((s) => s.ledgerSpec).map((s) => ({ id: String(s.id), title: s.name, ...s.ledgerSpec }));
+    if (specs.length === 0) return;
+    const ledger = buildDemoLedger(specs, (s) => {
+      const r = runFullBacktest({ strategy: s.strategy, params: s.params, config: s.config, preset: s.preset });
+      return {
+        fingerprint: r.fingerprint,
+        spec: { strategy: s.strategy, params: s.params, config: r.effectiveConfig, candles: r.rawCandles },
+      };
+    });
+    const next = {};
+    for (const item of ledger) {
+      if (item && item.valid && item.entry) next[item.entry.id] = item.status;
+    }
+    setFpMap(next);
+  }, []);
   const audit = auditStrategy(DEMO_STRATEGIES[selIdx] || DEMO_STRATEGIES[0], { lang });
   async function copyContext() {
     if (typeof navigator === "undefined" || !navigator.clipboard) return;
@@ -142,13 +169,25 @@ export default function StrategiesPage() {
           </div>
 
           {/* 演示策略（示例，非真实数据） */}
-          <h2 className="text-lg font-semibold mb-4">{L.demoTitle}</h2>
+          <div className="flex items-baseline justify-between flex-wrap gap-2 mb-1">
+            <h2 className="text-lg font-semibold">{L.demoTitle}</h2>
+            <Link href="/verify" className="text-xs text-indigo-600 hover:underline">{L.fpVerifyLink} →</Link>
+          </div>
+          <p className="text-xs text-slate-400 mb-4">{L.fpNote}</p>
           <div className="grid md:grid-cols-2 gap-6">
             {DEMO_STRATEGIES.map((s) => (
               <div key={s.id} className="bg-white rounded-xl p-6 shadow-sm border border-slate-100 hover:border-indigo-200 transition-colors">
                 <div className="flex items-start justify-between mb-3">
                   <h3 className="font-semibold text-lg">{s.name}</h3>
-                  {s.verified && <span className="text-xs bg-blue-50 text-blue-600 px-2 py-0.5 rounded-full">✓ {L.verified}</span>}
+                  {s.ledgerSpec ? (
+                    fpMap[String(s.id)] === LEDGER_STATUS.VERIFIED ? (
+                      <Link href="/verify" className="text-xs bg-emerald-50 text-emerald-700 px-2 py-0.5 rounded-full hover:underline" title={L.fpBadgeTitle}>✓ {L.fpVerified}</Link>
+                    ) : (
+                      <span className="text-xs bg-slate-100 text-slate-500 px-2 py-0.5 rounded-full">{L.fpPending}</span>
+                    )
+                  ) : (
+                    <span className="text-xs bg-amber-50 text-amber-700 px-2 py-0.5 rounded-full" title={L.fpUnverifiedTitle}>{L.fpUnverified}</span>
+                  )}
                 </div>
                 <p className="text-sm text-slate-500 mb-4">{s.desc}</p>
                 <div className="flex items-center justify-between mb-3">
@@ -301,7 +340,13 @@ function TrustPill({ trust, L, lang }) {
 const zh = {
   title: "策略市场",
   subtitle: "发现、评估、分享量化策略。创作者分润，用户零代码使用",
-  verified: "已验证",
+  fpVerified: "配置指纹已验证",
+  fpPending: "验证中…",
+  fpUnverified: "未验证",
+  fpBadgeTitle: "该策略配置可被任何人在 /verify 重算复现（演示行情、现场实算）",
+  fpUnverifiedTitle: "该策略暂无可重跑的回测配置——诚实呈现，不假装已验证",
+  fpNote: "✓ 徽章 = 策略配置可在 /verify 被任何人重算复现；卡片指标为演示值。未标注 = 暂无可重跑配置。",
+  fpVerifyLink: "全部指纹去 /verify 重验",
   liveTitle: "实时市场",
   liveEmpty: "暂无已上架策略。成为首批贡献者，投稿你的策略。",
   demoTitle: "演示策略",
@@ -342,7 +387,13 @@ const zh = {
 const en = {
   title: "Strategy Marketplace",
   subtitle: "Discover, evaluate, and share quant strategies. Creator revenue share, zero-code for users",
-  verified: "Verified",
+  fpVerified: "Fingerprint verified",
+  fpPending: "Verifying…",
+  fpUnverified: "Unverified",
+  fpBadgeTitle: "This strategy config is reproducible by anyone at /verify (simulated data, computed live)",
+  fpUnverifiedTitle: "No re-runnable backtest config yet — honest presentation, never faked as verified",
+  fpNote: "✓ Badge = strategy config reproducible by anyone at /verify; card metrics are demo values. Unbadged = no re-runnable config yet.",
+  fpVerifyLink: "Verify all at /verify",
   liveTitle: "Live Marketplace",
   liveEmpty: "No strategies live yet. Be the first contributor — submit yours.",
   demoTitle: "Demo Strategies",

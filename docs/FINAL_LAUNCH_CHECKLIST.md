@@ -9,7 +9,7 @@
 > 2. 再看机读就绪报告：`curl https://<部署URL>/api/launch-check`（**只报「是否配」，绝不回显任何密钥值**）
 > 3. 逐项勾选；**可上线 ⇔ 下方 §A 全部 ✅（blocker 全清）**。§B/§C 不阻断上线。
 >
-> 现状（2026-12-03 审计）：代码侧已就绪（2849/2849 测试、build EXIT 0、安全头齐、隐私控制台齐）；
+> 现状（2026-12-03 审计）：代码侧已就绪（2851/2851 测试、build EXIT 0、安全头齐、隐私控制台齐）；
 > 余下均为**凭据/迁移/真机**——非代码缺口。法域已定 **Singapore / SIAC**（§0w）。
 
 ---
@@ -113,7 +113,7 @@
   `tests/deploy/checkDeploy.test.mjs` 补断言（防回退）。**若你不同意这处代码改动，可单独回退这 3 行。**
 
 ## 状态快照（2026-12-03 审计时）
-- 代码侧：**全绿**（2849/2849 测试、build EXIT 0、安全头 6 项、隐私控制台 6 文件、法域 Singapore/SIAC、
+- 代码侧：**全绿**（2851/2851 测试、build EXIT 0、安全头 6 项、隐私控制台 6 文件、法域 Singapore/SIAC、
   冒烟脚本 + 单一事实源路由清单）。
 - 阻断项现状：`STRIPE_*`×3 / `SUPABASE_SERVICE_ROLE_KEY` / `R2_*` 均为 `[placeholder]`；`ALPHA_VANTAGE_API_KEY`
   / `OPENAI_API_KEY` 为 `[missing]`；5 个 SQL 迁移待你在**真实项目**执行；真机 WebGPU 待你验。

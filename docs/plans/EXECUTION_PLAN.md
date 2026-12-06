@@ -1673,3 +1673,11 @@ public/ebooks/index.json       重写为新 25 本目录（清下划线、字段
 - **测试** `tests/publicLedger.test.mjs`（8 例）：三态判定 / 坏形状永不抛 / 指纹大小写+空白归一 / summarize 计数（吃 buildDemoLedger 输出与裸条目两种形状）/ runner seam（假 runner 注入）/ **runner 抛错 → 诚实降级不崩** / 窗口展开边界（n=0/1/非数）/ 导出面。howToCoverage COVERED 增列 "verify"。
 - **验证**：全量 **2849/2849**（0 fail，较 §0{uu} +8）；esbuild JSX OK；zh/en 键 44/44 对称 + JSX 全部 `L.*` 命中；密钥扫描零命中。文档同步：三快照 2841→2849 用例、文件 286→287、lib 186/191→187/192、pages 182→183、提交数 →877。
 - **仍留（需显式授权）**：① `/journal` 独立导入向导 + 落库（产品决策）；② `push`。下一步候选：市场策略页指纹徽章（台账条目被消费）或真·重训练式 CPCV。
+### §0{ww} 策略市场指纹徽章——废除硬编码信任声明，徽章由指纹链实算（2026-12-06）
+
+- **动机**：诚信链最后一环——让 `/verify` 被真实消费、指纹出现在**购买决策点**。审计发现 `pages/strategies.js` 的 `DEMO_STRATEGIES` 带 3 个硬编码 `verified: true`——**零实据的信任声明**，正是指纹链要防的「展示 A 卖 B」温床。本轮废除该字段，徽章改为 `publicLedger` 指纹实算。
+- **诚实映射（关键决策）**：`ledgerSpec`（可重跑规格）只在策略描述诚实映射到已注册引擎策略时给出——id 1「双均线趋势跟踪·10/30 日均线交叉」→ `ma_cross {fast:10, slow:30}` · SPY_2023；其余三条（卖Put/动量轮动/均值回归）无对应引擎 → **不带 spec、显示琥珀色「未验证」徽章**。1 真 + 3 诚实的呈现比 3 个假 ✓ 更有说服力，且是链条的自我演示。
+- **`pages/strategies.js`**：① 删 `verified` 字段 + `L.verified` 键；② `fpMap` 状态 + useEffect 客户端实算（`buildDemoLedger` + `runFullBacktest` runner，返回 `effectiveConfig`/`rawCandles` 自洽 spec——同 /verify 范式，SSR 渲染 pending 避免 hydration 失配）；③ 徽章三态：实算 verified → 绿色「✓ 配置指纹已验证」**Link → /verify**；pending → 灰「验证中…」；无 spec → 琥珀「未验证」+ title 说明「诚实呈现，不假装」；④ 演示区标题行加 `/verify` 链接 + `fpNote` 语义说明——**徽章 = 配置可重算复现，不是卡片指标为真**（卡片指标是演示值，绝不混同）。zh/en 各 7 个 fp 键对称。
+- **测试** `tests/strategiesAudit.guard.test.mjs` +2：① 源码模式守卫——`\bverified:\s*(true|false)` 与 `s.verified` 零命中（词界确保 `fpUnverified:` 键名不误伤）、buildDemoLedger/runFullBacktest import、徽章读实算 verdict、/verify 出口、有/无 spec 分支、7 键双语齐备；② 诚实映射守卫——页面所有 `ledgerSpec.strategy` 键必须在 `STRATEGY_REGISTRY`（防挂羊头卖狗肉）、**描述-规格锚定**（id 1 描述「10/30」↔ spec `fast:10,slow:30`，改任一侧即破测试）、同构 spec 端到端实算必须 `verified`（徽章不是装饰，6.6ms 真跑指纹链）。
+- **验证**：全量 **2851/2851**（0 fail，较 §0{vv} +2）；esbuild JSX OK；`L.verified`/`s.verified` 残留零；密钥扫描零命中。文档同步：三快照 2849→2851 用例（文件数 287 不变——扩展既有守卫文件）、提交数 →878。
+- **仍留（需显式授权）**：① `/journal` 独立导入向导 + 落库（产品决策）；② `push`。下一步候选：真·重训练式 CPCV 或 `/verify` 深链（?fp= 预填重验）。
