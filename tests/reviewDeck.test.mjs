@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  buildDeck, buildModuleDeck, combineDecks, buildFullDeck,
+  buildDeck, buildModuleDeck, combineDecks, buildFullDeck, cardRelated,
   loadProgress, serializeProgress, mergeDeckProgress,
   sessionQueue, applyGrade, sessionSummary, daysUntilDue,
   dayKey, normalizeHistory, recordPractice, practiceStreak, activityWindow, goalProgress,
@@ -222,6 +222,24 @@ test("§reviewDeck{progress} history 向后兼容：旧数据无 history → 卡
 });
 
 // ── 卡源扩展：学习路径模块卡 ──
+
+test("§reviewDeck{related} 词典卡携带 related（仅站内路径）+ cardRelated 归一", () => {
+  const deck = buildDeck();
+  const withRelated = deck.filter((c) => c.related);
+  assert.ok(withRelated.length >= 50, `词典应多数带 related（当前 ${withRelated.length}）`);
+  for (const c of withRelated) assert.ok(c.related.startsWith("/"), "站内路径");
+  // cardRelated 归一 + 防外站/非法
+  assert.deepEqual(cardRelated({ related: "/risk" }), { href: "/risk" });
+  assert.equal(cardRelated({ related: "https://evil.example" }), null, "外站丢弃");
+  assert.equal(cardRelated({ related: 42 }), null);
+  assert.equal(cardRelated(null), null);
+  // 真实卡：词典卡走 related、模块卡走 tool，两者必有其一或皆空（诚实）
+  const full = buildFullDeck();
+  for (const c of full) {
+    const rel = cardRelated(c);
+    assert.ok(c.tool || rel || !c.related, "站内链接形状一致");
+  }
+});
 
 test("§reviewDeck{moduleDeck} 学习路径 → 卡：lp: 前缀、双语、tool 附带、防重防非法", () => {
   const deck = buildModuleDeck();

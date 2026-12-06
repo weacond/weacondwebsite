@@ -12,7 +12,7 @@ import Link from "next/link";
 import { scheduleCard } from "../lib/mastery";
 import {
   buildFullDeck, loadProgress, serializeProgress, mergeDeckProgress,
-  sessionQueue, applyGrade, sessionSummary,
+  sessionQueue, applyGrade, sessionSummary, cardRelated,
   recordPractice, practiceStreak, activityWindow, goalProgress,
   PROGRESS_KEY, DEFAULT_SESSION_LIMIT, DEFAULT_DAILY_GOAL,
 } from "../lib/reviewDeck";
@@ -207,10 +207,10 @@ export default function ReviewPage() {
                   <p className="text-sm text-slate-600 leading-relaxed mb-6 border-l-2 border-indigo-300 pl-3">
                     {lang === "en" ? current.defEn : current.def}
                   </p>
-                  {current.tool && (
+                  {(current.tool || cardRelated(current)) && (
                     <p className="text-sm mb-4">
-                      <Link href={current.tool} className="text-indigo-600 hover:underline font-medium">
-                        → {L.practiceTool}：{current.tool}
+                      <Link href={current.tool || cardRelated(current).href} className="text-indigo-600 hover:underline font-medium">
+                        → {L.practiceTool}：{current.tool || cardRelated(current).href}
                       </Link>
                     </p>
                   )}

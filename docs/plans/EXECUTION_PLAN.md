@@ -1799,3 +1799,14 @@ public/ebooks/index.json       重写为新 25 本目录（清下划线、字段
 - **用户视角**：卡堆 76 → 92（词典 + 16 模块）；模块卡复习后直达工具页实践——「学 → 复习 → 实践」三合一。
 - **验证**：esbuild exit 0；定向守卫（i18nParity/documentTitle/howToCoverage/linkIntegrity/internalLinks）20/20；全量 **2894/2894**（0 fail，+3）；三快照 2891→2894、提交 →887（文件数 291 不变——扩展既有文件）；密钥扫描零命中。
 - **下一步候选**：① E2E（Playwright）；② journal 落库（产品决策）；③ 每日提醒（需 VAPID）；④ 词典 related 字段互链复习（学完概念复习相关概念）。
+- **下一步候选**：① E2E（Playwright）；② journal 落库（产品决策）；③ 每日提醒（需 VAPID）；④ 词典 related 字段互链复习（学完概念复习相关概念）。
+
+### §0{iii} /review 词典 related 互链复习——概念卡直达工具页（2026-12-06）
+
+- **动机**：glossary 76 条**全部带 `related` 字段**（站内工具路径，如 `"/risk"`）但一直未被消费——概念卡答完只能干看定义，不能顺势去工具动手。§0{hhh} 给模块卡接了 tool 链接，本轮给词典卡补同样的出口，两类卡统一为「深入实践」入口。
+- **`lib/reviewDeck.js`**：`buildDeck` 携带 `related`（**仅站内路径**：非 `/` 开头一律 null，防外站注入——测试用 `https://evil.example` 锁定）；新增纯函数 `cardRelated(card)` → `{href}|null`（归一 + 防非法）。
+- **`pages/review.js`**：答案区链接条件 `current.tool` → `current.tool || cardRelated(current)`，href/label 同式取用——词典卡（related）与模块卡（tool）统一渲染，`practiceTool` 字典键复用（零新 i18n）。
+- **测试 +1**（文件 20/20）：词典 ≥50 卡带站内 related、cardRelated 归一/外站丢弃/非法归 null、全量堆形状一致断言。过程修 1 处**测试自身缺陷**：初版用不存在的 `require2()/__cardRelated` 包装（写码时手滑）→ 改顶部静态 import（写后立即自查清除）。
+- **用户视角**：76 张概念卡每张答完都多一行「→ 去工具页实践：/risk」——复习不再空对空；与模块卡出口对称。
+- **验证**：esbuild exit 0；定向守卫（i18nParity/linkIntegrity/internalLinks/howToCoverage）18/18；全量 **2895/2895**（0 fail，+1）；三快照 2894→2895、提交 →888（文件数 291 不变——扩展既有文件）；密钥扫描零命中。
+- **下一步候选**：① E2E（Playwright）；② journal 落库（产品决策）；③ 每日提醒（需 VAPID）；④ 复习队列里 related 概念加权（答完卡的相关卡提前到期）。
