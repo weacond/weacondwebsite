@@ -9,10 +9,9 @@ import SeoHead from "../components/SeoHead";
 import StructuredData from "../components/StructuredData";
 import { howToLd, breadcrumbLd } from "../lib/jsonLd";
 import Link from "next/link";
-import { GLOSSARY } from "../lib/glossary";
 import { scheduleCard } from "../lib/mastery";
 import {
-  buildDeck, loadProgress, serializeProgress, mergeDeckProgress,
+  buildFullDeck, loadProgress, serializeProgress, mergeDeckProgress,
   sessionQueue, applyGrade, sessionSummary,
   recordPractice, practiceStreak, activityWindow, goalProgress,
   PROGRESS_KEY, DEFAULT_SESSION_LIMIT, DEFAULT_DAILY_GOAL,
@@ -39,7 +38,7 @@ export default function ReviewPage() {
       raw = null; // 隐私模式等存储不可用 → 空进度，不崩
     }
     const progress = loadProgress(raw, now);
-    const merged = mergeDeckProgress(buildDeck(GLOSSARY), progress, now);
+    const merged = mergeDeckProgress(buildFullDeck(), progress, now);
     setCards(merged);
     setHistory(progress.history || {});
     setLoaded(true);
@@ -92,7 +91,7 @@ export default function ReviewPage() {
     } catch {
       /* ignore */
     }
-    const fresh = mergeDeckProgress(buildDeck(GLOSSARY), { version: 1, cards: {}, history: {} }, Date.now());
+    const fresh = mergeDeckProgress(buildFullDeck(), { version: 1, cards: {}, history: {} }, Date.now());
     setCards(fresh);
     setHistory({});
     setQueue([]);
@@ -198,7 +197,9 @@ export default function ReviewPage() {
                 )}
               </div>
               {current.category && (
-                <span className="inline-block text-[10px] px-2 py-0.5 rounded-full bg-slate-100 text-slate-500 mb-3">{current.category}</span>
+                <span className="inline-block text-[10px] px-2 py-0.5 rounded-full bg-slate-100 text-slate-500 mb-3">
+                  {lang === "en" && current.categoryEn ? current.categoryEn : current.category}
+                </span>
               )}
               <div className="text-xl font-bold text-slate-800 mb-4">{lang === "en" ? current.termEn : current.term}</div>
               {revealed ? (
@@ -206,6 +207,13 @@ export default function ReviewPage() {
                   <p className="text-sm text-slate-600 leading-relaxed mb-6 border-l-2 border-indigo-300 pl-3">
                     {lang === "en" ? current.defEn : current.def}
                   </p>
+                  {current.tool && (
+                    <p className="text-sm mb-4">
+                      <Link href={current.tool} className="text-indigo-600 hover:underline font-medium">
+                        → {L.practiceTool}：{current.tool}
+                      </Link>
+                    </p>
+                  )}
                   <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
                     <button type="button" onClick={() => grade(1)} className="rounded-lg px-3 py-2.5 text-sm font-semibold bg-red-50 text-red-700 hover:bg-red-100 border border-red-200">
                       {L.again} · {preview(1)}
@@ -286,7 +294,7 @@ export default function ReviewPage() {
 const zh = {
   title: "间隔重复复习",
   titleEn: "Spaced Repetition Review",
-  subtitle: "用 SM-2 间隔重复算法巩固每个金融概念。进度只存在你的浏览器里——数据不出端。",
+  subtitle: "用 SM-2 间隔重复算法巩固每个金融概念与学习路径模块。进度只存在你的浏览器里——数据不出端。",
   total: "概念卡",
   dueToday: "今日待复习",
   mastered: "已掌握",
@@ -304,6 +312,7 @@ const zh = {
   allCaughtUp: "全部完成 🎉 下次复习：{d}",
   dueHint: "今天有 {n} 张卡到期（单轮上限 12 张，防止一次性糊脸）",
   startReview: "开始复习",
+  practiceTool: "去工具页实践",
   streak: "连续打卡 {n} 天",
   best: "最长 {n} 天",
   goalLabel: "今日 {t}/{g} 张",
@@ -322,7 +331,7 @@ const zh = {
     "算法（SM-2）安排每张卡的下次复习时间",
     "进度保存在浏览器本地，换设备不漫游",
   ],
-  disclaimer: "复习内容来自站内概念词典，仅供教育参考，不构成投资建议。间隔重复算法（SM-2）为学习科学方法，不保证任何投资结果。",
+  disclaimer: "复习内容来自站内概念词典与学习路径，仅供教育参考，不构成投资建议。间隔重复算法（SM-2）为学习科学方法，不保证任何投资结果。",
 };
 
 const en = {
@@ -346,6 +355,7 @@ const en = {
   allCaughtUp: "All caught up 🎉 Next review: {d}",
   dueHint: "{n} cards due today (capped at 12 per round to avoid overload)",
   startReview: "Start review",
+  practiceTool: "Practice in the tool",
   streak: "{n}-day streak",
   best: "Best {n} days",
   goalLabel: "Today {t}/{g} cards",
@@ -364,5 +374,5 @@ const en = {
     "The SM-2 algorithm schedules each card's next review",
     "Progress is stored locally in your browser — it does not roam across devices",
   ],
-  disclaimer: "Review content comes from the site glossary, for education only — not investment advice. SM-2 is a learning-science method; it guarantees no investment outcome.",
+  disclaimer: "Review content comes from the site glossary and learning path, for education only — not investment advice. SM-2 is a learning-science method; it guarantees no investment outcome.",
 };

@@ -1,12 +1,14 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  buildDeck, loadProgress, serializeProgress, mergeDeckProgress,
+  buildDeck, buildModuleDeck, combineDecks, buildFullDeck,
+  loadProgress, serializeProgress, mergeDeckProgress,
   sessionQueue, applyGrade, sessionSummary, daysUntilDue,
   dayKey, normalizeHistory, recordPractice, practiceStreak, activityWindow, goalProgress,
   PROGRESS_KEY, PROGRESS_VERSION, DEFAULT_SESSION_LIMIT, DEFAULT_DAILY_GOAL,
 } from "../lib/reviewDeck.js";
 import { GLOSSARY } from "../lib/glossary.js";
+import { LEARNING_PATH } from "../lib/learningPath.js";
 
 const NOW = 1733100000000;
 
@@ -217,4 +219,47 @@ test("§reviewDeck{progress} history 向后兼容：旧数据无 history → 卡
   const back = loadProgress(json, TODAY_MS);
   assert.equal(back.history[TODAY], 7);
   assert.equal(back.cards.sharpe.reps, 2);
+});
+
+// ── 卡源扩展：学习路径模块卡 ──
+
+test("§reviewDeck{moduleDeck} 学习路径 → 卡：lp: 前缀、双语、tool 附带、防重防非法", () => {
+  const deck = buildModuleDeck();
+  assert.equal(deck.length, LEARNING_PATH.length, "全量模块都有卡");
+  const ids = deck.map((c) => c.id);
+  assert.equal(new Set(ids).size, ids.length, "id 唯一");
+  for (const c of deck) {
+    assert.ok(c.id.startsWith("lp:"), "lp: 前缀与词典卡隔离");
+    assert.ok(c.term && c.termEn && c.def, "双语内容非空");
+    assert.ok(c.category, "分类=等级标签");
+    assert.ok(!c.tool || c.tool.startsWith("/"), "tool 是站内路径");
+  }
+  // 防重/防非法
+  const dup = buildModuleDeck([LEARNING_PATH[0], LEARNING_PATH[0], null, { title: "no-id" }]);
+  assert.equal(dup.length, 1);
+  assert.deepEqual(buildModuleDeck(null), []);
+});
+
+test("§reviewDeck{combine} combineDecks：id 去重先见先得 + 非法条目跳过", () => {
+  const a = [{ id: "x", term: "X1" }, { id: "y", term: "Y" }];
+  const b = [{ id: "x", term: "X2" }, { id: "z", term: "Z" }, null, { term: "no-id" }];
+  const merged = combineDecks(a, b);
+  assert.equal(merged.length, 3);
+  assert.equal(merged[0].term, "X1", "先见先得");
+  assert.deepEqual(merged.map((c) => c.id), ["x", "y", "z"], "保序");
+  assert.deepEqual(combineDecks(null, undefined, []), []);
+});
+
+test("§reviewDeck{fullDeck} 全量堆 = 词典 + 模块，无 id 冲突，模块进度独立", () => {
+  const full = buildFullDeck();
+  const glossaryIds = new Set(buildDeck().map((c) => c.id));
+  assert.ok(full.length > glossaryIds.size, "全量 > 词典（模块卡已并入）");
+  const ids = full.map((c) => c.id);
+  assert.equal(new Set(ids).size, ids.length, "合并后仍无重复");
+  // 模块卡进度与词典卡进度互不干扰（lp: 前缀隔离）
+  const merged = mergeDeckProgress(full, { version: PROGRESS_VERSION, cards: { ["lp:" + LEARNING_PATH[0].id]: { ef: 2.5, reps: 3, interval: 30, dueMs: TODAY_MS + 30 * 86400000 } } }, TODAY_MS);
+  const moduleCard = merged.find((c) => c.id.startsWith("lp:"));
+  assert.equal(moduleCard.mastered, true, "模块卡进度生效");
+  const glossaryCard = merged.find((c) => !c.id.startsWith("lp:"));
+  assert.equal(glossaryCard.reps, 0, "词典卡不受影响");
 });

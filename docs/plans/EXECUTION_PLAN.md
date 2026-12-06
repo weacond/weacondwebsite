@@ -1785,3 +1785,17 @@ public/ebooks/index.json       重写为新 25 本目录（清下划线、字段
 - **测试 +6**（16/16）：dayKey 确定性、normalizeHistory 丢非法、recordPractice 不可变+累加、streak 连击/宽限/断签/longest 独立/未来数据归零、热力图窗口升序补零、goal 钳制、history 向后兼容往返。过程修 1 处**测试期望错**（宽限日用例误把「未来日期」当宽限——引擎对、测试错，改为正确的「练到昨天今天没练」数据 + 补未来数据归零断言）；另修测试体误用 `require`（ESM）→ 顶部 import。
 - **验证**：esbuild JSX exit 0；定向守卫（i18nParity/documentTitle/a11yColor/howToCoverage/reviewDeck）26/26；全量 **2891/2891**（0 fail，+6）；三快照 2885→2891、提交 →886（文件数 291 不变——扩展既有文件）。
 - **下一步候选**：① learningPath 模块扩展卡源（词典→模块卡）；② E2E（Playwright）；③ journal 落库（产品决策）；④ 每日提醒（需 VAPID）。
+- **下一步候选**：① learningPath 模块扩展卡源（词典→模块卡）；② E2E（Playwright）；③ journal 落库（产品决策）；④ 每日提醒（需 VAPID）。
+
+### §0{hhh} /review 卡源扩展：学习路径模块卡并入复习堆（2026-12-06）
+
+- **动机**：§0{fff} 引擎 + §0{ggg} 留存层之后，复习堆只有词典概念卡；学习路径（16 模块）与复习是断开的。「学」与「复习」闭环 = 模块学完 → 模块卡进入复习队列 → 答案附「去工具页实践」链接直达。
+- **`lib/reviewDeck.js` +3 纯函数**：
+  - `buildModuleDeck(modules=LEARNING_PATH)`——模块 → 卡：id 加 `lp:` 前缀与词典卡隔离（进度按 id 独立、互不污染）；term=title/desc、category=等级双语标签（`categoryEn`）、附带 `tool` href；防重/防非法同 buildDeck；
+  - `combineDecks(...)`——多堆合并、id 去重先见先得、保序、非法条目跳过；
+  - `buildFullDeck()`——默认全量堆 = 词典 + 模块（页面单一入口）。
+- **`pages/review.js`**：`buildDeck(GLOSSARY)` → `buildFullDeck()`（初始 + 重置两处）；分类徽章双语（`categoryEn`）；答案区模块卡附「→ 去工具页实践：/xxx」Link；`practiceTool` 入 zh/en 字典（内联字面量收编，i18nParity 对称）；subtitle/disclaimer 更新为「概念词典与学习路径」双来源。词典 import 从页面移除（buildFullDeck 内部兜底）。
+- **测试 +3**（文件 19/19）：模块卡组堆（16 张、lp: 前缀、双语、tool 站内路径、防重防非法）、combineDecks 去重保序 + 非法跳过、全量堆无冲突 + **模块进度与词典进度隔离**（lp: 卡 mastered、词典卡 reps=0）。
+- **用户视角**：卡堆 76 → 92（词典 + 16 模块）；模块卡复习后直达工具页实践——「学 → 复习 → 实践」三合一。
+- **验证**：esbuild exit 0；定向守卫（i18nParity/documentTitle/howToCoverage/linkIntegrity/internalLinks）20/20；全量 **2894/2894**（0 fail，+3）；三快照 2891→2894、提交 →887（文件数 291 不变——扩展既有文件）；密钥扫描零命中。
+- **下一步候选**：① E2E（Playwright）；② journal 落库（产品决策）；③ 每日提醒（需 VAPID）；④ 词典 related 字段互链复习（学完概念复习相关概念）。
