@@ -1755,3 +1755,16 @@ public/ebooks/index.json       重写为新 25 本目录（清下划线、字段
 - **测试 +6**：每工具 happy path（数学精确断言：capital=9000/年化=(1/30)(365/30)/breakeven=87/severe 断裂/roll=now）+ 入参非法三态（缺必填/schema 边界/未知字段）。
 - **验证**：定向 mcpTools+toolCount+crossLinks+jsonLd 102/102；全量 **2875/2875**（0 fail，+6）；文档：三快照 2869→2875、提交 →884。
 - **下一步候选**：① E2E（Playwright）；② journal 落库（产品决策）；③ 其余「无 MCP 出口」引擎盘点（如 cspWheel 的 wheel/roll 已有页面无 MCP 名映射，可评估多工具映射结构）。
+- **下一步候选**：① E2E（Playwright）；② journal 落库（产品决策）；③ 其余「无 MCP 出口」引擎盘点（如 cspWheel 的 wheel/roll 已有页面无 MCP 名映射，可评估多工具映射结构）。
+
+### §0{fff} /review 间隔重复复习页：mastery 引擎终于有用户出口（2026-12-06）
+
+- **动机（用户直接反馈驱动）**：「做一个真正有用的网站，而不是一直找借口」——审计确认最大用户价值缺口：`lib/mastery.js`（SM-2 引擎，§0z 落地、24 测试）至今**零 UI 消费**；`pages/learning.js` 仅 100 行静态路径展示；词典 76 个概念是现成卡源。留存是订阅生意的命脉（蓝图「学习与成长结合/心理依赖」支柱），间隔重复是被验证最强的学习工具。
+- **决策**：独立页 `/review`（不塞进 learning.js——它是静态 hub，复习是交互应用）；卡源=词典全量 76 概念（term→def 双语）；**进度存 localStorage（`weacond.review.v1`，带版本）**——本地优先、无后端、零凭据依赖，与「数据不出端」哲学一致；单轮上限 12 张（防首次 76 张糊脸）。
+- **交付 `lib/reviewDeck.js`**（117 行纯函数）：`buildDeck`（防重/防非法）· `loadProgress/serializeProgress`（坏 JSON/版本不符→空进度，优雅）· `mergeDeckProgress`（无进度卡=立即到期）· `sessionQueue`（dueMs 升序、过期在前、截断）· `applyGrade`（不可变）· `sessionSummary/daysUntilDue`。调度数学全部委托 mastery.js（单一事实源，零重复实现）。
+- **交付 `pages/review.js`**（313 行）：统计条（总数/今日到期/掌握率进度条/下次到期）→ 会话卡（category 徽章 + term → 显示答案 → def + **四档评分带 SM-2 间隔预览**（1d/6d/…先算后显））→ 本轮完成/全部完成（🎉 + 下次复习日期）→ 待机（开始复习/到期提示）→ 重置进度（confirm）。SSR 安全（useEffect 读存储）；隐私模式降级不崩；zh/en 22 键对称。
+- **接线四处**：learning.js 底部链接（zh/en linkReview）· resources.js「从这里开始」组中英条目 · sitemap CORE_ROUTES（**122→123 再生成**）· howToCoverage COVERED 增列 `review`。
+- **测试 `tests/reviewDeck.test.mjs`（10 例）**：真实词典组堆（≥50 卡、id 唯一、双语齐）· 防重 · loadProgress 六态优雅降级 · 往返一致 · merge 立即到期/状态保留 · 队列截断+过期在前 · applyGrade 数学（Good→1d/Again→lapses+1）+不可变 · 摘要数学 · 空集合不除零。过程修 1 处**测试期望错**（非引擎错）：新卡 dueMs=NOW → 全局 nextDue=NOW，daysUntilDue 应 0 而非 30——引擎语义对，改测试并加「只看掌握卡→30d」断言。
+- **过程踩坑**：JSX 分段插入时 insert_line 落在函数中段（原文件 100 行非预估 89）→ sed 删除错位块复原后按 EOF 逐段追加；esbuild 每段即验（§0{ccc} 教训生效，本轮 JSX 零截断）。
+- **验证**：reviewDeck 10/10；定向守卫 14 文件 **47/47**（sitemapConsistency/howToCoverage/i18nParity/documentTitle/internalLinks/publicCanonical/formLabel/buttonType/clientConsole/a11yColor/structuredDataProp/crossLinks/linkIntegrity）；esbuild review/learning/resources 三页 OK；全量 **2885/2885**（0 fail，+10）。文档：三快照 2875→2885、文件 290→291、lib 188/193→189/194、pages 184→185、提交 →885。
+- **下一步候选**：① 词典卡源扩展（learningPath 模块→卡）；② 复习 streak/每日提醒（需 push 凭据）；③ E2E（Playwright）；④ journal 落库（产品决策）。

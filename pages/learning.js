@@ -67,6 +67,8 @@ export default function LearningPage() {
           ))}
 
           <p className="text-center text-xs text-slate-400 mt-4">
+            <Link href="/review" className="text-indigo-500 hover:underline">→ {L.linkReview}</Link>
+            {" · "}
             <Link href="/glossary" className="text-indigo-500 hover:underline">→ {L.linkGlossary}</Link>
             {" · "}
             <Link href="/calculators" className="text-indigo-500 hover:underline">→ {L.linkHub}</Link>
@@ -86,6 +88,7 @@ const zh = {
   minutes: "分钟",
   linkGlossary: "概念词典",
   linkHub: "全部工具",
+  linkReview: "间隔重复复习",
   disclaimer: "建议按编号顺序学习；每个模块链接到对应工具页，可边学边练。本路径为教学建议，不构成投资建议。",
 };
 const en = {
@@ -95,6 +98,7 @@ const en = {
   minutes: "min",
   linkGlossary: "Glossary",
   linkHub: "All Tools",
+  linkReview: "Spaced Review",
   disclaimer: "Follow the numbered order; each module links to its tool so you can learn by doing. A learning suggestion, not investment advice.",
 };
 

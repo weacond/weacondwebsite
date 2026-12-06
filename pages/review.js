@@ -1,0 +1,313 @@
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+import Navbar from "../components/Navbar";
+import Footer from "../components/Footer";
+import { useLanguage } from "../contexts/LanguageContext";
+import Head from "next/head";
+import SeoHead from "../components/SeoHead";
+import StructuredData from "../components/StructuredData";
+import { howToLd, breadcrumbLd } from "../lib/jsonLd";
+import Link from "next/link";
+import { GLOSSARY } from "../lib/glossary";
+import { scheduleCard } from "../lib/mastery";
+import {
+  buildDeck, loadProgress, serializeProgress, mergeDeckProgress,
+  sessionQueue, applyGrade, sessionSummary,
+  PROGRESS_KEY, DEFAULT_SESSION_LIMIT,
+} from "../lib/reviewDeck";
+
+export default function ReviewPage() {
+  const { lang } = useLanguage();
+  const L = lang === "en" ? en : zh;
+  const [loaded, setLoaded] = useState(false);
+  const [cards, setCards] = useState([]);
+  const [queue, setQueue] = useState([]); // 本轮会话的卡 id 序列
+  const [idx, setIdx] = useState(0);
+  const [revealed, setRevealed] = useState(false);
+  const [reviewed, setReviewed] = useState(0);
+
+  // 本地优先：进度存 localStorage，无后端、数据不出端。SSR 安全：useEffect 内读取。
+  useEffect(() => {
+    const now = Date.now();
+    let raw = null;
+    try {
+      raw = typeof window !== "undefined" ? window.localStorage.getItem(PROGRESS_KEY) : null;
+    } catch {
+      raw = null; // 隐私模式等存储不可用 → 空进度，不崩
+    }
+    const progress = loadProgress(raw, now);
+    const merged = mergeDeckProgress(buildDeck(GLOSSARY), progress, now);
+    setCards(merged);
+    setLoaded(true);
+  }, []);
+
+  const now = useMemo(() => Date.now(), [loaded, reviewed]); // 每次评分后刷新「现在」
+  const summary = useMemo(() => sessionSummary(cards, now), [cards, now]);
+  const currentId = queue[idx] || null;
+  const current = cards.find((c) => c.id === currentId) || null;
+
+  const persist = (nextCards) => {
+    try {
+      const map = {};
+      for (const c of nextCards) map[c.id] = c;
+      window.localStorage.setItem(PROGRESS_KEY, serializeProgress(map));
+    } catch {
+      /* 存储不可用 → 本轮进度留在内存，不崩 */
+    }
+  };
+
+  const startSession = () => {
+    const q = sessionQueue(cards, Date.now(), DEFAULT_SESSION_LIMIT).map((c) => c.id);
+    setQueue(q);
+    setIdx(0);
+    setRevealed(false);
+    setReviewed(0);
+  };
+
+  const grade = (quality) => {
+    if (!current) return;
+    const { cards: next } = applyGrade(cards, current.id, quality, Date.now());
+    setCards(next);
+    persist(next);
+    setReviewed((n) => n + 1);
+    setRevealed(false);
+    setIdx((i) => i + 1);
+  };
+
+  const resetProgress = () => {
+    if (typeof window === "undefined") return;
+    if (!window.confirm(L.resetConfirm)) return;
+    try {
+      window.localStorage.removeItem(PROGRESS_KEY);
+    } catch {
+      /* ignore */
+    }
+    const fresh = mergeDeckProgress(buildDeck(GLOSSARY), { version: 1, cards: {} }, Date.now());
+    setCards(fresh);
+    setQueue([]);
+    setIdx(0);
+    setRevealed(false);
+    setReviewed(0);
+  };
+
+  const inSession = queue.length > 0 && idx < queue.length;
+  const sessionDone = queue.length > 0 && idx >= queue.length;
+  const fmtDate = (ms) =>
+    ms == null ? "—" : new Date(ms).toLocaleDateString(lang === "en" ? "en-US" : "zh-CN", { month: "short", day: "numeric" });
+
+  // 评分按钮的间隔预览（SM-2 纯函数，先算后显）
+  const preview = (quality) => (current ? `${scheduleCard(current, quality, Date.now()).interval}d` : "");
+  return (
+    <div className="min-h-screen bg-slate-50 font-sans text-slate-900">
+      <Head>
+        <title>{L.title} — Weacond</title>
+        <meta name="description" content={L.subtitle} />
+        <meta name="robots" content="index, follow" />
+        <SeoHead title={L.title} description={L.subtitle} path="/review" />
+      </Head>
+      <StructuredData data={[
+        howToLd(L.howToTitle, L.howTo, "/review"),
+        breadcrumbLd([{ name: "Home", href: "/" }, { name: L.titleEn, href: "/review" }]),
+      ]} />
+      <Navbar />
+      <section className="pt-24 pb-16 px-4">
+        <div className="max-w-2xl mx-auto">
+          <div className="flex items-center gap-2 mb-2">
+            <span className="text-3xl">🔁</span>
+            <h1 className="text-3xl font-bold">{L.title}</h1>
+          </div>
+          <p className="text-slate-500 mb-6">{L.subtitle}</p>
+
+          {/* 统计条 */}
+          <div className="bg-white rounded-xl border border-slate-200 p-4 mb-4">
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-3 text-center">
+              <div>
+                <div className="text-2xl font-bold text-slate-800">{loaded ? summary.total : "—"}</div>
+                <div className="text-xs text-slate-500">{L.total}</div>
+              </div>
+              <div>
+                <div className={`text-2xl font-bold ${summary.due > 0 ? "text-amber-700" : "text-green-700"}`}>{loaded ? summary.due : "—"}</div>
+                <div className="text-xs text-slate-500">{L.dueToday}</div>
+              </div>
+              <div>
+                <div className="text-2xl font-bold text-indigo-600">{loaded ? `${Math.round(summary.score * 100)}%` : "—"}</div>
+                <div className="text-xs text-slate-500">{L.mastered}</div>
+              </div>
+              <div>
+                <div className="text-2xl font-bold text-slate-800">{loaded && summary.due === 0 ? fmtDate(summary.nextDueMs) : "—"}</div>
+                <div className="text-xs text-slate-500">{L.nextDue}</div>
+              </div>
+            </div>
+            <div className="mt-3 h-2 bg-slate-100 rounded-full overflow-hidden">
+              <div className="h-full bg-indigo-500 rounded-full transition-all" style={{ width: `${Math.round(summary.score * 100)}%` }} />
+            </div>
+          </div>
+
+          {!loaded && <p className="text-sm text-slate-400 text-center py-8">{L.loading}</p>}
+          {/* 会话中：卡片 */}
+          {loaded && inSession && current && (
+            <div className="bg-white rounded-xl border border-slate-200 p-6 mb-4">
+              <div className="flex items-center justify-between mb-4">
+                <span className="text-xs text-slate-400">{idx + 1} / {queue.length}</span>
+                {summary.due > queue.length && (
+                  <span className="text-xs text-amber-700">{L.moreDue.replace("{n}", String(summary.due - queue.length))}</span>
+                )}
+              </div>
+              {current.category && (
+                <span className="inline-block text-[10px] px-2 py-0.5 rounded-full bg-slate-100 text-slate-500 mb-3">{current.category}</span>
+              )}
+              <div className="text-xl font-bold text-slate-800 mb-4">{lang === "en" ? current.termEn : current.term}</div>
+              {revealed ? (
+                <>
+                  <p className="text-sm text-slate-600 leading-relaxed mb-6 border-l-2 border-indigo-300 pl-3">
+                    {lang === "en" ? current.defEn : current.def}
+                  </p>
+                  <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
+                    <button type="button" onClick={() => grade(1)} className="rounded-lg px-3 py-2.5 text-sm font-semibold bg-red-50 text-red-700 hover:bg-red-100 border border-red-200">
+                      {L.again} · {preview(1)}
+                    </button>
+                    <button type="button" onClick={() => grade(3)} className="rounded-lg px-3 py-2.5 text-sm font-semibold bg-amber-50 text-amber-700 hover:bg-amber-100 border border-amber-200">
+                      {L.hard} · {preview(3)}
+                    </button>
+                    <button type="button" onClick={() => grade(4)} className="rounded-lg px-3 py-2.5 text-sm font-semibold bg-indigo-50 text-indigo-700 hover:bg-indigo-100 border border-indigo-200">
+                      {L.good} · {preview(4)}
+                    </button>
+                    <button type="button" onClick={() => grade(5)} className="rounded-lg px-3 py-2.5 text-sm font-semibold bg-green-50 text-green-700 hover:bg-green-100 border border-green-200">
+                      {L.easy} · {preview(5)}
+                    </button>
+                  </div>
+                </>
+              ) : (
+                <button type="button" onClick={() => setRevealed(true)} className="w-full rounded-lg px-4 py-3 text-sm font-semibold bg-indigo-600 text-white hover:bg-indigo-700">
+                  {L.showAnswer}
+                </button>
+              )}
+            </div>
+          )}
+
+          {/* 本轮完成 */}
+          {loaded && sessionDone && (
+            <div className="rounded-xl border border-green-200 bg-green-50 p-6 mb-4 text-center">
+              <div className="text-3xl mb-2">🎉</div>
+              <div className="font-semibold text-green-800 mb-1">{L.sessionDone.replace("{n}", String(reviewed))}</div>
+              <div className="text-sm text-green-700 mb-4">{L.masteryNow.replace("{p}", String(Math.round(summary.score * 100)))}</div>
+              <div className="flex items-center justify-center gap-3">
+                {summary.due > 0 ? (
+                  <button type="button" onClick={startSession} className="rounded-lg px-4 py-2 text-sm font-semibold bg-indigo-600 text-white hover:bg-indigo-700">
+                    {L.roundAgain}（{summary.due}）
+                  </button>
+                ) : (
+                  <span className="text-sm text-green-700">{L.allCaughtUp.replace("{d}", fmtDate(summary.nextDueMs))}</span>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* 待机：开始复习 / 全部完成 */}
+          {loaded && !inSession && !sessionDone && (
+            <div className="bg-white rounded-xl border border-slate-200 p-6 mb-4 text-center">
+              {summary.due > 0 ? (
+                <>
+                  <div className="text-sm text-slate-600 mb-4">{L.dueHint.replace("{n}", String(Math.min(summary.due, DEFAULT_SESSION_LIMIT)))}</div>
+                  <button type="button" onClick={startSession} className="rounded-lg px-6 py-3 text-sm font-semibold bg-indigo-600 text-white hover:bg-indigo-700">
+                    {L.startReview}
+                  </button>
+                </>
+              ) : (
+                <>
+                  <div className="text-3xl mb-2">🎉</div>
+                  <div className="text-sm text-green-700 mb-4">{L.allCaughtUp.replace("{d}", fmtDate(summary.nextDueMs))}</div>
+                </>
+              )}
+            </div>
+          )}
+
+          <p className="text-center text-xs text-slate-400 mt-4">
+            <Link href="/glossary" className="text-indigo-500 hover:underline">→ {L.linkGlossary}</Link>
+            {" · "}
+            <Link href="/learning" className="text-indigo-500 hover:underline">→ {L.linkLearning}</Link>
+          </p>
+          <p className="text-center mt-2">
+            <button type="button" onClick={resetProgress} className="text-xs text-slate-300 hover:text-red-500 underline">
+              {L.reset}
+            </button>
+          </p>
+          <p className="text-xs text-slate-400 leading-relaxed mt-4">{L.disclaimer}</p>
+        </div>
+      </section>
+      <Footer />
+    </div>
+  );
+}
+const zh = {
+  title: "间隔重复复习",
+  titleEn: "Spaced Repetition Review",
+  subtitle: "用 SM-2 间隔重复算法巩固每个金融概念。进度只存在你的浏览器里——数据不出端。",
+  total: "概念卡",
+  dueToday: "今日待复习",
+  mastered: "已掌握",
+  nextDue: "下次到期",
+  loading: "正在读取本地进度…",
+  showAnswer: "显示答案",
+  again: "忘记",
+  hard: "困难",
+  good: "良好",
+  easy: "简单",
+  moreDue: "还有 {n} 张到期",
+  sessionDone: "本轮完成：复习了 {n} 张",
+  masteryNow: "当前掌握率 {p}%",
+  roundAgain: "再来一轮",
+  allCaughtUp: "全部完成 🎉 下次复习：{d}",
+  dueHint: "今天有 {n} 张卡到期（单轮上限 12 张，防止一次性糊脸）",
+  startReview: "开始复习",
+  linkGlossary: "概念词典",
+  linkLearning: "学习路径",
+  reset: "重置本地进度",
+  resetConfirm: "确定清空所有复习进度？此操作不可撤销。",
+  howToTitle: "如何用间隔重复复习",
+  howTo: [
+    "打开复习页，看到今日到期的概念卡",
+    "先回忆定义，再点「显示答案」对照",
+    "按真实回忆程度选 忘记/困难/良好/简单",
+    "算法（SM-2）安排每张卡的下次复习时间",
+    "进度保存在浏览器本地，换设备不漫游",
+  ],
+  disclaimer: "复习内容来自站内概念词典，仅供教育参考，不构成投资建议。间隔重复算法（SM-2）为学习科学方法，不保证任何投资结果。",
+};
+
+const en = {
+  title: "Spaced Repetition Review",
+  titleEn: "Spaced Repetition Review",
+  subtitle: "Consolidate every finance concept with the SM-2 spaced-repetition algorithm. Progress lives only in your browser — data never leaves your device.",
+  total: "Concept cards",
+  dueToday: "Due today",
+  mastered: "Mastered",
+  nextDue: "Next due",
+  loading: "Loading local progress…",
+  showAnswer: "Show answer",
+  again: "Again",
+  hard: "Hard",
+  good: "Good",
+  easy: "Easy",
+  moreDue: "{n} more due",
+  sessionDone: "Session complete: {n} cards reviewed",
+  masteryNow: "Mastery now {p}%",
+  roundAgain: "Another round",
+  allCaughtUp: "All caught up 🎉 Next review: {d}",
+  dueHint: "{n} cards due today (capped at 12 per round to avoid overload)",
+  startReview: "Start review",
+  linkGlossary: "Glossary",
+  linkLearning: "Learning Path",
+  reset: "Reset local progress",
+  resetConfirm: "Clear all review progress? This cannot be undone.",
+  howToTitle: "How to use spaced repetition review",
+  howTo: [
+    "Open the review page and see today's due concept cards",
+    "Recall the definition first, then tap Show answer",
+    "Grade honestly: Again / Hard / Good / Easy",
+    "The SM-2 algorithm schedules each card's next review",
+    "Progress is stored locally in your browser — it does not roam across devices",
+  ],
+  disclaimer: "Review content comes from the site glossary, for education only — not investment advice. SM-2 is a learning-science method; it guarantees no investment outcome.",
+};

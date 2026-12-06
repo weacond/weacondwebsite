@@ -17,6 +17,7 @@ const zh = {
       title: "从这里开始",
       items: [
         { icon: "🧭", title: "学习路径", desc: "入门→进阶→高级，循序渐进", href: "/learning" },
+        { icon: "🔁", title: "间隔重复复习", desc: "SM-2 算法巩固概念，进度存本地", href: "/review" },
         { icon: "📖", title: "概念词典", desc: "Sharpe / 回撤 / VaR / Kelly 双语定义", href: "/glossary" },
         { icon: "🔎", title: "搜索", desc: "搜全部工具与量化概念，实时匹配", href: "/search" },
       ],
@@ -74,6 +75,7 @@ const en = {
       title: "Start here",
       items: [
         { icon: "🧭", title: "Learning Path", desc: "Beginner → advanced, step by step", href: "/learning" },
+        { icon: "🔁", title: "Spaced Review", desc: "SM-2 algorithm, progress stored locally", href: "/review" },
         { icon: "📖", title: "Glossary", desc: "Sharpe / drawdown / VaR / Kelly, bilingual", href: "/glossary" },
         { icon: "🔎", title: "Search", desc: "Search every tool & concept, live matching", href: "/search" },
       ],
