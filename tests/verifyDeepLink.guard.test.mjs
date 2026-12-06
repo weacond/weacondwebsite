@@ -44,3 +44,16 @@ test("§verify{deeplink} 人性化工件：DSR 复制摘要键 + pending title �
     assert.match(stEn, new RegExp(k + ":"), "st en " + k);
   }
 });
+
+// ── 分享卡：台账条目 → 可粘贴社群的 Markdown 验证凭证（诚实：demo 声明 + 紧凑负载）──
+test("§verify{share} 分享卡：按钮接线 + demo 声明 + 双语键 + 负载与深链同构", () => {
+  assert.match(verifySrc, /const buildShareCard = \(item, lang, L\) =>/, "buildShareCard 签名（语言感知）");
+  assert.match(verifySrc, /copyFp\(buildShareCard\(item, lang, L\), `share-\$\{e\.id \|\| i\}`\)/, "分享按钮接线（复用 copyFp）");
+  assert.match(verifySrc, /if \(e\.demo\) lines\.push/, "demo 条目必带演示声明（不掩盖）");
+  assert.match(verifySrc, /L\.shareDemoNote/, "演示声明文案走字典");
+  assert.match(verifySrc, /candlesMeta: \{/, "负载含窗口元数据（与深链/紧凑格式同构）");
+  for (const k of ["shareBtn", "shareCopied", "shareDemoNote"]) {
+    assert.match(zh, new RegExp(k + ":"), "zh " + k);
+    assert.match(en, new RegExp(k + ":"), "en " + k);
+  }
+});

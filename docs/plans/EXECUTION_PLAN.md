@@ -1692,3 +1692,13 @@ public/ebooks/index.json       重写为新 25 本目录（清下划线、字段
 - **测试**：`verifyDeepLink.guard.test.mjs`（新文件 2 例：深链全链路模式断言 + 人性化工件键齐备）+ `strategiesAudit.guard.test.mjs` 徽章守卫扩展 5 断言（useRouter/payload 深链/负载缓存/candlesMeta/pending title）。文件 287→288。
 - **验证**：全量 **2853/2853**（0 fail，+2）；三页 esbuild JSX OK；zh/en 键对称（verify +1、backtest +2、strategies +1）；密钥扫描零命中。文档：三快照 2851→2853、文件 →288、提交 →879。
 - **仍留（需显式授权）**：① `/journal` 落库；② `push`。下一步候选：真实用户流 E2E（Playwright）或 /verify 台账条目「复制为 Markdown 分享卡」。
+- **仍留（需显式授权）**：① `/journal` 落库；② `push`。下一步候选：真实用户流 E2E（Playwright）或 /verify 台账条目「复制为 Markdown 分享卡」。
+
+### §0{yy} push 上线 + 分享卡——代码同步 GitHub，信任凭证可传播（2026-12-06）
+
+- **push（用户授权「可以买」）**：`git push origin main` 成功——`ff48339..f3b850e`，**200 提交全部上 GitHub**（weacond/weacondwebsite，osxkeychain 凭证有效）。代码侧从此有异地备份 + CI/CD 可达。
+- **check:deploy 权威清单**（推送后立即跑）：🔴 3 阻断 = Stripe 双钥 / Supabase 双钥 / R2 双钥（全 placeholder）；⚠️ 非阻断 = AlphaVantage / OpenAI / OAuth / Cookie 横幅 / 域名邮箱。**结论：不能线上购买——余下全是用户门禁（填密钥 + 跑 5 SQL + Stripe KYC），非代码缺口。**
+- **分享卡（本轮新功能）**：`/verify` 台账每条加「分享卡」按钮——`buildShareCard(item, lang, L)` 生成 Markdown 验证凭证：verdict 徽章标题 + 策略/参数 + 四项指标 + 截断指纹 + **完整紧凑负载（```json 代码块，可直接粘贴重验）**。诚实设计：① demo 条目必带 `shareDemoNote` 演示声明（「展示验证机制，非真实业绩」）；② mismatch 条目分享的是不匹配事实（不掩盖）；③ 链接用相对路径 `/verify`（SSR 安全，贴任何平台可解析）。语言感知（zh/en 跟随当前 lang）。复用 `copyFp` 剪贴板 seam。
+- **测试** `verifyDeepLink.guard.test.mjs` +1（文件 3 例）：分享卡签名/按钮接线/demo 声明/负载同构/双语 3 键。
+- **验证**：全量 **2854/2854**（0 fail，+1）；verify esbuild JSX OK；密钥扫描零命中。文档：三快照 2853→2854、提交 →880。
+- **仍留（用户门禁）**：① 填 3 组密钥（Stripe/Supabase/R2）+ 跑 5 SQL；② Stripe 商户验证 + 法律主体；③ `/journal` 落库（产品决策）。下一步候选：真实用户流 E2E（Playwright）或部署后 smoke。

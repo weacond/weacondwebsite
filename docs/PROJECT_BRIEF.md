@@ -12,7 +12,7 @@
 > find components -name '*.js' | wc -l# components（31）
 > find tests -name '*.test.mjs'|wc -l # 测试文件（269）
 > git rev-list --count HEAD           # 提交数（853 @ 2026-12-03）
-> npm run test | tail                 # 用例总数（2853 pass / 0 fail）
+> npm run test | tail                 # 用例总数（2854 pass / 0 fail）
 > ```
 
 ---
@@ -53,7 +53,7 @@ Cloudflare Pages (@cloudflare/next-on-pages → wrangler pages deploy)
 | `components/` | 31 | UI(图表/计算器/StructuredData 等) |
 | `scripts/` | `.mjs` | 运维/构建/校验(checkDeploy/smoke/checkLeak/enableR2/verifyAlerts…) |
 | `supabase/` | 5 `.sql` | 迁移(按序跑) |
-| `tests/` | 288 文件 / 2853 用例(0 fail) | 单元 + 部署守卫 |
+| `tests/` | 288 文件 / 2854 用例(0 fail) | 单元 + 部署守卫 |
 
 > 计数口径:`lib` 顶层 187,含子目录共 192;`pages/api` 39 即边缘路由全集;`pages/admin` 5
 > = 4 个审核台(audit/review/settle/privacy)+ 1 index 路由;`pages/auth` 1 = OAuth callback。
@@ -90,7 +90,7 @@ Cloudflare Pages (@cloudflare/next-on-pages → wrangler pages deploy)
 ```bash
 npm install && cp .env.example .env.local   # 起步
 npm run dev                                   # 开发
-npm run test                                  # 2853/2853(0 fail, 快照 2026-12-03)
+npm run test                                  # 2854/2854(0 fail, 快照 2026-12-03)
 npm run build                                 # prebuild 先 checkLeak(拦密钥泄漏)+sitemap
 npm run check:deploy                          # 密钥/集成/SQL/文件 自检(🔴=阻断)
 npm run smoke -- --url https://<域名>         # 上线冒烟(0/1/2)
@@ -104,7 +104,7 @@ npm run deploy                                # next-on-pages → wrangler pages
 - **已守护正面项**:无真实密钥入库(checkSecrets+checkLeak 双闸门)· cron 恒 200 健康探针 · 后台 fail-closed。
 
 ## 10. 现状 / 余下(快照 2026-12-03)
-- **代码侧上线就绪**:879 提交 · **2853/2853 测试(0 fail)** · build EXIT 0 · 工作树干净 · 安全头(HSTS+CSP)· 隐私控制台 · 法域 Singapore/SIAC · 冒烟单一事实源。
+- **代码侧上线就绪**:880 提交 · **2854/2854 测试(0 fail)** · build EXIT 0 · 工作树干净 · 安全头(HSTS+CSP)· 隐私控制台 · 法域 Singapore/SIAC · 冒烟单一事实源。
 - **余下=你门禁(非代码缺口)**:① 填真实密钥(Stripe/Supabase/R2/VAPID/AlphaVantage/ADMIN_EMAILS)② 跑 5 个 SQL ③ 真机 WebGPU 冒烟 ④ CI Secrets 同步 ⑤ Stripe 商户验证+法律主体(1–3 周,非你能控)。详见 `docs/FINAL_LAUNCH_CHECKLIST.md` §A→§G。
 
 ## 11. 怎么续作(新人 30 分钟上手路径)

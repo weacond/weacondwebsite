@@ -141,6 +141,49 @@ export default function VerifyPage() {
     if (typeof navigator === "undefined" || !navigator.clipboard) return;
     try { await navigator.clipboard.writeText(text); setCopiedId(id); setTimeout(() => setCopiedId(null), 1500); } catch { /* 剪贴板不可用→静默降级 */ }
   };
+
+  // 分享卡：把台账条目压成可粘贴到社群/Twitter/笔记的 Markdown 验证凭证。
+  // 诚实设计：demo 条目必带演示声明；mismatch 条目分享的是「不匹配」事实（不掩盖）；
+  // 链接用相对路径 /verify（SSR 安全，贴到任何平台都能解析）。
+  const buildShareCard = (item, lang, L) => {
+    if (!item || item.valid === false || !item.entry) return "";
+    const e = item.entry;
+    const m = e.metrics || {};
+    const b = badge(item.status, L);
+    const lines = [];
+    lines.push(`### ${b.text} — ${e.title || e.spec.strategy}`);
+    lines.push("");
+    lines.push(lang === "en"
+      ? `- Strategy: \`${e.spec.strategy}\` · Params: \`${JSON.stringify(e.spec.params || {})}\``
+      : `- 策略: \`${e.spec.strategy}\` · 参数: \`${JSON.stringify(e.spec.params || {})}\``);
+    if (Number.isFinite(m.totalReturn)) lines.push(lang === "en"
+      ? `- Total return: ${fmtPct(m.totalReturn)} · Sharpe: ${fmtNum(m.sharpe)} · Max DD: −${fmtPct(Math.abs(m.maxDrawdown || 0))} · Win rate: ${fmtPct(m.winRate)}`
+      : `- 总收益: ${fmtPct(m.totalReturn)} · Sharpe: ${fmtNum(m.sharpe)} · 最大回撤: −${fmtPct(Math.abs(m.maxDrawdown || 0))} · 胜率: ${fmtPct(m.winRate)}`);
+    lines.push(lang === "en"
+      ? `- Fingerprint: \`${(e.fingerprint || "").slice(0, 16)}…\` (64-char SHA-256, truncated)`
+      : `- 指纹: \`${(e.fingerprint || "").slice(0, 16)}…\`（64 位 SHA-256，截断显示）`);
+    lines.push(lang === "en"
+      ? `- Re-verify: open /verify and paste the payload below to recompute locally`
+      : `- 重验: 打开 /verify 粘贴下方负载即可本地重算`);
+    if (e.demo) lines.push(lang === "en"
+      ? `- ⚠️ ${L.demoBadge} — ${L.shareDemoNote}`
+      : `- ⚠️ ${L.demoBadge} — ${L.shareDemoNote}`);
+    lines.push("");
+    lines.push("```json");
+    lines.push(JSON.stringify({
+      strategy: e.spec.strategy,
+      params: e.spec.params,
+      config: e.spec.config,
+      candlesMeta: {
+        n: Array.isArray(e.spec.candles) ? e.spec.candles.length : 0,
+        start: e.spec.candles && e.spec.candles[0] ? e.spec.candles[0].date : "",
+        end: e.spec.candles && e.spec.candles.length ? e.spec.candles[e.spec.candles.length - 1].date : "",
+      },
+      fingerprint: e.fingerprint,
+    }, null, 2));
+    lines.push("```");
+    return lines.join("\n");
+  };
   return (
     <div className="min-h-screen bg-slate-50 font-sans text-slate-900">
       <Head>
@@ -219,6 +262,9 @@ export default function VerifyPage() {
                         </button>
                         <button type="button" onClick={() => loadDemo(item)} className="shrink-0 text-xs px-2 py-1 rounded border border-slate-200 hover:border-indigo-300 text-slate-600">
                           {L.tryVerify}
+                        </button>
+                        <button type="button" onClick={() => copyFp(buildShareCard(item, lang, L), `share-${e.id || i}`)} className="shrink-0 text-xs px-2 py-1 rounded border border-slate-200 hover:border-indigo-300 text-slate-600">
+                          {copiedId === `share-${e.id || i}` ? L.shareCopied : L.shareBtn}
                         </button>
                       </div>
                     </li>
@@ -327,6 +373,9 @@ const zh = {
   copy: "复制指纹",
   copied: "已复制 ✓",
   tryVerify: "试重验",
+  shareBtn: "分享卡",
+  shareCopied: "已复制",
+  shareDemoNote: "演示条目——展示验证机制，非真实业绩。任何人可在 /verify 重算同一指纹。",
   verifyTitle: "粘贴重验",
   verifyHint: "粘贴台账条目 JSON，点「重算并比对」。全部在你的浏览器本地完成，数据不出端。",
   pasteLabel: "台账条目 JSON",
@@ -386,6 +435,9 @@ const en = {
   copy: "Copy fingerprint",
   copied: "Copied ✓",
   tryVerify: "Try verify",
+  shareBtn: "Share card",
+  shareCopied: "Copied",
+  shareDemoNote: "Demo entry — showcases the verification mechanism, not real performance. Anyone can recompute the same fingerprint at /verify.",
   verifyTitle: "Paste & re-verify",
   verifyHint: "Paste a ledger entry JSON and hit recompute. Everything runs in your browser — data never leaves your device.",
   pasteLabel: "Ledger entry JSON",
