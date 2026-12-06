@@ -1821,3 +1821,14 @@ public/ebooks/index.json       重写为新 25 本目录（清下划线、字段
 - **用户视角**：答完一张「风险」概念卡 → 下一张自动是其他风险概念（而非随机）——一轮 12 张按主题聚簇，复习有连贯性。
 - **验证**：reviewDeck 22/22；esbuild exit 0；定向守卫（i18nParity/documentTitle/howToCoverage/linkIntegrity）18/18；全量 **2897/2897**（0 fail，+2）；三快照 2895→2897、提交 →889（文件数 291 不变）；密钥扫描零命中。
 - **下一步候选**：① E2E（Playwright）；② journal 落库（产品决策）；③ 每日提醒（需 VAPID）；④ 簇可视化（队列里同簇卡加同色点标）。
+- **下一步候选**：① E2E（Playwright）；② journal 落库（产品决策）；③ 每日提醒（需 VAPID）；④ 簇可视化（队列里同簇卡加同色点标）。
+
+### §0{kkk} /review 簇可视化：同簇同色点标 + 队列簇预览（2026-12-06）
+
+- **动机**：§0{jjj} 的 interleaving 是「暗逻辑」——用户感觉不到队列被重排。可视化让聚簇**看得见**：同工具页的卡恒同色，队列预览一行点标直观呈现「这一轮在复习什么主题」。
+- **`lib/reviewDeck.js` +2 纯函数**：`cardCluster(card)`（公开簇键=related/tool 站内路径，非法/外站→null）；`clusterColorIndex(key, size=6)`（charCode 累加哈希 `h*31+cc`，**确定性**——同键恒同色、SSR/CSR 一致、无随机；无簇→-1；非法 size→6 兜底）。
+- **`pages/review.js`**：6 色调色板（rose/amber/emerald/sky/violet/teal，无簇中性灰）；卡片头「计数 + ●簇标签」（title 提示）；**队列簇预览行**——queue 每张卡一个 1.5px 点标、同色=同簇、当前位 `ring-2 ring-indigo-300` 高亮（`role="img"` + aria-label，a11y 守卫绿）。zh/en 各 +2 键（clusterTip/queueClusters）。
+- **测试 +2**（文件 24/24）：色索引确定性/值域/无簇 -1/非法 size 兜底/20 键散布 ≥3 色（防哈希塌缩单色）；cardCluster 形状（词典=related、模块=tool、外站不成簇）+ **全链路**（真实 92 卡堆 ≥90% 有簇且色位全部有效）。
+- **用户视角**：复习时看到头顶「● /risk」+ 一行彩色点标——直观理解「我刚答完风险主题，接下来还是风险主题」；颜色跳变=主题切换。
+- **验证**：reviewDeck 24/24；esbuild exit 0；定向守卫（i18nParity/a11yColor/documentTitle/howToCoverage/linkIntegrity）22/22；全量 **2899/2899**（0 fail，+2）；三快照 2897→2899、提交 →890（文件数 291 不变）；密钥扫描零命中。
+- **下一步候选**：① E2E（Playwright）；② journal 落库（产品决策）；③ 每日提醒（需 VAPID）；④ 簇图例（预览行旁色-主题对照说明）。

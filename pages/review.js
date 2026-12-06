@@ -12,7 +12,7 @@ import Link from "next/link";
 import { scheduleCard } from "../lib/mastery";
 import {
   buildFullDeck, loadProgress, serializeProgress, mergeDeckProgress,
-  sessionQueue, applyGrade, sessionSummary, cardRelated, reorderAfterGrade,
+  sessionQueue, applyGrade, sessionSummary, cardRelated, reorderAfterGrade, cardCluster, clusterColorIndex,
   recordPractice, practiceStreak, activityWindow, goalProgress,
   PROGRESS_KEY, DEFAULT_SESSION_LIMIT, DEFAULT_DAILY_GOAL,
 } from "../lib/reviewDeck";
@@ -51,6 +51,15 @@ export default function ReviewPage() {
   const activity = useMemo(() => activityWindow(history, now, 28), [history, now]);
   const currentId = queue[idx] || null;
   const current = cards.find((c) => c.id === currentId) || null;
+  const cardById = useMemo(() => new Map(cards.map((c) => [c.id, c])), [cards]);
+
+  // 簇可视化：同簇恒同色（clusterColorIndex 确定性哈希）；无簇 → 中性灰。
+  const CLUSTER_PALETTE = ["bg-rose-400", "bg-amber-400", "bg-emerald-400", "bg-sky-400", "bg-violet-400", "bg-teal-400"];
+  const dotCls = (card) => {
+    const k = cardCluster(card);
+    if (k == null) return "bg-slate-300";
+    return CLUSTER_PALETTE[clusterColorIndex(k, CLUSTER_PALETTE.length)] || "bg-slate-300";
+  };
 
   const persist = (nextCards, nextHistory) => {
     try {
@@ -196,11 +205,29 @@ export default function ReviewPage() {
           {/* 会话中：卡片 */}
           {loaded && inSession && current && (
             <div className="bg-white rounded-xl border border-slate-200 p-6 mb-4">
-              <div className="flex items-center justify-between mb-4">
-                <span className="text-xs text-slate-400">{idx + 1} / {queue.length}</span>
+              <div className="flex items-center justify-between mb-2">
+                <div className="flex items-center gap-2">
+                  <span className="text-xs text-slate-400">{idx + 1} / {queue.length}</span>
+                  {cardCluster(current) && (
+                    <span className="inline-flex items-center gap-1 text-[10px] text-slate-400" title={L.clusterTip.replace("{p}", cardCluster(current))}>
+                      <span className={`inline-block w-2 h-2 rounded-full ${dotCls(current)}`} />
+                      {cardCluster(current)}
+                    </span>
+                  )}
+                </div>
                 {summary.due > queue.length && (
                   <span className="text-xs text-amber-700">{L.moreDue.replace("{n}", String(summary.due - queue.length))}</span>
                 )}
+              </div>
+              {/* 队列簇预览：同色=同簇（interleaving 聚簇可视化），当前位高亮 */}
+              <div className="flex items-center gap-1 mb-3 flex-wrap" role="img" aria-label={L.queueClusters}>
+                {queue.map((id, i) => (
+                  <span
+                    key={`${id}-${i}`}
+                    className={`inline-block w-1.5 h-1.5 rounded-full ${dotCls(cardById.get(id))}${i === idx ? " ring-2 ring-indigo-300" : ""}`}
+                    title={cardCluster(cardById.get(id)) || ""}
+                  />
+                ))}
               </div>
               {current.category && (
                 <span className="inline-block text-[10px] px-2 py-0.5 rounded-full bg-slate-100 text-slate-500 mb-3">
@@ -319,6 +346,8 @@ const zh = {
   dueHint: "今天有 {n} 张卡到期（单轮上限 12 张，防止一次性糊脸）",
   startReview: "开始复习",
   practiceTool: "去工具页实践",
+  clusterTip: "主题簇：{p}",
+  queueClusters: "队列主题簇分布（同色=同簇，高亮=当前）",
   streak: "连续打卡 {n} 天",
   best: "最长 {n} 天",
   goalLabel: "今日 {t}/{g} 张",
@@ -362,6 +391,8 @@ const en = {
   dueHint: "{n} cards due today (capped at 12 per round to avoid overload)",
   startReview: "Start review",
   practiceTool: "Practice in the tool",
+  clusterTip: "Topic cluster: {p}",
+  queueClusters: "Queue topic clusters (same color = same cluster, ring = current)",
   streak: "{n}-day streak",
   best: "Best {n} days",
   goalLabel: "Today {t}/{g} cards",

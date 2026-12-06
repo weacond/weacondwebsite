@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  buildDeck, buildModuleDeck, combineDecks, buildFullDeck, cardRelated, reorderAfterGrade,
+  buildDeck, buildModuleDeck, combineDecks, buildFullDeck, cardRelated, reorderAfterGrade, cardCluster, clusterColorIndex,
   loadProgress, serializeProgress, mergeDeckProgress,
   sessionQueue, applyGrade, sessionSummary, daysUntilDue,
   dayKey, normalizeHistory, recordPractice, practiceStreak, activityWindow, goalProgress,
@@ -328,4 +328,53 @@ test("§reviewDeck{interleave} 真实卡堆集成：评完 risk 概念卡后同�
   const withSelf = reorderAfterGrade([graded, sameCluster, others[0]], graded);
   assert.ok(!withSelf.includes(graded.id), "自身被剔除");
   assert.equal(withSelf[0], sameCluster.id);
+});
+
+test("§reviewDeck{clusterViz} clusterColorIndex：确定性/值域/无簇 -1/非法 size", () => {
+  // 确定性：同键恒同色（多次调用 + 不同 size 下稳定相对序）
+  const a1 = clusterColorIndex("/risk", 6);
+  const a2 = clusterColorIndex("/risk", 6);
+  assert.equal(a1, a2, "同键恒同色");
+  assert.ok(a1 >= 0 && a1 < 6, "值域 [0, size)");
+  // 无簇 → -1（页面渲染中性灰）
+  assert.equal(clusterColorIndex(null), -1);
+  assert.equal(clusterColorIndex(""), -1);
+  assert.equal(clusterColorIndex(42), -1);
+  assert.equal(clusterColorIndex(undefined), -1);
+  // 非法 size → 6 兜底
+  assert.equal(clusterColorIndex("/risk", 0), a1);
+  assert.equal(clusterColorIndex("/risk", -3), a1);
+  assert.equal(clusterColorIndex("/risk", null), a1);
+  // 分布 sanity：20 个不同键应散布到多个色位（不塌缩到单色）
+  const keys = Array.from({ length: 20 }, (_, i) => `/tool-${i}`);
+  const idxs = new Set(keys.map((k) => clusterColorIndex(k, 6)));
+  assert.ok(idxs.size >= 3, `20 键应散布多色（当前 ${idxs.size}）`);
+});
+
+test("§reviewDeck{clusterViz} cardCluster：词典卡=related、模块卡=tool、非法=null、喂色索引全链路", () => {
+  const glossary = buildDeck();
+  const modules = buildModuleDeck();
+  // 词典卡：簇键 = related（站内路径）
+  const g = glossary.find((c) => c.related);
+  assert.equal(cardCluster(g), g.related);
+  // 模块卡：簇键 = tool
+  const m = modules.find((c) => c.tool);
+  assert.equal(cardCluster(m), m.tool);
+  // 非法输入 → null（不抛）
+  assert.equal(cardCluster(null), null);
+  assert.equal(cardCluster({}), null);
+  assert.equal(cardCluster({ tool: "https://evil.example" }), null, "外站不成簇");
+  assert.equal(cardCluster({ related: 42 }), null);
+  // 全链路：真实卡堆每张卡的簇键喂 clusterColorIndex → 有簇必得有效色位
+  const full = buildFullDeck();
+  let clustered = 0;
+  for (const c of full) {
+    const k = cardCluster(c);
+    if (k) {
+      const ci = clusterColorIndex(k, 6);
+      assert.ok(ci >= 0 && ci < 6, `簇 ${k} 色位有效`);
+      clustered += 1;
+    }
+  }
+  assert.ok(clustered >= full.length * 0.9, `多数卡应有簇（${clustered}/${full.length}）`);
 });
