@@ -79,7 +79,7 @@ const MATRIX = [
     dim: "AI 可调用 (MCP / API)",
     dimEn: "AI-callable (MCP / API)",
     cells: {
-      weacond: { mark: "✓", zh: "/api/mcp 暴露 63 个工具", en: "/api/mcp exposes 63 tools" },
+      weacond: { mark: "✓", zh: "/api/mcp 暴露 64 个工具", en: "/api/mcp exposes 64 tools" },
       investopedia: { mark: "—", zh: "内容站，非工具端点", en: "Content site, not a tool endpoint" },
       toolkit: { mark: "—", zh: "通常无公开 API", en: "Usually no public API" },
       generic: { mark: "—", zh: "无", en: "No" },
@@ -172,7 +172,7 @@ const WHY = [
     zh: "AI 可调用",
     en: "AI-callable",
     zhDesc: "63 个计算器经 /api/mcp 暴露为 MCP 工具",
-    enDesc: "63 calculators exposed as MCP tools via /api/mcp",
+    enDesc: "64 calculators exposed as MCP tools via /api/mcp",
   },
   {
     zh: "隐私优先",
@@ -293,7 +293,7 @@ const en = {
     },
     {
       q: "What is Weacond's MCP endpoint?",
-      a: "/api/mcp exposes 63 calculators as MCP tools over stateless JSON-RPC 2.0 on HTTP (dual-runtime on Vercel + Cloudflare Edge); AI assistants can call them directly. See /mcp.",
+      a: "/api/mcp exposes 64 calculators as MCP tools over stateless JSON-RPC 2.0 on HTTP (dual-runtime on Vercel + Cloudflare Edge); AI assistants can call them directly. See /mcp.",
     },
     {
       q: "Is this comparison investment advice?",

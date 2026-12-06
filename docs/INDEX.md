@@ -31,7 +31,7 @@
 - [docs/plans/SETUP_GUIDE.md](plans/SETUP_GUIDE.md) — **新手配置指南（照点拿密钥）**：把 `.env.local` 占位符换成真值（Supabase/Google/Stripe/R2/站点地址），全程免费。
 
 ## 接口 / Endpoints
-- [docs/mcp.md](mcp.md) — Weacond MCP 端点集成指南（端点 / 协议 / 鉴权 / 限流 / 63 个工具 / 双运行时）。公开双语文档：<https://weacond.com/mcp>。
+- [docs/mcp.md](mcp.md) — Weacond MCP 端点集成指南（端点 / 协议 / 鉴权 / 限流 / 64 个工具 / 双运行时）。公开双语文档：<https://weacond.com/mcp>。
 
 ## 其它
 - [docs/cost.md](cost.md) — **成本模型**：各服务免费档阈值 + 升级触发线 + 阶段估算（现在 ≈ \$0–2/月）；运维/预算参考。

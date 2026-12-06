@@ -96,8 +96,9 @@ examples) is at <https://weacond.com/mcp>. Representative tools:
 | `beta` | `/portfolio-beta` | Portfolio beta |
 | `npv` | `/npv` | Net present value |
 | `csp_yield` | `/csp-wheel` | CSP yield, wheel break & roll timing |
+| `support_resistance` | `/support-resistance` | S/R levels, strength & breakout |
 
-…and 49 more — see the live catalog.
+…and 50 more — see the live catalog.
 
 ## Environment variables
 

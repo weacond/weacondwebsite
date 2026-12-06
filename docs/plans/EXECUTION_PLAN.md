@@ -1844,3 +1844,15 @@ public/ebooks/index.json       重写为新 25 本目录（清下划线、字段
 - **验证**：esbuild exit 0；定向守卫 36/36；全量 **2909/2909**（0 fail）；三快照 2899→2909、文件 291→292、lib 189/194→190/195、pages 185→186、提交 →891；密钥扫描零命中。
 - **MCP 工具本轮不做**：MCP 工具收原始数值不收K线数组，且 5 处声明同步是大工程——照 cspWheel 先例（引擎轮→MCP 轮分离），留作下一轮。
 - **下一步候选**：① supportResistance 接入 MCP（照 §0{eee} 先例）；② E2E（Playwright）；③ journal 落库（产品决策）。
+- **下一步候选**：① supportResistance 接入 MCP（照 §0{eee} 先例）；② E2E（Playwright）；③ journal 落库（产品决策）。
+
+### §0{mmm} support_resistance 接入 MCP——63→64 工具，技术面引擎 AI agent 面闭环（2026-12-06）
+
+- **动机**：§0{lll} 声明的下一轮（引擎轮→MCP 轮分离，照 §0{eee} cspWheel 先例）。crossLinks.js 设计意图：「同一份确定性计算，同时服务散户面与 AI agent 面」——技术面引擎此前只有网页出口。
+- **设计决策**：① 入参 = 原始K线数组（`candles: {high,low,close}[]`，minItems 20）而非预设行情——AI agent 有自己的数据，不绑演示源；`lib/mcp/schema.js` 校验器已支持 `array+items+minItems`（读源码确认，非猜测）。② category = `"technical"`（与 toolsIndex 分类法对齐；/mcp 页 category 为自由文本渲染，无枚举风险——grep 确认无测试枚举 category 集合）。③ 单工具而非三个（引擎是一个编排器，不像 cspWheel 三函数入参各异）。
+- **`lib/mcp/tools.js`**：`support_resistance` 条目（roll_timing 后插入）+ import；`run: (a) => analyzeSupportResistance(a.candles, a)`——引擎 `valid===false → callTool 封装 isError` 三层封装零适配代码。
+- **63→64 声明同步五处**（toolCount 守卫活值验证全过）：mcpTools.test（3 处）/ mcpServer.test（2 处）/ INDEX.md / weacond-vs.js（4 处中英）/ mcp.md（代表表 +1 行 + "49 more"→"50 more"）。
+- **crossLinks**：`MCP_NAME_BY_SLUG["support-resistance"]="support_resistance"`——/support-resistance 页 CrossLinks 自此多出「AI 可调用」链接；/mcp 页反向映射自动回链计算器页（双向闭环）。
+- **测试 +3**（mcpTools.test，照 csp 范式）：合成正弦K线 happy path（breakout_up + maxLevels 透传截断）/ 入参非法四态（缺失/minItems/未知字段/条目缺必填）/ 引擎拒绝（high<low → isError 带 reason）。
+- **验证**：定向守卫 113/113（mcpTools+mcpServer+toolCount+crossLinks）；全量 **2912/2912**（0 fail）；三快照 2909→2912、提交 →892；全仓 `63 个工具/63 tools/63 calculators` 残留 = 0；密钥扫描零命中。
+- **下一步候选**：① E2E（Playwright）；② journal 落库（产品决策）；③ 词典补 support/resistance 概念 → CONCEPT_BY_TOOL 映射（当前 concepts 为空，仅 compare+mcp 两区）。

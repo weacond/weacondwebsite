@@ -9,8 +9,8 @@ import {
 } from "../lib/mcp/tools.js";
 import { stdNormalQuantile } from "../lib/var.js";
 
-test("注册 63 个高风险意图工具，公开定义含 inputSchema 且无 run", () => {
-  assert.equal(TOOLS.length, 63);
+test("注册 64 个高风险意图工具，公开定义含 inputSchema 且无 run", () => {
+  assert.equal(TOOLS.length, 64);
   const names = TOOLS.map((t) => t.name);
   for (const n of [
     "kelly", "atr_stop", "risk_of_ruin", "risk_budget", "drawdown_sizing", "leverage",
@@ -26,12 +26,13 @@ test("注册 63 个高风险意图工具，公开定义含 inputSchema 且无 ru
     "calmar", "sortino", "alpha", "infoRatio", "sharpe", "treynor", "omega", "payoff",
     "sterling", "martin", "tailRatio",
     "csp_yield", "wheel_asymmetry", "roll_timing",
+    "support_resistance",
     "copilotDiagnose",
   ]) {
     assert.ok(names.includes(n), `缺少工具 ${n}`);
   }
   const defs = listToolDefs();
-  assert.equal(defs.length, 63);
+  assert.equal(defs.length, 64);
   for (const d of defs) {
     assert.ok(d.name && d.title && d.description);
     assert.ok(d.inputSchema && d.inputSchema.type === "object");
@@ -780,4 +781,41 @@ test("callTool roll_timing 入参非法 → isError", () => {
   assert.equal(callTool("roll_timing", { premium: 3 }).isError, true); // 缺 dte
   assert.equal(callTool("roll_timing", { premium: 3, dte: 5, intrinsic: -1 }).isError, true); // 负内在价值
   assert.equal(callTool("roll_timing", { premium: 3, dte: 5, bogus: 1 }).isError, true); // 未知字段
+});
+
+// ── support_resistance（2026-12，§0{mmm}）：技术面引擎 MCP 化 ──
+test("callTool support_resistance 合成K线算水平位与突破（含参数透传）", () => {
+  const candles = [];
+  for (let i = 0; i < 30; i++) {
+    const c = 100 + 8 * Math.sin((i * 2 * Math.PI) / 12);
+    candles.push({ high: c + 1, low: c - 1, close: c });
+  }
+  candles.push({ high: 115, low: 107, close: 112 });
+  candles.push({ high: 116, low: 110, close: 114 });
+  const r = callTool("support_resistance", { candles });
+  assert.equal(r.isError, false);
+  assert.equal(r.structuredContent.valid, true);
+  assert.equal(r.structuredContent.breakout.state, "breakout_up");
+  assert.ok(r.structuredContent.levels.length > 0);
+  // 参数透传：maxLevels 截断生效
+  const r2 = callTool("support_resistance", { candles, tolerancePct: 2, maxLevels: 3 });
+  assert.equal(r2.isError, false);
+  assert.ok(r2.structuredContent.levels.length <= 3);
+});
+
+test("callTool support_resistance 入参非法 → isError（缺失/太少/未知字段/条目缺必填）", () => {
+  assert.equal(callTool("support_resistance", {}).isError, true); // 缺 candles
+  const few = Array.from({ length: 5 }, () => ({ high: 2, low: 1, close: 1.5 }));
+  assert.equal(callTool("support_resistance", { candles: few }).isError, true); // minItems 20
+  const ok = Array.from({ length: 25 }, () => ({ high: 110, low: 100, close: 105 }));
+  assert.equal(callTool("support_resistance", { candles: ok, bogus: 1 }).isError, true); // 未知字段
+  assert.equal(callTool("support_resistance", { candles: [{ high: 2, low: 1 }] }).isError, true); // 条目缺 close
+});
+
+test("callTool support_resistance 引擎校验失败（high<low）→ isError 带 reason", () => {
+  const bad = Array.from({ length: 25 }, () => ({ high: 1, low: 2, close: 1.5 }));
+  const r = callTool("support_resistance", { candles: bad });
+  assert.equal(r.isError, true); // schema 过、引擎 valid:false → callTool 封装 isError
+  assert.equal(r.structuredContent.valid, false);
+  assert.match(r.structuredContent.reason, /invalid/);
 });
