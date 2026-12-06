@@ -1613,4 +1613,12 @@ public/ebooks/index.json       重写为新 25 本目录（清下划线、字段
 - **测试**：新守卫 2/2；全量 **2807/2807**（较 §0o +2）；0 fail。三快照同步 2805→2807、文件数 280→281。
 - 验证：esbuild JSX 转换 11 个改动页（winrate/fear/putseller + 7 指标页 + bollinger/macd）OK；全站 `items={` 残留 = 0。
 - **现状**：全站「结构化数据 prop 正确 + howTo/breadcrumb 内容规范」成立且有双守卫。仍留（需显式授权）：① `/journal` 独立导入向导页 + 落库（产品决策）；② `push`。
+### 0{qq} JSX href 死链守卫（死链全仓爬取审计 = 0 真死链 + linkIntegrity 半径补全守卫）
+- **背景（半径缺口）**：`tests/linkIntegrity.test.mjs` 只覆盖三大索引库（toolsIndex/glossary/learningPath）引用的 href；**页面/组件 JSX 里手写的 href= 字面量完全在守卫半径外**——「A 页链接到 B、B 不存在」这一站内最高频死链类别此前无人拦截。
+- **全站爬取审计（pages/ + components/ 全部 .js，三种 href= 写法）**：
+  - 命中 9 处，逐一核实**全部合法**：7 指标页 `href={`/${lang}`}` 语言切换模板（en/zh 页均存在）+ `_app.js` 的 `/manifest.json`、`/icons/icon-192.png`（public/ 静态资产实存）。**真死链 = 0。**
+  - 「孤儿页」清单核实：抽查的 19 页全部可经 Navbar 或 TOOLS/glossary 索引到达（linkIntegrity 半径内），非孤儿。
+- **新守卫 `tests/internalLinks.guard.test.mjs`（2 用例）**：pages/ + components/ 全部 href= 字面量解析到真实路由；豁免（审计核实）：含 `${…}` 模板串 / 锚点 / mailto / tel / 绝对外链 / public 资产前缀（manifest.json、icons/、robots.txt、sitemap.xml、_headers、ebooks/）；`/api/*` 按 pages/api 真实文件存在性判定；动态段 `[param]` 通配匹配（strategies/[id]、ebooks/[slug]、signals/[ticker]）。正向对照 8 条。过程中修掉对照用例自身一处笔误（normalize 返回规范化字符串而非布尔）。
+- **测试**：新守卫 2/2；全量 **2809/2809**（较 §0{pp} +2）；0 fail。三快照同步 2807→2809、文件数 281→282。
+- **现状**：站内死链防线 = 索引库半径（linkIntegrity）+ JSX 字面量半径（internalLinks）双覆盖，且全站当前 0 死链。仍留（需显式授权）：① `/journal` 独立导入向导页 + 落库（产品决策）；② `push`。
 
