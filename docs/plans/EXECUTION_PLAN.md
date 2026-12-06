@@ -1681,3 +1681,14 @@ public/ebooks/index.json       重写为新 25 本目录（清下划线、字段
 - **测试** `tests/strategiesAudit.guard.test.mjs` +2：① 源码模式守卫——`\bverified:\s*(true|false)` 与 `s.verified` 零命中（词界确保 `fpUnverified:` 键名不误伤）、buildDemoLedger/runFullBacktest import、徽章读实算 verdict、/verify 出口、有/无 spec 分支、7 键双语齐备；② 诚实映射守卫——页面所有 `ledgerSpec.strategy` 键必须在 `STRATEGY_REGISTRY`（防挂羊头卖狗肉）、**描述-规格锚定**（id 1 描述「10/30」↔ spec `fast:10,slow:30`，改任一侧即破测试）、同构 spec 端到端实算必须 `verified`（徽章不是装饰，6.6ms 真跑指纹链）。
 - **验证**：全量 **2851/2851**（0 fail，较 §0{vv} +2）；esbuild JSX OK；`L.verified`/`s.verified` 残留零；密钥扫描零命中。文档同步：三快照 2849→2851 用例（文件数 287 不变——扩展既有守卫文件）、提交数 →878。
 - **仍留（需显式授权）**：① `/journal` 独立导入向导 + 落库（产品决策）；② `push`。下一步候选：真·重训练式 CPCV 或 `/verify` 深链（?fp= 预填重验）。
+
+### §0{xx} 人性化三连——徽章深链直达重验 + DSR 复制摘要 + pending 解释（2026-12-06）
+
+- **动机**：功能齐了但体验有毛刺——徽章点了只到 /verify 首页还要自己找粘贴框；灰「验证中…」让用户猜原因；DSR 数字只能截图。本轮三处人性化，全部零新依赖。
+- **① 徽章深链（核心）**：`/strategies` 徽章从 Link 升级为 button——`router.push({pathname:"/verify", query:{payload}})` 携带紧凑负载（strategy/params/effectiveConfig/candlesMeta{n,start,end}/fingerprint，与 loadDemo 同构）。`/verify` 新 useEffect：`isReady` 门防 hydration 竞态 → try/catch JSON（坏负载走 invalid 三态不抛）→ 紧凑负载经 `specFromCandlesMeta` 展开（与 handleVerify 同构）→ 自动重验 → 结果卡 `ring-2 ring-indigo-300` 高亮 + `deepLinkNote` 来源说明（「已自动重算比对，可修改参数后重算」）。**一次点击完成「看到可信徽章 → 亲眼看到重算通过」闭环**。
+- **② DSR 复制摘要**：`/backtest` DSR 卡头加「复制摘要」按钮——verdict + SR/门槛/扣减/PSR + N + **assumptions 全量**（诚实：复制出去的摘要自带假设披露，符合「绝不假装成功」）。
+- **③ pending 解释**：灰「验证中…」徽章加 `title=fpPendingTitle`（「浏览器正在现场实算，约 1 秒；不支持将显示未验证」）——不让用户对着灰徽章猜。
+- **过程抓到并修复的 3 个隐患**（写码时即改，未流入测试）：`deepLinkFresh` 未声明（直接 ReferenceError）；`JSON.parse` 未保护（坏 payload 抛错崩页）；`normalizeLedgerEntry` 返回体误用（实为 `{valid, entry}`，紧凑负载还需先展开 spec）。
+- **测试**：`verifyDeepLink.guard.test.mjs`（新文件 2 例：深链全链路模式断言 + 人性化工件键齐备）+ `strategiesAudit.guard.test.mjs` 徽章守卫扩展 5 断言（useRouter/payload 深链/负载缓存/candlesMeta/pending title）。文件 287→288。
+- **验证**：全量 **2853/2853**（0 fail，+2）；三页 esbuild JSX OK；zh/en 键对称（verify +1、backtest +2、strategies +1）；密钥扫描零命中。文档：三快照 2851→2853、文件 →288、提交 →879。
+- **仍留（需显式授权）**：① `/journal` 落库；② `push`。下一步候选：真实用户流 E2E（Playwright）或 /verify 台账条目「复制为 Markdown 分享卡」。

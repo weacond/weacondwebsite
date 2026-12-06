@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { useRouter } from "next/router";
 import Navbar from "../components/Navbar";
 import Footer from "../components/Footer";
 import { useLanguage } from "../contexts/LanguageContext";
@@ -68,6 +69,8 @@ export default function VerifyPage() {
   const [pasteText, setPasteText] = useState("");
   const [result, setResult] = useState(null);
   const [copiedId, setCopiedId] = useState(null);
+  const [deepLinkFresh, setDeepLinkFresh] = useState(false);
+  const router = useRouter();
 
   // 演示台账客户端现场实算（SSR 渲染 loading 占位，避免 hydration 成本/失配）。
   useEffect(() => {
@@ -75,6 +78,29 @@ export default function VerifyPage() {
     setLedger(lg);
     setSummary(summarizeLedger(lg));
   }, []);
+
+  // 深链入口：/verify?payload=<紧凑负载> —— 市场徽章点击直达。
+  // isReady 门避免 Next router 查询参数 hydration 前竞态；坏负载走 invalid 三态（不抛）；
+  // 紧凑负载无 spec → 先 specFromCandlesMeta 展开（与 handleVerify 同构），再自动重验 + 高亮。
+  useEffect(() => {
+    if (!router.isReady) return;
+    const payload = router.query && router.query.payload;
+    if (typeof payload !== "string" || !payload.trim()) return;
+    let parsed;
+    try { parsed = JSON.parse(payload); } catch { setResult({ status: "invalid", reason: L.reasonJson }); return; }
+    let entry = parsed;
+    if (parsed && typeof parsed === "object" && !parsed.spec && typeof parsed.strategy === "string" && parsed.candlesMeta && typeof parsed.candlesMeta === "object") {
+      const cm = parsed.candlesMeta;
+      entry = {
+        spec: specFromCandlesMeta({ strategy: parsed.strategy, params: parsed.params, config: parsed.config, n: cm.n, start: cm.start, end: cm.end }),
+        fingerprint: parsed.fingerprint,
+      };
+    }
+    const norm = normalizeLedgerEntry(entry);
+    if (!norm.valid) { setResult({ status: "invalid", reason: norm.reason }); return; }
+    setResult(verifyLedgerEntry(norm.entry));
+    setDeepLinkFresh(true);
+  }, [router.isReady, router.query.payload]);
 
   const handleVerify = () => {
     const text = pasteText.trim();
@@ -229,7 +255,8 @@ export default function VerifyPage() {
             {result && (() => {
               const b = badge(result.status, L);
               return (
-                <div className={`mt-4 rounded-lg border p-4 text-sm ${result.status === LEDGER_STATUS.VERIFIED ? "border-green-200 bg-green-50" : result.status === LEDGER_STATUS.MISMATCH ? "border-red-200 bg-red-50" : "border-slate-200 bg-slate-50"}`}>
+                <div className={`mt-4 rounded-lg border p-4 text-sm ${result.status === LEDGER_STATUS.VERIFIED ? "border-green-200 bg-green-50" : result.status === LEDGER_STATUS.MISMATCH ? "border-red-200 bg-red-50" : "border-slate-200 bg-slate-50"} ${deepLinkFresh ? "ring-2 ring-indigo-300" : ""}`}>
+                  {deepLinkFresh && <p className="text-xs text-indigo-600 mb-2">{L.deepLinkNote}</p>}
                   <div className="flex items-center gap-2 mb-2">
                     <span className={`text-xs px-2 py-0.5 rounded-full ${b.cls}`}>{b.text}</span>
                   </div>
@@ -306,6 +333,7 @@ const zh = {
   pastePlaceholder: '{ "strategy": "ma_cross", "params": { "fast": 10, "slow": 30 }, "config": { ... }, "candlesMeta": { "n": 252, "start": "2023-01-03", "end": "2023-12-29" }, "fingerprint": "<64 位十六进制>" }',
   verifyBtn: "重算并比对",
   clearBtn: "清空",
+  deepLinkNote: "来自策略市场的指纹——已自动重算比对。你也可以修改上方参数后重算。",
   expectedFp: "重算指纹：",
   reportedFp: "上报指纹：",
   verifiedNote: "✓ 重算与上报一致：该记录在指纹覆盖范围内未被篡改。",
@@ -364,6 +392,7 @@ const en = {
   pastePlaceholder: '{ "strategy": "ma_cross", "params": { "fast": 10, "slow": 30 }, "config": { ... }, "candlesMeta": { "n": 252, "start": "2023-01-03", "end": "2023-12-29" }, "fingerprint": "<64-hex>" }',
   verifyBtn: "Recompute & compare",
   clearBtn: "Clear",
+  deepLinkNote: "Fingerprint from the strategy marketplace — recomputed & compared automatically. You can also edit the params above and re-verify.",
   expectedFp: "Recomputed:",
   reportedFp: "Reported:",
   verifiedNote: "✓ Recomputation matches the reported fingerprint: this record is untampered within fingerprint coverage.",

@@ -73,7 +73,14 @@ test("§strategies{badge} 硬编码 verified 已废除——徽章必须走指�
   assert.match(strategiesSrc, /import \{ runFullBacktest \} from "\.\.\/lib\/marketdata"/, "import marketdata");
   assert.match(strategiesSrc, /buildDemoLedger\(specs, \(s\) =>/, "徽章经 buildDemoLedger 实算");
   assert.match(strategiesSrc, /fpMap\[String\(s\.id\)\] === LEDGER_STATUS\.VERIFIED/, "徽章状态来自实算 verdict");
-  assert.match(strategiesSrc, /href="\/verify"/, "徽章/说明链接到 /verify 重验出口");
+  assert.match(strategiesSrc, /href="\/verify"/, "说明链接到 /verify 重验出口");
+  // 人性化深链：徽章点击 → router.push 携带紧凑负载直达重验框（不再只是普通链接）
+  assert.match(strategiesSrc, /import \{ useRouter \} from "next\/router"/, "import useRouter");
+  assert.match(strategiesSrc, /router\.push\(\{ pathname: "\/verify", query: \{ payload \} \}\)/, "徽章深链携带 payload");
+  assert.match(strategiesSrc, /fpPayloads\[String\(s\.id\)\] = JSON\.stringify/, "紧凑重验负载缓存");
+  assert.match(strategiesSrc, /candlesMeta: \{/, "负载含窗口元数据（紧凑格式）");
+  // 人性化：pending 徽章必须解释原因（不是让用户对着灰徽章猜）
+  assert.match(strategiesSrc, /title=\{L\.fpPendingTitle\}/, "pending 徽章有 title 解释");
   // 诚实呈现：无 ledgerSpec 的策略必须显示未验证徽章（不是消失、不是假装）
   assert.match(strategiesSrc, /s\.ledgerSpec \?/, "有/无 ledgerSpec 分支渲染");
   assert.match(strategiesSrc, /\{L\.fpUnverified\}/, "无 spec → 未验证徽章");

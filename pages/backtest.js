@@ -95,6 +95,7 @@ export default function BacktestPage() {
   const [reproducedMsg, setReproducedMsg] = useState("");
   // 完整性指纹的复制反馈（短暂显示"已复制"）
   const [fpCopied, setFpCopied] = useState(false);
+  const [dsrCopied, setDsrCopied] = useState(false);
   const reproducibleSpec =
     submittedStrategy?.backtest?.executable ?? submittedStrategy?.executable ?? null;
   // 指标经 strategyMetrics 从嵌套投影抽取（单一事实源）——避免误读扁平路径致 banner 恒显 "—"。
@@ -966,7 +967,31 @@ export default function BacktestPage() {
                 <div className="bg-white rounded-xl p-6 shadow-sm border border-slate-100 mb-8">
                   <div className="flex items-center justify-between flex-wrap gap-2 mb-3">
                     <h3 className="font-semibold">{L.dsrTitle}</h3>
-                    <span className={`text-sm font-bold ${vColor}`}>{vLabel} · DSR {(dsr.dsr * 100).toFixed(1)}%</span>
+                    <span className="flex items-center gap-3">
+                      <span className={`text-sm font-bold ${vColor}`}>{vLabel} · DSR {(dsr.dsr * 100).toFixed(1)}%</span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (typeof navigator === "undefined" || !navigator.clipboard) return;
+                          const lines = [
+                            `${L.dsrTitle} — ${vLabel} · DSR ${(dsr.dsr * 100).toFixed(1)}%`,
+                            `${L.dsrObserved}: ${dsr.sr.toFixed(3)}`,
+                            `${L.dsrHurdle}: ${dsr.srStar.toFixed(3)}`,
+                            `${L.dsrHaircut}: ${dsr.haircut.toFixed(3)}`,
+                            `${L.dsrPs}: ${(dsr.psr0 * 100).toFixed(1)}%`,
+                            `${L.dsrTrials} (N): ${dsrTrials}`,
+                            ...(dsr.assumptions || []),
+                          ];
+                          navigator.clipboard.writeText(lines.join("\n")).then(() => {
+                            setDsrCopied(true);
+                            setTimeout(() => setDsrCopied(false), 1500);
+                          }).catch(() => {});
+                        }}
+                        className="text-xs text-slate-500 hover:underline"
+                      >
+                        {dsrCopied ? L.dsrCopied : L.dsrCopy}
+                      </button>
+                    </span>
                   </div>
                   <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
                     <div className="text-center">
@@ -1308,6 +1333,7 @@ const zh = {
   consensus: "信号共识", agreement: "共识强度", bull: "看多", bear: "看空", adxStrength: "趋势强度 (ADX)", trendStrong: "强", trendWeak: "弱", confidence: "置信度", cci: "CCI", roc: "ROC", adx: "ADX", cciExtreme: "超买/超卖", mfi: "MFI", cmf: "CMF", cmfInflow: "资金流入", cmfOutflow: "资金流出", cmfVote: "共识纳入 CMF 资金流投票（5 指标）", keltner: "Keltner", keltnerVote: "共识纳入 Keltner 通道投票（收盘突破上/下轨）",
   disclaimer: "回测结果不代表未来表现。模拟数据用于演示，不构成投资建议。",
   integrityTitle: "完整性指纹", integrityCopy: "复制", integrityCopied: "已复制",
+  dsrCopy: "复制摘要", dsrCopied: "已复制",
   integrityVerified: "✅ 可由相同「策略+参数+配置+数据区间」重算复现",
   integritySelfNote: "本结果由当前参数/配置/数据现场生成、自洽一致。发布到策略市场时，他人可用此指纹校验你展示的回测未被篡改。",
   integrityHint: "SHA-256 摘要覆盖 策略/参数/配置/数据区间；任何改动都会改变摘要，防止「展示 A、卖 B」。",
@@ -1356,6 +1382,7 @@ const en = {
   consensus: "Signal Consensus", agreement: "Agreement", bull: "Bull", bear: "Bear", adxStrength: "Trend Strength (ADX)", trendStrong: "Strong", trendWeak: "Weak", confidence: "Confidence", cci: "CCI", roc: "ROC", adx: "ADX", cciExtreme: "Extreme", mfi: "MFI", cmf: "CMF", cmfInflow: "Money In", cmfOutflow: "Money Out", cmfVote: "Include CMF money-flow vote in consensus (5 indicators)", keltner: "Keltner", keltnerVote: "Include Keltner Channel vote in consensus (close breaking above/below bands)",
   disclaimer: "Past performance does not guarantee future results. Simulated data for demo only. Not investment advice.",
   integrityTitle: "Integrity Fingerprint", integrityCopy: "Copy", integrityCopied: "Copied",
+  dsrCopy: "Copy summary", dsrCopied: "Copied",
   integrityVerified: "✅ Reproducible from the same strategy + params + config + data window",
   integritySelfNote: "This result is generated live from the current params/config/data and is self-consistent. When you publish to the strategy marketplace, others can use this fingerprint to verify your displayed backtest hasn't been tampered with.",
   integrityHint: "The SHA-256 digest covers strategy/params/config/data window; any change alters it, preventing 'show A, sell B'.",

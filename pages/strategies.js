@@ -10,6 +10,7 @@ import { STRATEGY_REGISTRY } from "../lib/backtest";
 import { auditStrategy, buildStrategyAuditContext, buildStrategyAuditSystemPrompt } from "../lib/strategyAuditor";
 import { buildDemoLedger, LEDGER_STATUS } from "../lib/publicLedger";
 import { runFullBacktest } from "../lib/marketdata";
+import { useRouter } from "next/router";
 import CreatorRevenue from "../components/CreatorRevenue";
 
 // 演示市场配置（与 /verify DEMO_CONFIG 同构）——ledgerSpec 实算指纹用。
@@ -73,11 +74,25 @@ export default function StrategiesPage() {
   // 指纹徽章：带 ledgerSpec 的策略客户端现场实算（同 /verify 范式——SSR 渲染 pending，避免 hydration 失配）。
   // 徽章语义 = 「该策略配置可被任何人在 /verify 重算复现」，不是「卡片指标为真」（卡片指标是演示值）。
   const [fpMap, setFpMap] = useState({});
+  const router = useRouter();
+  // 紧凑重验负载缓存（id → JSON 字符串）——徽章深链 ?payload= 用，与 /verify loadDemo 同构。
+  const fpPayloads = {};
   useEffect(() => {
     const specs = DEMO_STRATEGIES.filter((s) => s.ledgerSpec).map((s) => ({ id: String(s.id), title: s.name, ...s.ledgerSpec }));
     if (specs.length === 0) return;
     const ledger = buildDemoLedger(specs, (s) => {
       const r = runFullBacktest({ strategy: s.strategy, params: s.params, config: s.config, preset: s.preset });
+      fpPayloads[String(s.id)] = JSON.stringify({
+        strategy: s.strategy,
+        params: s.params,
+        config: r.effectiveConfig,
+        candlesMeta: {
+          n: r.rawCandles.length,
+          start: r.rawCandles[0] ? r.rawCandles[0].date : "",
+          end: r.rawCandles.length ? r.rawCandles[r.rawCandles.length - 1].date : "",
+        },
+        fingerprint: r.fingerprint,
+      });
       return {
         fingerprint: r.fingerprint,
         spec: { strategy: s.strategy, params: s.params, config: r.effectiveConfig, candles: r.rawCandles },
@@ -181,9 +196,20 @@ export default function StrategiesPage() {
                   <h3 className="font-semibold text-lg">{s.name}</h3>
                   {s.ledgerSpec ? (
                     fpMap[String(s.id)] === LEDGER_STATUS.VERIFIED ? (
-                      <Link href="/verify" className="text-xs bg-emerald-50 text-emerald-700 px-2 py-0.5 rounded-full hover:underline" title={L.fpBadgeTitle}>✓ {L.fpVerified}</Link>
+                      <button
+                        type="button"
+                        title={L.fpBadgeTitle}
+                        onClick={() => {
+                          const payload = fpPayloads[String(s.id)];
+                          if (!payload) return;
+                          router.push({ pathname: "/verify", query: { payload } });
+                        }}
+                        className="text-xs bg-emerald-50 text-emerald-700 px-2 py-0.5 rounded-full hover:underline"
+                      >
+                        ✓ {L.fpVerified}
+                      </button>
                     ) : (
-                      <span className="text-xs bg-slate-100 text-slate-500 px-2 py-0.5 rounded-full">{L.fpPending}</span>
+                      <span className="text-xs bg-slate-100 text-slate-500 px-2 py-0.5 rounded-full" title={L.fpPendingTitle}>{L.fpPending}</span>
                     )
                   ) : (
                     <span className="text-xs bg-amber-50 text-amber-700 px-2 py-0.5 rounded-full" title={L.fpUnverifiedTitle}>{L.fpUnverified}</span>
@@ -342,6 +368,7 @@ const zh = {
   subtitle: "发现、评估、分享量化策略。创作者分润，用户零代码使用",
   fpVerified: "配置指纹已验证",
   fpPending: "验证中…",
+  fpPendingTitle: "浏览器正在现场实算该策略配置的回测指纹（约 1 秒）；若浏览器不支持将显示「未验证」",
   fpUnverified: "未验证",
   fpBadgeTitle: "该策略配置可被任何人在 /verify 重算复现（演示行情、现场实算）",
   fpUnverifiedTitle: "该策略暂无可重跑的回测配置——诚实呈现，不假装已验证",
@@ -389,6 +416,7 @@ const en = {
   subtitle: "Discover, evaluate, and share quant strategies. Creator revenue share, zero-code for users",
   fpVerified: "Fingerprint verified",
   fpPending: "Verifying…",
+  fpPendingTitle: "Your browser is computing this strategy config's backtest fingerprint live (~1s); shows as Unverified if unsupported",
   fpUnverified: "Unverified",
   fpBadgeTitle: "This strategy config is reproducible by anyone at /verify (simulated data, computed live)",
   fpUnverifiedTitle: "No re-runnable backtest config yet — honest presentation, never faked as verified",
