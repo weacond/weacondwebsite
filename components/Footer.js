@@ -14,6 +14,7 @@ import { useLanguage } from "../contexts/LanguageContext";
 
 const zh = {
   about: "AI 驱动的金融决策平台。三引擎信号 · 本地 AI · 投资教育。",
+  footerTitle: "我们是谁",
   navLinks: "导航",
   legalLinks: "法律与合规",
   home: "主页",
@@ -34,6 +35,7 @@ const zh = {
 
 const en = {
   about: "AI-powered financial decision platform. 3-engine signals · Local AI · Investing education.",
+  footerTitle: "Who we are",
   navLinks: "Navigate",
   legalLinks: "Legal & Compliance",
   home: "Home",
@@ -60,7 +62,10 @@ export default function Footer() {
   return (
     <footer className="bg-slate-900 text-slate-300 mt-20">
       <div className="max-w-5xl mx-auto px-6 py-12">
-        <div className="grid md:grid-cols-3 gap-8 mb-8">
+        {/* 单一 h2：Footer 是页面级 landmark，标题层级从这里接续（h2→h4→h3），
+            满足 Lighthouse heading-order（原 h4 开头造成全站跳级） */}
+        <h2 className="text-sm font-semibold text-slate-400">{L.footerTitle}</h2>
+        <div className="grid md:grid-cols-3 gap-8 mt-6 mb-8">
           <div>
             <div className="text-xl font-extrabold bg-gradient-to-r from-indigo-400 to-violet-400 bg-clip-text text-transparent mb-2">
               Weacond
@@ -68,7 +73,7 @@ export default function Footer() {
             <p className="text-sm text-slate-400 leading-relaxed">{L.about}</p>
           </div>
           <div>
-            <h4 className="text-sm font-semibold mb-3 text-slate-200">{L.navLinks}</h4>
+            <h3 className="text-sm font-semibold mb-3 text-slate-200">{L.navLinks}</h3>
             <div className="grid grid-cols-2 gap-y-2 gap-x-4 text-sm">
               <Link href="/" className="hover:text-white transition-colors">{L.home}</Link>
               <Link href="/signals" className="hover:text-white transition-colors">{L.signals}</Link>
@@ -80,7 +85,7 @@ export default function Footer() {
             </div>
           </div>
           <div>
-            <h4 className="text-sm font-semibold mb-3 text-slate-200">{L.legalLinks}</h4>
+            <h3 className="text-sm font-semibold mb-3 text-slate-200">{L.legalLinks}</h3>
             <div className="space-y-2 text-sm">
               <Link href="/terms" className="block hover:text-white transition-colors">{L.terms}</Link>
               <Link href="/privacy" className="block hover:text-white transition-colors">{L.privacy}</Link>

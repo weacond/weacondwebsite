@@ -24,6 +24,12 @@ export default function AccessibilityShell() {
     if (main) {
       main.id = MAIN_ID;
       main.tabIndex = -1;
+      // 语义地标兜底：给容器 <section> 显式补 role="main"（WAI-ARIA 1.2 允许，
+      // 无嵌套冲突时安全），使 Lighthouse landmark-one-main / axe 无需改 80+ 页面
+      // 的 <section>→<main> 即识别主地标；页面若自带 <main> 元素则跳过。
+      if (!document.querySelector("main") && !main.hasAttribute("role")) {
+        main.setAttribute("role", "main");
+      }
     }
   }, [lang]);
   return <SkipLink />;

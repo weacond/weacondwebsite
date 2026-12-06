@@ -313,7 +313,7 @@ export default function ReviewPage() {
             <Link href="/learning" className="text-indigo-500 hover:underline">→ {L.linkLearning}</Link>
           </p>
           <p className="text-center mt-2">
-            <button type="button" onClick={resetProgress} className="text-xs text-slate-300 hover:text-red-500 underline">
+            <button type="button" onClick={resetProgress} className="text-xs text-slate-500 hover:text-red-500 underline">
               {L.reset}
             </button>
           </p>

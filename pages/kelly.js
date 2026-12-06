@@ -54,7 +54,9 @@ export default function KellyPage() {
             {Object.values(KELLY_PRESETS).map((p) => (
               <button key={p.id} onClick={() => applyPreset(p)}
                 className="px-3 py-1.5 rounded-full text-xs bg-white border border-slate-200 hover:border-indigo-300 transition">
-                {L.presetLabels ? L.presetLabels[p.id] : p.label}
+                {/* ?? p.label 兜底：预设 id 与翻译 key 不一致时（历史 bug：edge10 vs evenEdge）
+                    按钮不再渲染为空——空按钮无可及名称，违反 WCAG 4.1.2 */}
+                {(L.presetLabels && L.presetLabels[p.id]) || p.label}
               </button>
             ))}
           </div>
@@ -148,7 +150,7 @@ const zh = {
   linkRuin: "破产概率",
   linkPos: "头寸规模",
   bandLabels: { none: "不下注", low: "低 0–5%", moderate: "中 5–15%", high: "高 15–30%", aggressive: "激进 ≥30%" },
-  presetLabels: { coinFlip: "公平投币", edge10: "10% 优势", highWin: "高胜率", highOdds: "高赔率", negative: "负期望" },
+  presetLabels: { coinFlip: "公平投币", evenEdge: "10% 优势", highWin: "高胜率", highOdds: "高赔率", negative: "负期望" },
   faqTitle: "常见问题",
   faqs: [
     { q: "凯利公式怎么用？", a: "输入胜率 p 与净赔率 b（平均盈利÷平均亏损）得最优仓位 f*=p−q/b；建议用分数凯利，并对单笔风险设 1–2% 上限。" },
@@ -180,7 +182,7 @@ const en = {
   linkRuin: "Risk of Ruin",
   linkPos: "Position Size",
   bandLabels: { none: "No bet", low: "Low 0–5%", moderate: "Mod 5–15%", high: "High 15–30%", aggressive: "Aggr ≥30%" },
-  presetLabels: { coinFlip: "Coin flip", edge10: "10% edge", highWin: "High win", highOdds: "High odds", negative: "Negative" },
+  presetLabels: { coinFlip: "Coin flip", evenEdge: "10% edge", highWin: "High win", highOdds: "High odds", negative: "Negative" },
   faqTitle: "FAQ",
   faqs: [
     { q: "How do I use Kelly?", a: "Enter win rate p and net odds b (avg win / avg loss) to get f*=p−q/b; use fractional Kelly with a 1–2% per-trade cap." },

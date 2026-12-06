@@ -1935,3 +1935,20 @@ public/ebooks/index.json       重写为新 25 本目录（清下划线、字段
 - **守卫 +2**（2923→2925）：`tests/e2eGuards.test.mjs`——deploy.yml 含 e2e job（install/test/build 三要素）+ deploy-worker needs 含 e2e（正则解析 needs 数组）；失败上传 playwright-report 产物（if: failure() + retention 7 天）。
 - **验证**：守卫 6/6；全量 **2925/2925**（0 fail，+2）；E2E **13/13**（1.7s）；YAML 合法；checkLeak 零命中。
 - **下一步候选**：① E2E 扩面（搜索页/对比页/学习路径交互）；② journal 落库（产品决策）；③ 概念质量抽检（人工复核 §0{rrr} 17 词条）；④ 部署清单 §A/§E 凭据（用户侧——CI 徽章与 e2e job 将在首次 push 后自动生效）。
+
+### §0{uuu} Lighthouse 终审——5 页四项全 100，无障碍 88→100（2026-12-07）
+
+- **动机**：§0{ttt} 候选①（Lighthouse 终审）。「世界最好」的硬指标是量化分——用真实浏览器实测找差距，再针对短板修。
+- **方法**：Playwright chromium（`chromium.executablePath()`）+ `npx lighthouse --preset=desktop`（mobile 预设与 desktop formFactor 冲突，须用 preset=desktop），本地 `next start -p 3210` 服务构建产物；5 代表页：/ /kelly /glossary /review /search。审计明细提取脚本固化于 /tmp/lh-audits.mjs、/tmp/lh-detail.mjs（selector+snippet 级定位）。
+- **初测**：performance 100 · seo 100（/search 63——`noindex` 是有意为之，搜索页不应入索引，非缺陷）· best-practices 96（favicon.ico 404）· **accessibility 88–93**（color-contrast 全站、heading-order 全站跳级、landmark-one-main、button-name）。
+- **修复（全站性短板全部走「一处兜底」，零逐页改动）**：
+  - **对比度**：globals.css 新增浅底全局兜底——`text-slate-400`→#64748b（4.76:1）、`text-indigo-500`→#4f46e5（6.30:1）、`text-amber-600`→#b45309（5.02:1；#d97706 实测仅 3.2:1 被淘汰）；`.dark` 接棒块保持深底可读；**恒深底例外** `.bg-slate-900 .text-slate-400/.text-slate-500`→#94a3b8（Footer 在浅色模式下也常暗，全局兜底不得波及）。事实源 `lib/a11y.js CONTRAST_FIXES`。
+  - **heading-order**：Footer 组件 + 首页内联 footer 补 h2 锚点（h2→h3→h3）；首页 Hero 引擎卡 h3→h2（h1 直后）；视觉零变化（样式类保留）。
+  - **landmark-one-main**：AccessibilityShell 给首个 `<section>` 补 `role="main"`（WAI-ARIA 1.2 允许；页面自带 `<main>` 则跳过）——80+ 页零改动获得主地标。
+  - **button-name（真实 bug）**：/kelly 预设按钮「10% 优势」渲染为空——`KELLY_PRESETS.edge10.id="evenEdge"` 与 `presetLabels` 键不一致。修键名 + `|| p.label` 兜底（空按钮违反 WCAG 4.1.2，双语境都修）。
+  - **favicon 404**：_app.js `<link rel="icon" href="/icons/icon-192.png">`（复用 PWA 图标，零新增二进制）。
+  - **单点**：首页 CTA emerald-500→700（白字 3.1→5.6:1）；/review 重置钮 slate-300→500（白底 1.5→4.8:1）。
+- **复测（三轮迭代）**：/ /kelly /glossary /search **四项全 100**；/review 三轮后 **100/100/100/100**（初测 a11y 88 → 96 → 100）。/search SEO 63 为 noindex 有意结果。
+- **守卫 +1**（2925→2926）：`tests/a11y.test.mjs` CONTRAST_FIXES 契约——类名形态/hex 合法/from≠to/白底 ≥4.5:1/三大关键类缺一不可。
+- **验证**：全量 **2926/2926**（0 fail）；E2E **13/13**（1.2s）；build EXIT 0 ×3 轮；checkLeak 零命中。
+- **下一步候选**：① E2E 扩面（搜索页/对比页/学习路径）；② 性能深优化（unused-js 94% 浪费在共享 chunk——代码分割细化，收益递减需谨慎）；③ journal 落库（产品决策）；④ 概念质量抽检（人工复核 §0{rrr} 17 词条）；⑤ 部署清单 §A/§E 凭据（用户侧）。

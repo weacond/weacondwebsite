@@ -113,7 +113,7 @@ export default function Home() {
           </p>
           <div className="flex flex-wrap justify-center gap-4">
             <Link href="/copilot"
-              className="bg-emerald-500 hover:bg-emerald-400 text-white font-semibold py-4 px-8 rounded-xl transition-all shadow-lg hover:shadow-emerald-500/30">
+              className="bg-emerald-700 hover:bg-emerald-800 text-white font-semibold py-4 px-8 rounded-xl transition-all shadow-lg hover:shadow-emerald-500/30">
               {L.ctaCopilot}
             </Link>
             <Link href="/signals"
@@ -138,7 +138,9 @@ export default function Home() {
             {[L.engine1, L.engine2, L.engine3].map((e, i) => (
               <div key={i} className="bg-white/5 rounded-xl p-5 border border-white/10 backdrop-blur text-left">
                 <div className="text-2xl mb-2">{["📊","📈","⚡"][i]}</div>
-                <h3 className="font-semibold text-white mb-1">{e.title}</h3>
+                {/* h2：Hero 深色区是 h1 之后的直接子级区块标题（原 h3 造成 heading-order 跳级；
+                    视觉不变——样式类保留，仅换语义层级） */}
+                <h2 className="font-semibold text-white mb-1">{e.title}</h2>
                 <p className="text-sm text-slate-400">{e.desc}</p>
               </div>
             ))}
@@ -275,13 +277,14 @@ export default function Home() {
       {/* Footer */}
       <footer className="bg-slate-900 text-slate-400 py-12">
         <div className="max-w-6xl mx-auto px-4">
+          {/* 标题层级 h2→h4→h4（原 h3→h4 造成 heading-order 跳级；视觉不变） */}
           <div className="grid md:grid-cols-3 gap-8 mb-8">
             <div>
-              <h3 className="text-white font-bold text-lg mb-4">Weacond</h3>
+              <h2 className="text-white font-bold text-lg mb-4">Weacond</h2>
               <p className="text-sm">{L.footerAbout}</p>
             </div>
             <div>
-              <h4 className="text-white font-semibold mb-4">{L.navLinks}</h4>
+              <h3 className="text-white font-semibold mb-4">{L.navLinks}</h3>
               <div className="flex flex-col gap-2 text-sm">
                 {L.footerNav.map((n) => (
                   <Link key={n.href} href={n.href} className="hover:text-white">{n.label}</Link>
@@ -289,7 +292,7 @@ export default function Home() {
               </div>
             </div>
             <div>
-              <h4 className="text-white font-semibold mb-4">{L.legalLinks}</h4>
+              <h3 className="text-white font-semibold mb-4">{L.legalLinks}</h3>
               <div className="flex flex-col gap-2 text-sm">
                 {L.footerLegal.map((n) => (
                   <Link key={n.href} href={n.href} className="hover:text-white">{n.label}</Link>

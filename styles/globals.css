@@ -57,6 +57,27 @@ a { color: inherit; }
 }
 .dark body { background: var(--bg); }
 
+/* ── WCAG 1.4.3 对比度 · 浅底全局兜底（§0{uuu} Lighthouse 终审发现）──
+   浅色语义类只定义在 :root（无 .dark 前缀）：即使某页 JSX 漏加 dark: 变体，
+   深色模式下这些文本类也能由本块兜底；.dark 覆盖块保持原样（深色语义 = 深色值）。
+   色阶经 Lighthouse 两轮实测复核，白底上全部 ≥ 4.5:1（正文级 AA）：
+     slate-400 修正为 #64748b on #ffffff = 4.76:1
+     indigo-500 修正为 #4f46e5 on #ffffff = 6.30:1
+     amber-600 修正为 #b45309 on #ffffff = 5.02:1（#d97706 实测仅 3.2:1，不够） */
+.text-slate-400 { color: #64748b; }
+.text-indigo-500 { color: #4f46e5; }
+.text-amber-600 { color: #b45309; }
+/* 深色模式接棒（.dark 前缀特异性更高，自动覆盖上面的浅底值；深底上均 ≥ 4.5:1） */
+.dark .text-slate-400 { color: #94a3b8; }
+.dark .text-indigo-500 { color: #818cf8; }
+.dark .text-amber-600 { color: #fbbf24; }
+/* 恒深底例外：Footer（bg-slate-900）在浅色模式下也常暗，全局兜底不能波及——
+   其内 text-slate-400/500 恢复 #94a3b8（on #0f172a = 7.0:1）。
+   同元素双类（footer.bg-slate-900.text-slate-400）与后代两种形态都覆盖。 */
+.bg-slate-900 .text-slate-400,
+.bg-slate-900.text-slate-400,
+.bg-slate-900 .text-slate-500 { color: #94a3b8; }
+
 /* 最常见浅色类 → 深色等价（Slate 板） */
 .dark .bg-white { background-color: #0f172a; }
 .dark .bg-slate-50 { background-color: #0b1120; }

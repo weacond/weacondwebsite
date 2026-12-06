@@ -73,6 +73,9 @@ export default function App({ Component, pageProps }) {
           }}
         />
         <link rel="manifest" href="/manifest.json" />
+        {/* Favicon：修复 Lighthouse best-practices 的 console 404（/favicon.ico 缺失）。
+            用现有 PWA 图标，不新增二进制资产。 */}
+        <link rel="icon" href="/icons/icon-192.png" type="image/png" />
         <meta name="theme-color" content="#4f46e5" />
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
