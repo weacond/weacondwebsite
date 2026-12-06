@@ -169,4 +169,41 @@ test("support-resistance 概念映射：技术面 4 概念精确锁定 + 词典�
   }
 });
 
+// 12) 既有概念接线批（2026-12-07，§0{ooo}）：全站审计 43 工具页 concepts 空，其中
+//     14 页词典已有对应概念但未接线（related 指向他页，反向映射够不着）。锁定
+//     CONCEPT_BY_TOOL 批映射 + concepts 解析 + 页面 <CrossLinks> 接入
+//     （drawdown/winrate 本轮补组件；其余 12 页历史已接入，测试 2 已覆盖其渲染）。
+test("既有概念接线批：14 页概念映射锁定 + 页面接入", () => {
+  const expected = {
+    var: ["var", "cvar"],
+    drawdown: ["maxdrawdown"],
+    winrate: ["profitfactor"],
+    "atr-stop": ["atr"],
+    breakeven: ["breakeven"],
+    "risk-ruin": ["ruin"],
+    ytm: ["ytm"],
+    loan: ["loan"],
+    calmar: ["calmar"],
+    sortino: ["sortino"],
+    sharpe: ["sharpe"],
+    "info-ratio": ["informationratio"],
+    omega: ["omegaratio"],
+    payoff: ["payoff"],
+  };
+  for (const [slug, ids] of Object.entries(expected)) {
+    assert.deepEqual(CONCEPT_BY_TOOL[slug], ids, `${slug} 精确映射`);
+    const got = crossLinksFor(slug).concepts.map((x) => x.id);
+    for (const id of ids) {
+      assert.ok(got.includes(id), `${slug} concepts 缺 ${id}（当前 ${got.join(",")}）`);
+      assert.doesNotThrow(() => getGlossaryTerm(id), `词典概念 ${id} 应存在`);
+    }
+    const src = fs.readFileSync(path.join(PAGES, slug + ".js"), "utf8");
+    assert.ok(src.includes(`<CrossLinks slug="${slug}" />`), `${slug} 页缺 <CrossLinks> 渲染`);
+    assert.ok(
+      src.includes('import CrossLinks from "../components/CrossLinks"'),
+      `${slug} 页缺 CrossLinks import`
+    );
+  }
+});
+
 console.log(`✅ crossLinks 全部通过（${mappedSlugs.length} 个映射 slug）`);

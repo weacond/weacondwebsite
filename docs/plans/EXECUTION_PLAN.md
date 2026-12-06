@@ -1867,3 +1867,14 @@ public/ebooks/index.json       重写为新 25 本目录（清下划线、字段
 - **用户视角**：/support-resistance 页「相关概念」区 0→4（摆动点/支撑位/阻力位/突破 → /glossary）；/glossary 第 6 类别「技术面分析」；/review 卡堆 92→96（词典 76→80 + 16 模块），4 新卡自动聚 `/support-resistance` 簇（interleaving + 簇可视化自动生效）；全站搜索「支撑」/「breakout」中英文直达工具页+概念卡（indexStats terms 76→80）。
 - **验证**：定向守卫 44/44（glossary+crossLinks+reviewDeck+i18nParity）；全量 **2914/2914**（0 fail，+2）；运行时端到端（concepts 4 概念双语 / technical 组 ×4 / fullDeck 96 新卡全聚簇 / search 中英命中 / indexStats {tools:98,terms:80,total:178}）；三快照 2912→2914、提交 →893；密钥扫描零命中。
 - **下一步候选**：① 词典卡 /review 徽章双语化（EN 模式现显示 category 原串——全部 80 张词典卡的既有行为）；② E2E（Playwright）；③ journal 落库（产品决策）；④ fibonacci/pivots 页概念映射补齐（词典已有 fibTime 条目但无精确映射，两页 concepts 区同样为空）。
+
+### §0{ooo} 既有概念接线批——14 页 concepts 空页批量修复（2026-12-07）
+
+- **动机**：§0{nnn} 候选④的前置审计。全站扫描 98 工具页：**43 页 concepts 区为空**，其中 **14 页词典已有对应概念但未接线**（词典 related 指向 /risk、/performance、/bond 等**他页**，反向映射够不着）——纯映射修复零新增内容。
+- **审计方法**：临时脚本遍历 TOOLS×crossLinksFor×页面文件存在性 → 空页清单；14 候选逐一 grep 核实**概念↔页面内容匹配**（var 页真算 CVaR×5 处、winrate 页真算 profitFactor×9 处、drawdown 页核心=maxdrawdown、atr-stop 页 ATR×29 处……），**不匹配者剔除**（drawdown≠ruin 等）。
+- **`lib/crossLinks.js`**：`CONCEPT_BY_TOOL` +14 条——`var`→[var,cvar]（VaR 页含期望损失，一页双概念）、`drawdown`→[maxdrawdown]、`winrate`→[profitfactor]、`atr-stop`→[atr]、`breakeven`/`risk-ruin`/`ytm`/`loan`/`payoff`/`calmar`/`sortino`/`sharpe`→同名、`info-ratio`→[informationratio]、`omega`→[omegaratio]。
+- **页面接入 +2**：`pages/drawdown.js`、`pages/winrate.js` 原本**整页无 `<CrossLinks>`**（43 空页里仅有的两页连组件都没渲染）——补 import + `<CrossLinks slug=…/>`（Footer 前，照 ytm.js 先例）；其余 12 页历史已接入（CrossLinks 渲染 grep 全查 YES）。
+- **测试 +1**（2914→2915）：crossLinks 测试 12——批映射 deepEqual + concepts 联合解析 + 词典存在性 + **14 页源码锁 `<CrossLinks slug>` 与 import**（esbuild JSX 双页通过；i18nParity/internalLinks/linkIntegrity/howToCoverage 同步绿）。
+- **用户视角**：14 页「相关概念」区 0→1~2（共 +15 个概念链接直达 /glossary）；concepts 空页 43→**29**（余者属「词典确无对应概念」的补词库工程，非映射遗漏）。
+- **验证**：定向守卫 30/30（crossLinks+i18nParity+internalLinks+linkIntegrity+howToCoverage）；全量 **2915/2915**（0 fail，+1）；build EXIT 0；concepts 空页审计 43→29；三快照 2914→2915、提交 →894；密钥扫描零命中。
+- **下一步候选**：① 余 29 空页补词库（pivots/fibonacci/rsi/bollinger/macd/stochastic/adx/williams/cci/osc-compare/regime/fear/supertrend/aroon 等技术面+动量指标——需新建概念条目+类别，工程量同 §0{nnn} 但×3~4 批）；② 词典卡 /review 徽章双语化；③ E2E（Playwright）；④ journal 落库（产品决策）。

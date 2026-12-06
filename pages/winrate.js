@@ -10,6 +10,7 @@ import StructuredData from "../components/StructuredData";
 import { howToLd, breadcrumbLd } from "../lib/jsonLd";
 import { assessWinRate } from "../lib/winRateStats";
 import SeoHead from "../components/SeoHead";
+import CrossLinks from "../components/CrossLinks";
 
 export default function WinRatePage() {
   const { lang } = useLanguage();
@@ -95,6 +96,7 @@ export default function WinRatePage() {
           )}
         </div>
       </section>
+      <CrossLinks slug="winrate" />
       <Footer />
     </div>
   );

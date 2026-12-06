@@ -11,6 +11,7 @@ import FaqLd from "../components/FaqLd";
 import StructuredData from "../components/StructuredData";
 import { howToLd, breadcrumbLd } from "../lib/jsonLd";
 import FaqSection from "../components/FaqSection";
+import CrossLinks from "../components/CrossLinks";
 import Link from "next/link";
 import { recoveryGainPct, recoveryTime, RECOVERY_TABLE, validDrawdown } from "../lib/drawdown";
 
@@ -107,6 +108,7 @@ export default function DrawdownPage() {
           <FaqSection faqs={L.faqs} title={L.faqTitle} />
         </div>
       </section>
+      <CrossLinks slug="drawdown" />
       <Footer />
     </div>
   );
