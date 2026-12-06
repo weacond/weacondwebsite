@@ -1702,3 +1702,21 @@ public/ebooks/index.json       重写为新 25 本目录（清下划线、字段
 - **测试** `verifyDeepLink.guard.test.mjs` +1（文件 3 例）：分享卡签名/按钮接线/demo 声明/负载同构/双语 3 键。
 - **验证**：全量 **2854/2854**（0 fail，+1）；verify esbuild JSX OK；密钥扫描零命中。文档：三快照 2853→2854、提交 →880。
 - **仍留（用户门禁）**：① 填 3 组密钥（Stripe/Supabase/R2）+ 跑 5 SQL；② Stripe 商户验证 + 法律主体；③ `/journal` 落库（产品决策）。下一步候选：真实用户流 E2E（Playwright）或部署后 smoke。
+- **仍留（用户门禁）**：① 填 3 组密钥（Stripe/Supabase/R2）+ 跑 5 SQL；② Stripe 商户验证 + 法律主体；③ `/journal` 落库（产品决策）。下一步候选：真实用户流 E2E（Playwright）或部署后 smoke。
+
+### §0{zz} 市场调查 → cspWheel 引擎：卖权三缺口补齐（2026-12-06）
+
+- **市场调查结论**（4 组并行搜索，2026-12 快照）：
+  - **市场时机**：TradingView 2026-09/10 数据削减+涨价引发大规模退订（r/TradingView 多帖「canceling after years」），用户正在主动找替代品——入场窗口。
+  - **日志类需求旺盛**：Whop 数据「trading journal + backtesting」30 天流水 $132K、环比 +40%、客单 $91-123（软件类 2.7 倍）；TradeZella $35/mo AI coach 的报复交易/时段分析被评「accurate and actionable」。我们已有 tradeJournal+journalImport+mastery+performance 导入——资产对上了需求。
+  - **卖权工具三大被验证缺口**（PutSeller 是主打档，直接相关）：① 年化收益/资金效率排序（daystoexpiry、frenzycap 都以 annualized expected return 排序）；② **Put/Call 权利金不对称**（Reddit r/options 对 ThetaHedge「Wheel Rank」最高赞评论：「most scanners ignore that asymmetry entirely」）；③ **Roll 时机**（同帖：「anything that helps with roll timing is underserved in retail tools」——ARI 概念）。
+  - **回测诚信是差异化战场**：多篇 2026 文章以「fill 假设/滑点模型/过拟合」为对比主轴——我们已有 DSR+PurgedWF+审计器+指纹链，方向正确，继续深化即护城河。
+- **交付 `lib/cspWheel.js`**（188 行，纯函数/零依赖/SSR 安全，复用 options.js 的 probITM）：
+  - `cspYield`——押金（strike×100）、单期/年化收益、盈亏平衡、折价、被行权口径收益（spot>strike 诚实呈现负缓冲）、N(−d2) 被行权概率（iv>0 才给）；
+  - `wheelAsymmetry`——put/call 两侧年化比 ratio → 断裂检测（severe<0.35 / moderate<0.6 / mild<0.85 / none），rationale 双语可扩；
+  - `rollTiming`——ARI 家族：外在价值、衰减跑道、remainingPct 三窗（now/watch/hold），gamma 风险窗（<25% 且 dte≤10 → now），theta 可注入；
+  - 全引擎 graceful（非法输入 → {valid:false,reason}）+ assumptions 全披露 + notAdvice 恒 true。
+- **测试 `tests/cspWheel.test.mjs`（10 例）**：年化数学精确断言、被行权双向口径、assignmentProb 单调性（深虚值<平值）、wheel ratio 单调性 + balance 夹逼 [0,1]、roll 三窗 + gamma 窗 + intrinsic 钳制防御 + theta 注入。过程修 1 处测试期望算错（均衡案例 ratio=0.79 是 mild 非 none——引擎对、测试错，改测试数据）。
+- **过程抓到并修复**：editor 大文件分两段写时第一段在 return 对象中间被截断 + 尾部残片重复（L189-203）——node --check 连环暴露，sed 删残片后全绿。heredoc 再次被嵌套 shell 破坏（已知问题）→ 冒烟脚本改走 editor。
+- **验证**：全量 **2864/2864**（0 fail，+10）；文档同步：三快照 2854→2864、文件 288→289、lib 187/192→188/193、提交 →881。
+- **下一步候选**：① `/csp-wheel` 页面（toolsIndex+SEO+CalcLd 全套接线，引擎已就绪）；② E2E（Playwright）；③ journal 落库（待授权）。
