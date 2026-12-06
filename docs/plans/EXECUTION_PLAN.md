@@ -1642,3 +1642,13 @@ public/ebooks/index.json       重写为新 25 本目录（清下划线、字段
 - **验证**：全量 **2825/2825**（0 fail，较 §0{rr} +14）；esbuild JSX 转换 OK；13 个相关守卫批跑 49/49；密钥泄漏扫描零命中。
 - **文档同步**：三快照 2811→2825 用例、文件数 283→284、lib 183/188→184/189、pages 181→182；提交数 →874。
 - **现状**：小众股价值框架代码侧就绪（付费门生效依赖真实 Stripe/Supabase 凭据——属用户门禁）。仍留（需显式授权）：① `/journal` 独立导入向导页 + 落库（产品决策）；② `push`。
+
+### §0{tt} 2026-12-06 回测诚信深化：Deflated Sharpe Ratio（多重检验校正）+ /backtest 接线
+
+- **背景**：「回测诚信」是代码侧最能推向世界级的护城河之一（对手零售回测工具基本不做多重检验校正）。DSR（Bailey, Borwein, López de Prado & Zhu 2014）回答「试了 N 组参数挑出最好 Sharpe 之后，还显著吗」——把 N 次零技能试验的期望最大 Sharpe 从观测值里扣掉。
+- **引擎** `lib/deflatedSharpe.js`（纯函数、零依赖、SSR/Edge 安全）：`probit`（Acklam 近似 + Halley 精化，全仓首个逆正态 CDF；精度上限=复用 normalCdf 的 erf 近似，对 DSR 无实质影响）+ `dsrVerdict`（0.95/0.8/0.5 四档）+ `deflatedSharpeSummary`（SR=mean/std 样本口径；σ̂=Lo(2002) 含偏度/峰度校正；SR₀*=Euler–Mascheroni 近似；N=1 退化 PSR(SR>0)）。graceful：null/n<4/零方差/退化矩 → {valid:false,reason}，永不抛、永不 NaN；assumptions[] 全披露；notAdvice:true。复用单一事实源：normalCdf←winProbability.js、skewness/excessKurtosis←risk.js（超额峰度+3 还原原始峰度）。
+- **页面** `pages/backtest.js`：新增「去幻 Sharpe」卡（观测 Sharpe / 试验门槛 SR₀* / 扣减 / PSR / verdict 徽章 + N 输入 + 假设折叠）。N 语义诚实：手输「试过的组合数」，跑参数优化器自动带入 count。equityCurve 逐期收益驱动；zh/en 8 键对称（i18nParity 守卫过）；label htmlFor 关联（formLabel 守卫过）。
+- **测试** `tests/deflatedSharpe.test.mjs`（8 例，确定性 mulberry32+Box–Muller，无 RNG 全局态）：probit 与 normalCdf 互逆 + 已知锚点（Φ⁻¹(0.975)≈1.96）/ verdict 分档边界 / N=1 退化恒等 DSR≡PSR / **选择偏差方向性**（N↑→hurdle↑→DSR 单调不增）/ **零技能蒙特卡洛校准**（200 序列中位 DSR≤0.62，不因挑最好虚高）/ graceful（含 nTrials 0/负/NaN/1e30 钳制）/ 纯函数性 / 公式骨架手算复算。
+- **验证**：全量 **2833/2833**（0 fail，较 §0{ss} +8）；esbuild JSX 转换 OK；定向守卫 17/17；开发中抓到并修掉 1 个引擎真 bug（默认参数只兜 undefined、null 直穿抛错 → 可选链自兜）。
+- **文档同步**：三快照 2825→2833 用例、文件 284→285、lib 184/189→185/190；提交数 →875。
+- **仍留（需显式授权）**：① `/journal` 独立导入向导 + 落库（产品决策）；② `push`。下一步候选：purged 组合交叉验证（CPCV）/ 公开验证绩效页骨架。

@@ -13,6 +13,7 @@ import { STRATEGY_REGISTRY, histogram, rsi, macd, stochastic, supertrend, cci, r
 import { PRESET_MARKETS, generateMockCandles, runFullBacktest } from "../lib/marketdata";
 import { riskProfileFromEquity, kellyFraction, fractionalKelly, riskBudget, probabilityOfRuin, maxDrawdownStats } from "../lib/risk.js";
 import { assessWinRate } from "../lib/winRateStats.js";
+import { deflatedSharpeSummary } from "../lib/deflatedSharpe.js";
 import { buildExecutableRun } from "../lib/strategyExecution.js";
 import { strategyMetrics } from "../lib/marketplace.js";
 
@@ -119,6 +120,7 @@ export default function BacktestPage() {
   const [compareInfo, setCompareInfo] = useState(null);
   const [optResult, setOptResult] = useState(null);
   const [optTarget, setOptTarget] = useState("sharpe");
+  const [dsrTrials, setDsrTrials] = useState(1); // 多重检验校正：试过的参数/策略组合数 N（优化器跑过自动带入）
   const [runningOpt, setRunningOpt] = useState(false);
   const [includeCmf, setIncludeCmf] = useState(false);
   const [includeKeltner, setIncludeKeltner] = useState(false);
@@ -228,6 +230,7 @@ export default function BacktestPage() {
       const { candles } = await getMarketCandles();
       const r = optimizeStrategy(candles, strategyKey, { maxPerParam: 5, target: optTarget }, config);
       setOptResult(r);
+      if (r && r.count > 1) setDsrTrials(r.count); // 优化器跑过 → N 自动带入（诚实校正选择偏差）
     } catch (e) {
       setError(e.message || (lang === "en" ? "Optimization failed" : "优化失败"));
     } finally {
@@ -935,6 +938,70 @@ export default function BacktestPage() {
               );
             })()}
 
+          {/* 去幻 Sharpe（多重检验校正，Bailey/López de Prado 2014）：把「N 次试验挑最好」的选择偏差从观测 Sharpe 里扣掉 */}
+          {result?.equityCurve &&
+            (() => {
+              const ec = result.equityCurve;
+              if (!Array.isArray(ec) || ec.length < 6) return null;
+              const per = [];
+              for (let i = 1; i < ec.length; i++) {
+                const a = ec[i - 1]?.value, b = ec[i]?.value;
+                if (Number.isFinite(a) && Number.isFinite(b) && a > 0) per.push(b / a - 1);
+              }
+              const dsr = deflatedSharpeSummary({ returns: per, nTrials: dsrTrials });
+              if (!dsr.valid) return null;
+              const vColor = dsr.verdict === "significant" ? "text-green-600"
+                : dsr.verdict === "marginal" ? "text-orange-500"
+                : dsr.verdict === "weak" ? "text-orange-600" : "text-red-600";
+              const vLabel = {
+                significant: lang === "en" ? "Significant (passes 95% correction)" : "显著（通过 95% 多重检验校正）",
+                marginal: lang === "en" ? "Marginal" : "边际（勉强）",
+                weak: lang === "en" ? "Weak" : "弱",
+                insignificant: lang === "en" ? "Not significant after correction" : "校正后不显著",
+                unknown: lang === "en" ? "Unknown" : "未知",
+              }[dsr.verdict] || dsr.verdict;
+              return (
+                <div className="bg-white rounded-xl p-6 shadow-sm border border-slate-100 mb-8">
+                  <div className="flex items-center justify-between flex-wrap gap-2 mb-3">
+                    <h3 className="font-semibold">{L.dsrTitle}</h3>
+                    <span className={`text-sm font-bold ${vColor}`}>{vLabel} · DSR {(dsr.dsr * 100).toFixed(1)}%</span>
+                  </div>
+                  <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                    <div className="text-center">
+                      <div className="text-xs text-slate-400">{L.dsrObserved}</div>
+                      <div className="font-bold text-lg">{dsr.sr.toFixed(2)}</div>
+                    </div>
+                    <div className="text-center">
+                      <div className="text-xs text-slate-400">{L.dsrHurdle}</div>
+                      <div className="font-bold text-lg text-orange-500">{dsr.srStar.toFixed(2)}</div>
+                    </div>
+                    <div className="text-center">
+                      <div className="text-xs text-slate-400">{L.dsrHaircut}</div>
+                      <div className={`font-bold text-lg ${dsr.haircut >= 0 ? "text-green-600" : "text-red-600"}`}>{dsr.haircut.toFixed(2)}</div>
+                    </div>
+                    <div className="text-center">
+                      <div className="text-xs text-slate-400">{L.dsrPs}</div>
+                      <div className="font-bold text-lg text-indigo-600">{(dsr.psr0 * 100).toFixed(1)}%</div>
+                    </div>
+                  </div>
+                  <div className="mt-3 flex items-center gap-2 flex-wrap">
+                    <label htmlFor="dsr-trials" className="text-xs text-slate-500">{L.dsrTrials}</label>
+                    <input id="dsr-trials" type="number" min="1" step="1" value={dsrTrials}
+                      onChange={(e) => setDsrTrials(Math.max(1, Math.floor(Number(e.target.value) || 1)))}
+                      className="w-28 px-2 py-1 border rounded text-sm" />
+                    <span className="text-xs text-slate-400">{L.dsrTrialsHint}</span>
+                  </div>
+                  <p className="text-xs text-slate-400 mt-3">{L.dsrHint}</p>
+                  <details className="mt-2">
+                    <summary className="text-xs text-slate-500 cursor-pointer">{lang === "en" ? "Assumptions & method (Bailey et al. 2014)" : "假设与方法（Bailey 等 2014）"}</summary>
+                    <ul className="mt-2 space-y-1 text-xs text-slate-400 list-disc pl-4">
+                      {dsr.assumptions.map((a, i) => <li key={i}>{a}</li>)}
+                    </ul>
+                  </details>
+                </div>
+              );
+            })()}
+
           {/* 全策略对比 */}
           {sortedComparison && (
             <div className="bg-white rounded-xl p-6 shadow-sm border border-slate-100 mb-8">
@@ -1178,6 +1245,9 @@ const zh = {
   integrityVerified: "✅ 可由相同「策略+参数+配置+数据区间」重算复现",
   integritySelfNote: "本结果由当前参数/配置/数据现场生成、自洽一致。发布到策略市场时，他人可用此指纹校验你展示的回测未被篡改。",
   integrityHint: "SHA-256 摘要覆盖 策略/参数/配置/数据区间；任何改动都会改变摘要，防止「展示 A、卖 B」。",
+  dsrTitle: "去幻 Sharpe（多重检验校正）", dsrObserved: "观测 Sharpe", dsrHurdle: "试验门槛 SR₀*", dsrHaircut: "扣减（观测−门槛）", dsrPs: "PSR(SR>0)",
+  dsrTrials: "试验组合数 N", dsrTrialsHint: "你在同一数据上试过的参数/策略组合数（跑参数优化会自动带入）；越大门槛越高。",
+  dsrHint: "试得越多，纯靠运气也能挑出漂亮 Sharpe（选择偏差）。DSR≥0.95 才算通过多重检验校正；它不替代样本外验证。",
 };
 const en = {
   title: "Strategy Backtest", subtitle: "Select strategy, configure parameters, run backtest, view metrics",
@@ -1220,5 +1290,8 @@ const en = {
   integrityVerified: "✅ Reproducible from the same strategy + params + config + data window",
   integritySelfNote: "This result is generated live from the current params/config/data and is self-consistent. When you publish to the strategy marketplace, others can use this fingerprint to verify your displayed backtest hasn't been tampered with.",
   integrityHint: "The SHA-256 digest covers strategy/params/config/data window; any change alters it, preventing 'show A, sell B'.",
+  dsrTitle: "Deflated Sharpe (multiple-testing correction)", dsrObserved: "Observed Sharpe", dsrHurdle: "Trial hurdle SR₀*", dsrHaircut: "Haircut (obs − hurdle)", dsrPs: "PSR(SR>0)",
+  dsrTrials: "Trial combinations N", dsrTrialsHint: "Param/strategy combos you tried on this data (auto-filled when you run the optimizer); the bigger N, the higher the hurdle.",
+  dsrHint: "The more trials you run, the easier luck alone finds a pretty Sharpe (selection bias). DSR ≥ 0.95 means it passes the multiple-testing correction; it does not replace out-of-sample validation.",
 };
 
