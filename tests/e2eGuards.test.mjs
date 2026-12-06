@@ -47,3 +47,21 @@ test(".gitignore 忽略 Playwright 产物（test-results/ playwright-report/）"
   assert.match(gi, /test-results\//);
   assert.match(gi, /playwright-report\//);
 });
+
+test("CI：deploy.yml 含 e2e 硬门禁 job，且部署依赖它（§0{ttt}）", () => {
+  const wf = read(".github/workflows/deploy.yml");
+  assert.match(wf, /^ {2}e2e:$/m, "deploy.yml 应有 e2e job");
+  assert.match(wf, /playwright install --with-deps chromium/, "E2E job 应装 chromium 含系统依赖");
+  assert.match(wf, /npx playwright test/, "E2E job 应跑 playwright test");
+  // 部署门禁：deploy-worker 的 needs 必须含 e2e（E2E 失败阻断部署）
+  const m = wf.match(/deploy-worker:\n(?:.*\n)*? {4}needs: \[([^\]]+)\]/);
+  assert.ok(m, "找不到 deploy-worker 的 needs");
+  assert.match(m[1], /\be2e\b/, "deploy-worker 应 needs e2e（硬门禁）");
+});
+
+test("CI：E2E 失败时上传 playwright-report 产物（含 trace，7 天）", () => {
+  const wf = read(".github/workflows/deploy.yml");
+  assert.match(wf, /if: failure\(\)/, "应有失败才上传的步骤");
+  assert.match(wf, /name: playwright-report/, "产物名应为 playwright-report");
+  assert.match(wf, /retention-days: 7/, "报告保留 7 天");
+});

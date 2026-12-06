@@ -1923,3 +1923,15 @@ public/ebooks/index.json       重写为新 25 本目录（清下划线、字段
 - **守卫 +4**（2919→2923）：`tests/e2eGuards.test.mjs`——config 形状（testDir/webServer/chromium）、npm scripts+devDep、**spec goto 的页面 slug 全部真实存在**（防 spec 漂移到删页；404 用例用反引号字面量避开扫描）、.gitignore 产物项。E2E 本体不进 node --test 主链路（浏览器依赖重）。
 - **验证**：E2E **13/13**（1.6s）；守卫 4/4；全量 **2923/2923**（0 fail，+4）；build EXIT 0；三快照 2919→2923；密钥扫描零命中。
 - **下一步候选**：① E2E 扩面——搜索页交互/对比页/学习路径（现 13 用例为骨架，可按需扩）；② CI 接线——GitHub Actions 跑 `e2e:install + build + test:e2e`（需用户建 workflow）；③ journal 落库（产品决策）；④ 概念质量抽检（人工复核 §0{rrr} 17 词条）。
+
+### §0{ttt} CI 接线——E2E 进部署硬门禁，质量护栏制度化（2026-12-07）
+
+- **动机**：§0{sss} 候选②。2925 个 node 用例 + 13 个 E2E 此前全靠本地手动跑——「世界最好」的网站必须每次 push 自动验证，护栏不制度化就等于没有。
+- **现状审计**：deploy.yml 已有 test（npm test 硬门禁）/r2-gate/verify-secrets/audit（软门禁）/deploy-worker/smoke 链；缺的正是 E2E 一环。
+- **改动**：
+  - deploy.yml **+e2e job**（Job 0.8，硬门禁）：needs test → npm ci → `playwright install --with-deps chromium` → `npm run build`（webServer 服务 .next）→ `npx playwright test`（CI 下 config 自动 retries:2 + github reporter）→ 失败时 upload-artifact playwright-report（含 trace，7 天）。**deploy-worker needs 加入 e2e**——E2E 失败即阻断部署（与 test 同类：自足、无 Secrets、确定性 1.7s，故硬而非软）。
+  - README +Deploy 状态徽章（actions/workflows/deploy.yml badge）。
+  - YAML 经 ruby/psych 校验合法；job 链完整：test → {r2-gate, verify-secrets, audit, e2e} → deploy-worker → sync-r2 ×2 → smoke。
+- **守卫 +2**（2923→2925）：`tests/e2eGuards.test.mjs`——deploy.yml 含 e2e job（install/test/build 三要素）+ deploy-worker needs 含 e2e（正则解析 needs 数组）；失败上传 playwright-report 产物（if: failure() + retention 7 天）。
+- **验证**：守卫 6/6；全量 **2925/2925**（0 fail，+2）；E2E **13/13**（1.7s）；YAML 合法；checkLeak 零命中。
+- **下一步候选**：① E2E 扩面（搜索页/对比页/学习路径交互）；② journal 落库（产品决策）；③ 概念质量抽检（人工复核 §0{rrr} 17 词条）；④ 部署清单 §A/§E 凭据（用户侧——CI 徽章与 e2e job 将在首次 push 后自动生效）。

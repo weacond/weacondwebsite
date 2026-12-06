@@ -1,5 +1,7 @@
 # Weacond - Financial Decision Platform
 
+[![Deploy](https://github.com/weacond/weacondwebsite/actions/workflows/deploy.yml/badge.svg)](https://github.com/weacond/weacondwebsite/actions/workflows/deploy.yml)
+
 > AI + Quant + Education. Make investing easy, smart, stable.
 
 ## Architecture

@@ -113,9 +113,40 @@ jobs:
           npm audit 2>&1 | tail -40 || echo "(npm audit 报告了问题，非阻断，见上方输出)"
           echo "✅ 依赖安全体检已打印（非阻断门，不阻止上线）。"
 
+  # Job 0.8: E2E 门禁 — Playwright chromium 真实浏览器交互（e2e/*.spec.mjs，13 用例）。
+  # 与 test（纯函数门禁）同类：自足、无 Secrets 依赖、确定性（本地 1.6s 全绿），故为【硬门禁】
+  # ——失败即阻断部署（deploy-worker needs 含 e2e）。CI 下 playwright.config.mjs 自动
+  # retries:2 + github reporter；失败时上传 playwright-report 产物（含 trace）供下载排障。
+  # 流程：npm ci → 装 chromium（--with-deps 带系统库）→ next build（webServer 服务 .next）
+  # → playwright test。
+  e2e:
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: 'npm'
+      - run: npm ci
+      - name: 安装 Playwright chromium（含系统依赖）
+        run: npx playwright install --with-deps chromium
+      - name: 构建（E2E webServer 服务 .next 产物）
+        run: npm run build
+      - name: Playwright E2E（13 用例）
+        run: npx playwright test
+      - name: 上传失败报告（trace + HTML report）
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: playwright-report/
+          retention-days: 7
+
   # Job 1: 构建 + 部署到 Cloudflare Pages
   deploy-worker:
-    needs: [test, r2-gate]
+    needs: [test, r2-gate, e2e]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
