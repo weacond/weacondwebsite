@@ -1810,3 +1810,14 @@ public/ebooks/index.json       重写为新 25 本目录（清下划线、字段
 - **用户视角**：76 张概念卡每张答完都多一行「→ 去工具页实践：/risk」——复习不再空对空；与模块卡出口对称。
 - **验证**：esbuild exit 0；定向守卫（i18nParity/linkIntegrity/internalLinks/howToCoverage）18/18；全量 **2895/2895**（0 fail，+1）；三快照 2894→2895、提交 →888（文件数 291 不变——扩展既有文件）；密钥扫描零命中。
 - **下一步候选**：① E2E（Playwright）；② journal 落库（产品决策）；③ 每日提醒（需 VAPID）；④ 复习队列里 related 概念加权（答完卡的相关卡提前到期）。
+- **下一步候选**：① E2E（Playwright）；② journal 落库（产品决策）；③ 每日提醒（需 VAPID）；④ 复习队列 related 加权（答完卡的相关卡提前到期）。
+
+### §0{jjj} /review 队列 interleaving：同簇卡答完即提前（2026-12-06）
+
+- **动机**：§0{iii} 给每张概念卡接了 related 出口，但队列仍按 due 序硬排——答完「夏普比率」后下一张可能是无关概念。学习科学的 interleaving：关联概念**连续**复习迁移更好。本轮让队列感知簇。
+- **`lib/reviewDeck.js`**：`clusterKey(card)`（私有）——词典卡 `related` 与模块卡 `tool` **共享同一命名空间**（都是站内工具路径），同一工具页的概念卡/模块卡天然同簇（如 `/risk`）；`reorderAfterGrade(remaining, gradedCard)`——同簇提前（稳定、簇内保 due 序）、异簇保序跟随、**防御性剔除刚评卡自身**（调用方漏剔也语义自洽）、无键/空/null 原样不抛、不可变。
+- **`pages/review.js`**：`grade()` 评完后 `prefix`（已评不动）+ `reorderAfterGrade(remaining)` 重排尾部——inSession/sessionDone 语义零改动，SM-2 调度器/持久化零触碰（纯会话内排序）。
+- **测试 +2**（文件 22/22）：合成队列（跨卡型同簇 tool↔related、稳定保序、无键原样、自身剔除、不可变）+ 真实卡堆集成（≥50 卡带 related 的真实词典、同簇提前、不丢卡不重复）。过程抓到 **2 处测试期望错**（均引擎语义对）：① 初版队列漏了「刚评卡自身也可能在队列」——引擎补防御剔除后测试跟进；② `others` 只排除一张同簇卡，而词典多卡共享 `/risk`（calmar/sortino 同簇）——others 改为排除**所有**同簇卡。
+- **用户视角**：答完一张「风险」概念卡 → 下一张自动是其他风险概念（而非随机）——一轮 12 张按主题聚簇，复习有连贯性。
+- **验证**：reviewDeck 22/22；esbuild exit 0；定向守卫（i18nParity/documentTitle/howToCoverage/linkIntegrity）18/18；全量 **2897/2897**（0 fail，+2）；三快照 2895→2897、提交 →889（文件数 291 不变）；密钥扫描零命中。
+- **下一步候选**：① E2E（Playwright）；② journal 落库（产品决策）；③ 每日提醒（需 VAPID）；④ 簇可视化（队列里同簇卡加同色点标）。

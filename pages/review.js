@@ -12,7 +12,7 @@ import Link from "next/link";
 import { scheduleCard } from "../lib/mastery";
 import {
   buildFullDeck, loadProgress, serializeProgress, mergeDeckProgress,
-  sessionQueue, applyGrade, sessionSummary, cardRelated,
+  sessionQueue, applyGrade, sessionSummary, cardRelated, reorderAfterGrade,
   recordPractice, practiceStreak, activityWindow, goalProgress,
   PROGRESS_KEY, DEFAULT_SESSION_LIMIT, DEFAULT_DAILY_GOAL,
 } from "../lib/reviewDeck";
@@ -80,6 +80,12 @@ export default function ReviewPage() {
     persist(next, nextHistory);
     setReviewed((n) => n + 1);
     setRevealed(false);
+    // 同簇提前（interleaving）：剩余队列中与刚评卡同一工具页的卡排前面，其余保序。
+    // 前缀（已评部分）不动，inSession/sessionDone 语义不变。
+    const prefix = queue.slice(0, idx + 1);
+    const remaining = queue.slice(idx + 1).map((id) => cards.find((c) => c.id === id)).filter(Boolean);
+    const reordered = reorderAfterGrade(remaining, current);
+    setQueue([...prefix, ...reordered]);
     setIdx((i) => i + 1);
   };
 

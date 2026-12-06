@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  buildDeck, buildModuleDeck, combineDecks, buildFullDeck, cardRelated,
+  buildDeck, buildModuleDeck, combineDecks, buildFullDeck, cardRelated, reorderAfterGrade,
   loadProgress, serializeProgress, mergeDeckProgress,
   sessionQueue, applyGrade, sessionSummary, daysUntilDue,
   dayKey, normalizeHistory, recordPractice, practiceStreak, activityWindow, goalProgress,
@@ -280,4 +280,52 @@ test("§reviewDeck{fullDeck} 全量堆 = 词典 + 模块，无 id 冲突，模�
   assert.equal(moduleCard.mastered, true, "模块卡进度生效");
   const glossaryCard = merged.find((c) => !c.id.startsWith("lp:"));
   assert.equal(glossaryCard.reps, 0, "词典卡不受影响");
+});
+
+test("§reviewDeck{interleave} reorderAfterGrade：同簇提前、簇内保 due 序、异簇跟随", () => {
+  // 构造队列：a(簇/risk) b(簇/iv) c(簇/risk) d(簇/iv) e(无键)
+  const queue = [
+    { id: "b", related: "/iv" },
+    { id: "a", related: "/risk" },
+    { id: "d", tool: "/iv" },
+    { id: "c", related: "/risk" },
+    { id: "e" },
+  ];
+  // 刚评 a（簇 /risk）→ c 提前到队首，b/d/e 保序跟随
+  const out = reorderAfterGrade(queue, { id: "a", related: "/risk" });
+  assert.deepEqual(out, ["c", "b", "d", "e"], "同簇最前 + 稳定保序");
+  // 模块卡 tool 与词典卡 related 共享命名空间：刚评 d（tool=/iv）→ b 提前
+  const out2 = reorderAfterGrade(queue, { id: "x", tool: "/iv" });
+  assert.deepEqual(out2, ["b", "d", "a", "c", "e"], "跨卡型同簇");
+  // 无键刚评卡：自身仍被防御剔除；剩余无键卡原样保序（不抛）
+  assert.deepEqual(reorderAfterGrade(queue, { id: "e" }), ["b", "a", "d", "c"], "自身剔除与簇键无关");
+  assert.deepEqual(reorderAfterGrade([{ id: "x" }, { id: "y" }], { id: "z", related: "/risk" }), ["x", "y"], "无键剩余保序");
+  assert.deepEqual(reorderAfterGrade([], { id: "a", related: "/risk" }), []);
+  assert.deepEqual(reorderAfterGrade(null, null), []);
+  // 入参不可变
+  const snapshot = JSON.stringify(queue);
+  reorderAfterGrade(queue, { id: "a", related: "/risk" });
+  assert.equal(JSON.stringify(queue), snapshot);
+});
+
+test("§reviewDeck{interleave} 真实卡堆集成：评完 risk 概念卡后同簇卡进前列", () => {
+  const full = mergeDeckProgress(buildFullDeck(), { version: PROGRESS_VERSION, cards: {} }, TODAY_MS);
+  const byId = new Map(full.map((c) => [c.id, c]));
+  // 找一个带 related 的真实词典卡
+  const graded = full.find((c) => c.related && !c.id.startsWith("lp:"));
+  assert.ok(graded, "词典应至少一张带 related");
+  // 同簇卡 = 同 related 的另一张；others 必须排除【所有】同簇卡（不止第一张）
+  const sameCluster = full.find((c) => c.id !== graded.id && c.related === graded.related && !c.id.startsWith("lp:"));
+  const others = full.filter((c) => c.id !== graded.id && c.related !== graded.related).slice(0, 2);
+  const queue = [others[0], sameCluster, others[1]].filter(Boolean);
+  const out = reorderAfterGrade(queue, graded);
+  assert.ok(sameCluster, "同簇卡应存在（词典多数概念共享工具页）");
+  assert.equal(out[0], sameCluster.id, "同簇卡被提到队首");
+  assert.equal(out.length, queue.length, "不丢卡");
+  assert.ok(new Set(out).size === out.length, "无重复");
+  assert.ok(byId.size === full.length);
+  // 防御：刚评卡自身混入队列 → 被排除
+  const withSelf = reorderAfterGrade([graded, sameCluster, others[0]], graded);
+  assert.ok(!withSelf.includes(graded.id), "自身被剔除");
+  assert.equal(withSelf[0], sameCluster.id);
 });
