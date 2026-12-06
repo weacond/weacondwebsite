@@ -1832,3 +1832,15 @@ public/ebooks/index.json       重写为新 25 本目录（清下划线、字段
 - **用户视角**：复习时看到头顶「● /risk」+ 一行彩色点标——直观理解「我刚答完风险主题，接下来还是风险主题」；颜色跳变=主题切换。
 - **验证**：reviewDeck 24/24；esbuild exit 0；定向守卫（i18nParity/a11yColor/documentTitle/howToCoverage/linkIntegrity）22/22；全量 **2899/2899**（0 fail，+2）；三快照 2897→2899、提交 →890（文件数 291 不变）；密钥扫描零命中。
 - **下一步候选**：① E2E（Playwright）；② journal 落库（产品决策）；③ 每日提醒（需 VAPID）；④ 簇图例（预览行旁色-主题对照说明）。
+- **下一步候选**：① E2E（Playwright）；② journal 落库（产品决策）；③ 每日提醒（需 VAPID）；④ 簇图例（预览行旁色-主题对照说明）。
+
+### §0{lll} /support-resistance 技术面引擎上线——蓝图三引擎补齐最后一角（2026-12-06）
+
+- **动机（先调查后开发）**：全站孤儿审计 = 0（4 个"疑似孤儿"全是误报：alertsClient/newsAlertsClient 经 hooks 层 `lib/alerts.js` L112/L121 消费、theme.js 由 ThemeContext 用、sha256.js 由 backtest 消费）。真正的蓝图缺口：三引擎 = 公允（基础面 ✓）+ **支撑/突破（技术面 ✗）** + IV（波动面 ✓）——`pivots.js` 仅单日枢轴、`fibonacci.js` 仅比例水平，全仓无「多根K线摆动点 → 聚类 → 突破」引擎。蓝图原文明确要"支撑位加突破位（技术面）"。
+- **`lib/supportResistance.js`**（195 行纯函数/零依赖/SSR 安全）：分形摆动点（严格极值，平台区不产）→ 质心聚类（容差默认 0.75%）→ 强度评分（触碰封顶 5 次→60 分 + 新近度线性衰减→40 分）→ support/resistance/at 分类（带符号距离）→ 收盘突破确认（缓冲 0.25% + 回看 3 根，最近穿越获胜）；6 常量全导出锁定；graceful 三态（短数组/null/坏K线 → {valid:false, reason}）。
+- **`pages/support-resistance.js`**（282 行）：4 预设行情（SPY/BTC/NDX/VIX，seeded 确定性模拟，SSR/CSR 一致无 hydration 失配）+ 4 参数输入；卡① 突破状态横幅（🚀/🔻/⏸ + 水平位@价 + 触碰数）；卡② 水平位表（类型徽章 + 距离 + 触碰 + 强度条）；assumptions 全披露；zh/en 31 键对称。
+- **注册全套**：toolsIndex（technical 类第 15 个）→ CalcLd/软件 LD 自动生效；crossLinks COMPARE（↔fibonacci/pivots，兄弟页互链）；howToCoverage COVERED +1；sitemap 123→124 再生成（sitemapConsistency 守卫即时验证）。
+- **测试 +10**（supportResistance.test.mjs，一次全绿）：常量锁定/V形单摆动+平台零摆动/聚类质心+过滤/强度单调+封顶/分类+cap/突破三态+缓冲带/编排器形状契约/优雅降级/确定性/4 真实预设。
+- **验证**：esbuild exit 0；定向守卫 36/36；全量 **2909/2909**（0 fail）；三快照 2899→2909、文件 291→292、lib 189/194→190/195、pages 185→186、提交 →891；密钥扫描零命中。
+- **MCP 工具本轮不做**：MCP 工具收原始数值不收K线数组，且 5 处声明同步是大工程——照 cspWheel 先例（引擎轮→MCP 轮分离），留作下一轮。
+- **下一步候选**：① supportResistance 接入 MCP（照 §0{eee} 先例）；② E2E（Playwright）；③ journal 落库（产品决策）。

@@ -60,6 +60,8 @@ const COVERED = [
   "verify",
   // 2026-12: 卖Put收益与Wheel页(/csp-wheel,市场调查驱动)——HowTo + BreadcrumbList 已铺开,纳入锁定。
   "csp-wheel",
+  // 2026-12: 支撑/阻力位页(/support-resistance,蓝图三引擎之技术面)——纳入锁定。
+  "support-resistance",
   // 2026-12: 间隔重复复习页(/review,SM-2 留存功能)——HowTo + BreadcrumbList 已铺开,纳入锁定。
   "review",
 ];
