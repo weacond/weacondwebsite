@@ -9,7 +9,7 @@
 import { buildDigestEmail, buildWelcomeEmail } from "../../lib/email.js";
 import { buildOnboardingEmail } from "../../lib/onboarding.js";
 import { buildLoyaltyEmail } from "../../lib/loyalty.js";
-import { buildDailyDigest } from "../../lib/digest.js";
+import { buildDailyDigestLive } from "../../lib/digest.js";
 import { makeLimiter, getClientIp, rateLimitResponse } from "../../lib/rateLimit.js";
 import { isHoneypot, makeRecipientCooldown } from "../../lib/emailRelayGuard.js";
 
@@ -78,8 +78,10 @@ async function handler(req, res) {
         npsUrl: body.npsUrl,
       });
     } else {
+      // §0{hhhh}：简报技术面用真实行情重算（buildDailyDigestLive，失败优雅回退演示版）。
+      // 无 ALPHA_VANTAGE_API_KEY → 零触网，直接 estimated；邮件端点绝不因行情失败而挂。
       email = buildDigestEmail(
-        buildDailyDigest({ generatedAt: new Date().toISOString() }),
+        await buildDailyDigestLive({ generatedAt: new Date().toISOString() }),
         { lang }
       );
     }

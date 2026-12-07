@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo, useRef } from "react";
+import { useState, useMemo, useRef, useEffect } from "react";
 import Navbar from "../components/Navbar";
 import Footer from "../components/Footer";
 import { useLanguage } from "../contexts/LanguageContext";
@@ -8,7 +8,7 @@ import Head from "next/head";
 import Link from "next/link";
 import StructuredData from "../components/StructuredData";
 import { softwareLd } from "../lib/jsonLd";
-import { buildDailyDigest, formatDigestText } from "../lib/digest.js";
+import { buildDailyDigest, buildDigestFromSignals, formatDigestText } from "../lib/digest.js";
 import { buildDigestEmail } from "../lib/email.js";
 import SeoHead from "../components/SeoHead";
 
@@ -21,10 +21,27 @@ export default function DigestPage() {
   const [subStatus, setSubStatus] = useState(null); // null | { ok, msg }
   const hpRef = useRef(null); // 蜜罐：人类不填、bot 常填；随订阅 POST 上报，端点据此拦
 
-  const d = useMemo(
-    () => buildDailyDigest({ date: today(), generatedAt: new Date().toISOString() }),
-    []
+  // §0{hhhh}：初始渲染演示简报（同步、SSR 安全），随后客户端用 /api/signals enrich
+  // （该端点已做真实行情重算 + 限流 + 缓存；失败/限流 → 保留演示简报，诚实 estimated）。
+  const [demo] = useState(() =>
+    buildDailyDigest({ date: today(), generatedAt: new Date().toISOString() })
   );
+  const [live, setLive] = useState(null);
+  useEffect(() => {
+    let cancelled = false;
+    fetch("/api/signals")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j) => {
+        if (!cancelled && j && Array.isArray(j.signals) && j.signals.length) {
+          setLive(buildDigestFromSignals(j, { date: today() }));
+        }
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+  const d = live || demo;
   const email = useMemo(() => buildDigestEmail(d, { lang }), [d, lang]);
 
   const copyText = () => {
@@ -106,7 +123,25 @@ export default function DigestPage() {
           </div>
           <p className="text-slate-500 mb-1">{L.subtitle}</p>
           <p className="text-xs text-slate-400 mb-6">
-            {L.date} · {d.date} · {L.dataMode} {d.dataMode}
+            {L.date} · {d.date} · {L.dataMode}{" "}
+            <span
+              className={
+                d.dataMode === "live"
+                  ? "text-green-600 font-medium"
+                  : d.dataMode === "partial"
+                  ? "text-blue-600 font-medium"
+                  : "text-amber-600 font-medium"
+              }
+              title={
+                d.dataMode === "live"
+                  ? L.liveHint
+                  : d.dataMode === "partial"
+                  ? L.partialHint
+                  : L.estimatedHint
+              }
+            >
+              {d.dataMode}
+            </span>
           </p>
 
           <p className="text-sm text-slate-600 mb-3 font-medium">{L.topSignals}</p>
@@ -211,6 +246,9 @@ const zh = {
   copied: "已复制",
   date: "日期",
   dataMode: "数据模式",
+  liveHint: "技术面用真实行情重算（基本面/期权恒为估算）",
+  partialHint: "部分标的技术面为真实行情，其余降级演示分（基本面/期权恒为估算）",
+  estimatedHint: "演示数据——未配置行情 key 或上游失败（基本面/期权恒为估算）",
   topSignals: "今日最高盈利概率 Top 3",
   probability: "概率区间",
   riskOfDay: "今日波动焦点",
@@ -235,6 +273,9 @@ const en = {
   copied: "Copied",
   date: "Date",
   dataMode: "Data mode",
+  liveHint: "Technical side recomputed from live quotes (fundamentals/options always estimated)",
+  partialHint: "Some tickers use live technicals; the rest fall back to demo scores (fundamentals/options always estimated)",
+  estimatedHint: "Demo data — no quotes key configured or upstream failed (fundamentals/options always estimated)",
   topSignals: "Top 3 win-probability signals today",
   probability: "Probability",
   riskOfDay: "Volatility focus",

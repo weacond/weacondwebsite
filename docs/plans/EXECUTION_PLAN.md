@@ -2267,6 +2267,21 @@ rateLimitEndpoints 7）；全量 **2972/2972**（0 fail，2955+9+7+3+... 其中 
    向后兼容）；新 `tests/signalsApi.test.mjs` 7 个端点契约（429、405、无 key 零触网、live+缓存、
    失败 estimated、partial 不缓存+重试、限流信封）。**全套 2998/2998 通过，`npm run build` EXIT 0。**
 
+5. **digest 简报接线（同日延伸）**：简报是 signals 的邮件消费面，此前恒 `estimated` 且邮件
+   **无任何 dataMode 标注**（诚实缺口）。
+   - `lib/digest.js`：`buildDailyDigestLive`（async，enrich 注入隔离网络；失败**优雅回退**同步
+     演示版——邮件端点绝不因行情失败而挂）；`buildDigestFromSignals` 导出（同步版/邮件/客户端
+     enrich 三方共用组装，避免漂移）；`formatDigestText` 加「数据模式」行（zh/en，三态文案，
+     无 dataMode 的旧对象不渲染——向后兼容）。
+   - `lib/email.js`：`digestHtml` 同步加 dataMode 灰字行（与纯文本同一契约）。
+   - `pages/api/send-digest.js`：digest 模板切 `buildDailyDigestLive`（无 key → 零触网 estimated）。
+   - `pages/digest.js`：初始演示简报 + 客户端 `/api/signals` enrich（**复用已 live 的端点**，
+     不二次打 AV）；dataMode 三态着色（绿/蓝/琥珀）+ zh/en hint tooltip。
+   - `tests/digest.test.mjs` 迁 `node:test` + 5 新契约（dataMode 行三态、buildDigestFromSignals、
+     live 三态透传、enrich 抛错回退、无 key 零触网）。测试当场抓到实现 bug：`opts.universe`
+     未传时 enrich 收到 undefined 抛错——修复为显式 `?? DEFAULT_UNIVERSE`（`??` 保持空池语义）。
+     **全套 3011/3011 通过，`npm run build` EXIT 0。**
+
 ### 诚实边界（与 §0{gggg} 同原则）
 
 - `live` 仅指**技术面**用真实行情重算；基本面/期权恒为估算——`dataMode` 三态如实标注，
