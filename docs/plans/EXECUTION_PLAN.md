@@ -2032,4 +2032,22 @@ public/ebooks/index.json       重写为新 25 本目录（清下划线、字段
 
 **验证**：`npm test` 2929/2929 · `npx playwright test` **25/25** · checkLeak 干净。
 
-**下一步候选**：① journal 落库（产品决策）；② 部署清单 §A/§E 凭据 + CI green 确认（用户侧）；③ 语义抽检清单（docs/reviews/glossary-semantic-checklist.md）回收后按批修复；④ 新计算器页接入 E2E（随 §0{ttt} 收尾批的 17 页逐个覆盖）。
+---
+
+## §0{aaaa} · 全站冒烟 E2E：98 工具页运行时健康全量守护（2026-12-07）
+
+**目标**：把「页面级坏页」（空白页/空按钮类/运行时异常）从抽样守护升级为**全量机器守护**。
+
+**实现**：`e2e/allPagesSmoke.spec.mjs` 以单一事实源 `lib/toolsIndex.js` 的 `TOOLS`（98 页）为清单，逐页断言：
+1. `h1` 可见（模板级渲染成功）；
+2. `title` 非空（Head/SeoHead 链路存活）；
+3. **零 pageerror**（未捕获异常——`page.on("pageerror")` 在 goto 前注册）。
+另加防缩水守卫：`TOOLS.length ≥ 98`。**新增工具页自动进扫，无需改 spec**（清单驱动）。
+
+**结果**：E2E **124/124 全绿（5.5s，并行 workers）**= 原 25 + 冒烟 99。98 页全部健康——本次全量扫**零坏页发现**（kelly presetLabels 空按钮类 bug 已在 §0{ttt} 修复，全量扫确认无同类残留）。
+
+**工程决策**：全量扫放主链路（每次 push 都跑）而非 nightly——5.5s 成本可忽略，坏页发现价值即时。
+
+**验证**：`npm test` 2929/2929 · `npx playwright test` **124/124** · checkLeak 干净。
+
+**下一步候选**：① journal 落库（产品决策）；② 部署清单 §A/§E 凭据 + CI green 确认（用户侧）；③ 语义抽检清单（docs/reviews/glossary-semantic-checklist.md）回收后按批修复；④ E2E 交互深化（各计算器页「输入→结果」抽查，冒烟扫只保证渲染层）。
