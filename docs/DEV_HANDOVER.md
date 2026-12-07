@@ -3,7 +3,7 @@
 > 目的：把「除本次预上线硬化外的、系统其余部分的状态 + 怎么继续开发」交清楚，给接手者。
 > 配套：`PLAN.md`（主计划/单一事实来源）· `docs/FINAL_LAUNCH_CHECKLIST.md`（上线勾选项）·
 > `docs/LAUNCH_RUNBOOK.md`（部署总账）· `docs/plans/EXECUTION_PLAN.md`（执行映射）· `docs/INDEX.md`（文档索引）。
-> 快照：2026-12-07 · 913 提交 · 2929/2929 测试(Node 20+24 双绿) · E2E 124/124(98 工具页全量冒烟) · build EXIT 0 · 工作树干净 · CI Deploy 31 连红终结首转全绿(§0{bbbb}) · Lighthouse 5 页 desktop+mobile 双配置全 100。
+> 快照：2026-12-07 · 914 提交 · 2929/2929 测试(Node 20+24 双绿) · E2E 133/133(98 工具页全量冒烟 + 9 计算器分类抽检§0{cccc}) · build EXIT 0 · 工作树干净 · CI Deploy 31 连红终结首转全绿(§0{bbbb}) · Lighthouse 5 页 desktop+mobile 双配置全 100。
 
 ---
 

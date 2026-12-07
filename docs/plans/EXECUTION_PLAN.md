@@ -2073,4 +2073,32 @@ public/ebooks/index.json       重写为新 25 本目录（清下划线、字段
 - Node 24.21（本地）：**2929 pass / 0 fail**；
 - `npx playwright test` **124/124**；`npm run build` EXIT 0；checkLeak 干净；private/ 缺席模拟下 checkDeploy 测试绿。
 
-**下一步候选**：① ~~push 后确认 Deploy workflow 首次转绿~~ **✅ 已确认（afa97fe，Deploy run 47741349567 全绿：test/e2e/audit/deploy-worker/sync-r2/smoke 全 success；r2-gate + verify-secrets 为软门禁 continue-on-error，不阻断）**；② journal 落库（产品决策）；③ 语义抽检清单回收后按批修复；④ E2E 交互深化（计算器页「输入→结果」抽查）；⑤ 补 6 个 CI 密钥（VAPID×3 / ALPHA_VANTAGE / ALERTS_CRON_SECRET / NEXT_PUBLIC_USE_WEB_PUSH）+ 刷新 R2_API_TOKEN（r2-gate 401）。
+**下一步候选**：① ~~push 后确认 Deploy workflow 首次转绿~~ **✅ 已确认（afa97fe，Deploy run 47741349567 全绿：test/e2e/audit/deploy-worker/sync-r2/smoke 全 success；r2-gate + verify-secrets 为软门禁 continue-on-error，不阻断）**；② journal 落库（产品决策）；③ 语义抽检清单回收后按批修复；④ ~~E2E 交互深化（计算器页「输入→结果」抽查）~~ **✅ 已完成（§0{cccc}：9 个分类抽检用例落地，E2E 133/133）**；⑤ 补 6 个 CI 密钥（VAPID×3 / ALPHA_VANTAGE / ALERTS_CRON_SECRET / NEXT_PUBLIC_USE_WEB_PUSH）+ 刷新 R2_API_TOKEN（r2-gate 401）。
+
+## §0{cccc} · E2E 交互深化：计算器页分类抽检——「输入 → 结果」全类别覆盖（2026-12-07）
+
+**动机**：§0{bbbb} 下一步候选④。此前 E2E 124 例中「引擎接线」级浏览器回归只有 kelly（输入联动 + 预设）与 pivots/fibonacci（渲染级）；allPagesSmoke 98 页只保证渲染层——若某 lib 引擎与页面断线、或输入字段序错位，冒烟扫依然全绿。
+
+**方法**：每个类别抽一个公式可手算验证的工具，共 9 条「输入→结果」抽检（默认值出数 + 改单一输入实时更新双断言）。期望值两步核对：先用真实浏览器探测拿默认结果文本与输入 DOM 序（探测脚本弃置于 /tmp，不入库），再按 lib 公式手算复核（如 loan 月供 888.49 = P·r(1+r)ⁿ/((1+r)ⁿ−1)；two-barrier P=b/(a+b)=3/4→75.0%；fx-pip fmtMoney 取整 276→92；options-payoff call 内在归零蚀权利金 2→-3）。
+
+**覆盖**（e2e/calculators.spec.mjs 5→14 例）：
+
+| 类别 | 工具 | 默认 → 改动 |
+|---|---|---|
+| 风险度量 | /drawdown | -50%→"+100.0%"；改 -20%→"+25.0%" |
+| 风险度量 | /two-barrier | 等距 1/1→"50.0%"；止损距 3→"75.0%" |
+| 投资规划 | /loan | 月供 "888.49"；年期 2→"470.73" |
+| 投资规划 | /real-return | Fisher 8%/2%→"5.9%"；名义 12%→"9.8%" |
+| 头寸管理 | /fx-pip | 30 点→"276"；10 点→"92" |
+| 头寸管理 | /leverage | 5×+10%→"+50.0%"；10×→"+100.0%" |
+| 组合&风险 | /portfolio-beta | β "0.740"；Beta 串全 1.0→"1.000" |
+| 技术分析 | /z-score | "-5.00σ"；x=22→"1.00σ" |
+| 期权 | /options-payoff | call 105/100/3→"2"；现价 99→"-3" |
+
+（market 类 /fear 为确定性合成序列、无简单数字输入，继续由渲染冒烟覆盖；kelly/pivots/fibonacci 已有专例。）
+
+**选择器稳健性**：沿用既有范式（`input[type=number]` + nth(i) + `div.text-4xl` first()）；heading 断言加 `level: 1` 防 FAQ/CrossLinks 副标题同名误命中（strict mode）；loan 主结果是 `span.text-4xl`（全页唯一）；portfolio-beta 权重/Beta 为 text 输入（nth(1)=Beta，已验证页面无其它 text 输入）。
+
+**验证**：`npx playwright test` **133/133 全绿**（124+9，8.7s）；calculators.spec 单跑 14/14；`npm test` 2929/2929 不受影响（纯 e2e 变更）。
+
+**下一步候选**：① journal 落库（产品决策）；② 语义抽检清单（docs/reviews/glossary-semantic-checklist.md）回收后按批修复；③ 补 6 个 CI 密钥 + 刷新 R2_API_TOKEN（用户侧，r2-gate/verify-secrets 软门禁转真绿）；④ 可选：抽检面从每类 1 个扩到 2–3 个（现覆盖已守住各类别引擎接线，扩面收益递减）。
