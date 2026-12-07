@@ -31,6 +31,8 @@ test("package.json scripts：test:e2e + e2e:install 就位", () => {
 test("e2e/ 规格文件存在且 goto 的页面全部真实存在", () => {
   const files = readdirSync(join(ROOT, "e2e")).filter((f) => f.endsWith(".spec.mjs"));
   assert.ok(files.length >= 4, `规格文件过少（${files.length}），E2E 覆盖被削减`);
+  // 有意的 404 探针白名单（notfound.spec.mjs）：这些 slug 预期不存在，跳过存在性断言。
+  const E2E_404_PROBES = new Set(["nonexistent-page-e2e"]);
   const slugs = new Set();
   for (const f of files) {
     const src = readFileSync(join(ROOT, "e2e", f), "utf8");
@@ -38,6 +40,7 @@ test("e2e/ 规格文件存在且 goto 的页面全部真实存在", () => {
   }
   assert.ok(slugs.size >= 5, `spec 引用的页面过少（${slugs.size}）`);
   for (const s of slugs) {
+    if (E2E_404_PROBES.has(s)) continue;
     assert.ok(existsSync(join(ROOT, "pages", `${s}.js`)), `spec 引用了不存在的页面 /${s}`);
   }
 });

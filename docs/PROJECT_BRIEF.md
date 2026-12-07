@@ -91,7 +91,7 @@ Cloudflare Pages (@cloudflare/next-on-pages → wrangler pages deploy)
 npm install && cp .env.example .env.local   # 起步
 npm run dev                                   # 开发
 npm run test                                  # 2929/2929(0 fail, 快照 2026-12-07)
-npm run test:e2e                              # Playwright E2E(13 用例;先 npm run e2e:install + build)
+npm run test:e2e                              # Playwright E2E(25 用例;先 npm run e2e:install + build)
 npm run build                                 # prebuild 先 checkLeak(拦密钥泄漏)+sitemap
 npm run check:deploy                          # 密钥/集成/SQL/文件 自检(🔴=阻断)
 npm run smoke -- --url https://<域名>         # 上线冒烟(0/1/2)
@@ -105,7 +105,7 @@ npm run deploy                                # next-on-pages → wrangler pages
 - **已守护正面项**:无真实密钥入库(checkSecrets+checkLeak 双闸门)· cron 恒 200 健康探针 · 后台 fail-closed。
 
 ## 10. 现状 / 余下(快照 2026-12-07)
-- **代码侧上线就绪**:904 提交 · **2929/2929 测试(0 fail)** · build EXIT 0 · 工作树干净 · 安全头(HSTS+CSP)· 隐私控制台 · 法域 Singapore/SIAC · 冒烟单一事实源 · Lighthouse 5 页 desktop+mobile 双配置四项全 100(§0{www} /review 移动端 CLS 0.075→0.015)。
+- **代码侧上线就绪**:908 提交 · **2929/2929 测试(0 fail)** · **E2E 25/25**(词典结构/404 恢复/表单状态跨语言) · build EXIT 0 · 工作树干净 · 安全头(HSTS+CSP)· 隐私控制台 · 法域 Singapore/SIAC · 冒烟单一事实源 · Lighthouse 5 页 desktop+mobile 双配置四项全 100(§0{www} /review 移动端 CLS 0.075→0.015；§0{yyy} 实测后决策不做代码分割)。
 - **余下=你门禁(非代码缺口)**:① 填真实密钥(Stripe/Supabase/R2/VAPID/AlphaVantage/ADMIN_EMAILS)② 跑 5 个 SQL ③ 真机 WebGPU 冒烟 ④ CI Secrets 同步 ⑤ Stripe 商户验证+法律主体(1–3 周,非你能控)。详见 `docs/FINAL_LAUNCH_CHECKLIST.md` §A→§G。
 
 ## 11. 怎么续作(新人 30 分钟上手路径)

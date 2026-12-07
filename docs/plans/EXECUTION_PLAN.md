@@ -2012,5 +2012,24 @@ public/ebooks/index.json       重写为新 25 本目录（清下划线、字段
 4. 「94% 浪费」是小 chunk 的相对值，非全站绝对量；绝对量 21–48KB/页且大半是有意预取。
 
 **结论固化**：本轮为合法的「实测 → 不改」产出；证据与本决策记录在案，后续轮次不再重复此调研。性能维度维持双配置全 100 即为达标。
+---
 
-**下一步候选**：① E2E 再扩面（glossary 类别筛选联动 / 404 恢复路径 / 语言切换状态保留）；② journal 落库（产品决策）；③ 部署清单 §A/§E 凭据（用户侧）；④ 语义抽检清单回收后按批修复。
+## §0{zzz} · E2E 扩面：20 → 25 用例（2026-12-07）
+
+**目标**：把 E2E 从「页面渲染 + 导航 + 双语 + 搜索/对比/学习/复盘」扩到词典结构、404 恢复、表单状态保留三个真实用户路径。
+
+**新增 3 spec / +5 用例（`npx playwright test` 25/25 全绿）**：
+1. `e2e/glossary.spec.mjs`（2）：6 类别标题 zh/en 全数渲染（exact 匹配防子串误中）+「105 个概念/105 terms」计数 + 首卡「查看工具」链接真实导航 `/risk`。
+2. `e2e/notfound.spec.mjs`（2）：zh 默认 404「页面未找到」→ 返回首页落点断言（heroTitle）；EN 语境「Page Not Found」→ 今日信号导航 `/signals`。
+3. `e2e/langFormState.spec.mjs`（1）：kelly 输入 60%/2 → f*=40% 结果，**zh↔en↔zh 三向切换**输入值与计算结果原位保留（金融工具硬需求：填一半切语言不丢数据）。
+
+**守卫同步**：`tests/e2eGuards.test.mjs` 增加 `E2E_404_PROBES` 显式白名单——404 探针 slug（字面量书写，保证被守卫扫到）跳过存在性断言，其余 goto 页面仍严格必须真实存在。
+
+**本轮实测纠偏**：
+- 「glossary 类别筛选联动」前提不成立——词典页是静态分组列表（`groupedGlossary()`），无交互筛选 UI；改为结构+导航守护，搜索联动已由 search.spec 覆盖。
+- strict-mode 冲突实例：FAQ 文案含「最优仓位 f*」子串 → `getByText` 需 `{ exact: true }`（沉淀为 spec 写法规范）。
+- kelly 输入框无 id，但 `<label>` 包裹关联完整 → `getByLabel("胜率 %")` 可用且是可访问性正确姿势。
+
+**验证**：`npm test` 2929/2929 · `npx playwright test` **25/25** · checkLeak 干净。
+
+**下一步候选**：① journal 落库（产品决策）；② 部署清单 §A/§E 凭据 + CI green 确认（用户侧）；③ 语义抽检清单（docs/reviews/glossary-semantic-checklist.md）回收后按批修复；④ 新计算器页接入 E2E（随 §0{ttt} 收尾批的 17 页逐个覆盖）。
