@@ -138,7 +138,7 @@ export default function StrategyDetail() {
               </div>
               <div className="flex gap-3 text-xs text-slate-500 mb-6">
                 {s.category && <span className="px-2 py-0.5 rounded bg-slate-100">{s.category}</span>}
-                {s.risk_level && <span className="px-2 py-0.5 rounded bg-amber-50 text-amber-700">{L.risk}: {s.risk_level}</span>}
+                {s.risk_level && <span className="px-2 py-0.5 rounded bg-amber-50 text-amber-700">{L.risk}: {L.riskLabels[s.risk_level] || s.risk_level}</span>}
                 {s.author && <span>@{s.author}</span>}
                 <span>{s.sales_count || 0} {L.sold}</span>
               </div>
@@ -208,7 +208,8 @@ export default function StrategyDetail() {
 }
 
 function Stat({ label, value, suffix, tone }) {
-  const shown = value === null || value === undefined || value === 0 ? "—" : `${value}${suffix || ""}`;
+  // 0 是合法指标值（如 Sharpe=0、winRate=0%），仅缺失值显示「—」——此前 0 也被吞成「—」，属误导
+  const shown = value === null || value === undefined ? "—" : `${value}${suffix || ""}`;
   return (
     <div>
       <div className="text-xs text-slate-400">{label}</div>
@@ -428,6 +429,7 @@ const zh = {
   untitled: "未命名策略",
   free: "免费",
   risk: "风险",
+  riskLabels: { low: "低", medium: "中", high: "高", "very-high": "极高" },
   sold: "人购买",
   sharpe: "夏普",
   maxDD: "最大回撤",
@@ -479,6 +481,7 @@ const en = {
   untitled: "Untitled Strategy",
   free: "Free",
   risk: "Risk",
+  riskLabels: { low: "Low", medium: "Medium", high: "High", "very-high": "Very high" },
   sold: "sold",
   sharpe: "Sharpe",
   maxDD: "Max DD",
