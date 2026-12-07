@@ -2051,3 +2051,24 @@ public/ebooks/index.json       重写为新 25 本目录（清下划线、字段
 **验证**：`npm test` 2929/2929 · `npx playwright test` **124/124** · checkLeak 干净。
 
 **下一步候选**：① journal 落库（产品决策）；② 部署清单 §A/§E 凭据 + CI green 确认（用户侧）；③ 语义抽检清单（docs/reviews/glossary-semantic-checklist.md）回收后按批修复；④ E2E 交互深化（各计算器页「输入→结果」抽查，冒烟扫只保证渲染层）。
+---
+
+## §0{bbbb} · CI 连续 31 红根因歼灭：测试吞并修复 + 双版本对齐 + AST 结构守卫（2026-12-07）
+
+**背景**：Deploy workflow 自 12-06 起连续失败（Deploy 历史 31 连红，最后一次 success 是 11-17），而本地 `npm test` 一直全绿——典型的「CI 红、本地绿」分裂。
+
+**根因定位**（下载 Node 20.19 官方二进制本地复现 CI 环境）：
+1. **9 个测试文件缺 test 回调结尾 `});`**：后续 `test(...)` 被吞成前一个 test 的**嵌套子测试**。Node 24 runner 容忍嵌套（本地全绿假象），Node 20 runner 在父测试结束时取消子测试（`cancelledByParent`）→ CI 红。受影响：adminAudit / adminPrivacy / adminSettle / ai / firstRun / downloadSecurity / newsAlertsClient 等。
+2. **版本错配**：CI `deploy.yml`×8 + `ci-preflight.yml`×1 钉 Node 20，本地 Node 24。Node 20 已被 GitHub Actions 标记 deprecated（checkout/setup-node 20 告警），且 supabase-js 也要求 ≥22。
+
+**修复**：
+1. 9 处 `});` 补齐 + 2 处因补齐而暴露的 EOF 孤儿 `});` 删除 → `node --check` 全过；
+2. `deploy.yml` 8 处 + `ci-preflight.yml` 1 处 `node-version: 20 → 24`（cron-alerts 无 node-version，不动）；
+3. **新守卫** `tests/testFileStructure.guard.test.mjs`：acorn AST（devDep 化 `acorn@8.14.0`，原为 next-on-pages 传递依赖）扫描全部 `tests/*.test.mjs`——任何 `test(...)` 调用嵌套在另一 `test(...)` 回调内即红。**有效性自测**：临时植入嵌套样本 → 守卫正确抓出（行号定位）→ 删除样本 → 绿。开发中还修正了 acorn 选项名（`locations` 而非 esprima 的 `loc`）——守卫自身先被自测打脸两次，这正是要自测的原因。
+
+**验证**（双版本对齐是本节验收标准）：
+- Node 20.19（CI 等价）：**2929 pass / 0 fail**；
+- Node 24.21（本地）：**2929 pass / 0 fail**；
+- `npx playwright test` **124/124**；`npm run build` EXIT 0；checkLeak 干净。
+
+**下一步候选**：① push 后确认 Deploy workflow 首次转绿（含 e2e/deploy job 链）；② journal 落库（产品决策）；③ 语义抽检清单回收后按批修复；④ E2E 交互深化（计算器页「输入→结果」抽查）。

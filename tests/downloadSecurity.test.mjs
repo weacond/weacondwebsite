@@ -177,6 +177,7 @@ test("subscribe: 500 不回传内部 detail（信息泄漏防护）", async () =
     else process.env.STRIPE_SECRET_KEY = prev;
     globalThis.fetch = origFetch;
   }
+});
 
 // ---------- isFreeBook：生产 fail-closed（R2 故障绝不把付费内容当免费放行）----------
 test("isFreeBook: 生产(R2 已配)索引不可达 → false（fail-closed）", async () => {
@@ -208,5 +209,4 @@ test("isFreeBook: 演示(R2 未配)索引不可达 → true（保留本地/预�
     else process.env.R2_ACCOUNT_ID = prevAcct;
     globalThis.fetch = prevFetch;
   }
-});
 });

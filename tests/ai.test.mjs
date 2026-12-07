@@ -48,6 +48,8 @@ test("常量自洽：MODEL_METADATA 覆盖 MODEL_MAP 全部 key，DEFAULT_MODEL 
   }
   assert.equal(typeof DEFAULT_MODEL, "string");
   assert.ok(DEFAULT_MODEL.length > 0, "DEFAULT_MODEL 应为非空");
+});
+
 // —— groundedMessages（续作⑤·接地最优）：优先用调用方 systemPrompt 作【权威系统提示】——
 // 把已确定的事实（如策略审计系统提示，已内嵌确定性审计 + 反幻觉指令）放进 system，比拼进 user 更稳，
 // 且跳过通用 RAG 避免双重接地。无 systemPrompt 时回退通用 RAG，行为与既往一致（向后兼容）。
@@ -88,5 +90,4 @@ test("groundedMessages：空串/undefined/null/非字符串 systemPrompt 均不�
     const out = groundedMessages([{ role: "user", content: "q" }], { systemPrompt: sp, grounded: false });
     assert.deepEqual(out, [{ role: "user", content: "q" }], `systemPrompt=${JSON.stringify(sp)} 不应触发显式 system`);
   }
-});
 });

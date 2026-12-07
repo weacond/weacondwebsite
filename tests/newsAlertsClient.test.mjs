@@ -104,6 +104,7 @@ test("resolveUserEmail: localStorage 非法 JSON → 不抛、回退 null", asyn
   } finally {
     restoreGlobals(s);
   }
+});
 
 // ---------- syncNewsAlertToServer ----------
 test("syncNewsAlertToServer: 无 window（SSR）→ false（no-op，绝不抛）", async () => {
@@ -203,4 +204,3 @@ test("syncNewsAlertToServer: fetch 抛错 → false（best-effort 绝不抛、�
 });
 
 console.log("newsAlertsClient tests done");
-});

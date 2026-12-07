@@ -152,6 +152,8 @@ test("admin/privacy: GET 有 client → 200 + 映射脱敏 email + 状态过滤 
   } finally {
     __setTestServiceClient(null);
   }
+});
+
 // ── POST ──
 test("admin/privacy: POST 缺字段 → 422", async () => {
   clearEnv();
@@ -256,5 +258,4 @@ test("admin/privacy: POST 无库 → 200 dev:true + applied:false（转移合法
   assert.equal(res.body.dev, true);
   assert.equal(res.body.applied, false);
   assert.equal(res.body.to, "resolved");
-});
 });

@@ -144,6 +144,7 @@ test("admin/settle: GET 有 client + ?cycle= 过滤 → 200 + 台账 + dev:false
   } finally {
     __setTestServiceClient(null);
   }
+});
 
 // ── POST ──
 test("admin/settle: POST 非法周期 → 422", async () => {
@@ -342,4 +343,3 @@ test("admin/settle: POST 显式 items 优先于 feed（source=manual）", async 
   }
 });
 
-});

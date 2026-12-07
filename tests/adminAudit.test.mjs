@@ -146,6 +146,7 @@ test("admin/audit: 无库 + 无 executable → undetermined（向后兼容旧投
   assert.equal(res.statusCode, 200);
   assert.equal(res.body.audit.status, "undetermined");
   assert.equal(res.body.audit.reason, "not_executable");
+});
 
 // ── 有 Supabase ──
 test("admin/audit: 查库命中 + 可复现 → 200 + applied:true + 写 backtest.audit", async () => {
@@ -221,4 +222,3 @@ test("admin/audit: 限流 → 429（同 IP 超 10 次/分）", async () => {
 });
 
 console.log("\n  adminAudit tests passed");
-});
