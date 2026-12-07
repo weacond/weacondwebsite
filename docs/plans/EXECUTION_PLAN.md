@@ -2066,10 +2066,11 @@ public/ebooks/index.json       重写为新 25 本目录（清下划线、字段
 2. `deploy.yml` 8 处 + `ci-preflight.yml` 1 处 `node-version: 20 → 24`（cron-alerts 无 node-version，不动）；
 3. **新守卫** `tests/testFileStructure.guard.test.mjs`：acorn AST（devDep 化 `acorn@8.14.0`，原为 next-on-pages 传递依赖）扫描全部 `tests/*.test.mjs`——任何 `test(...)` 调用嵌套在另一 `test(...)` 回调内即红。**有效性自测**：临时植入嵌套样本 → 守卫正确抓出（行号定位）→ 删除样本 → 绿。开发中还修正了 acorn 选项名（`locations` 而非 esprima 的 `loc`）——守卫自身先被自测打脸两次，这正是要自测的原因。
 4. **第二根因**（push 后 CI 仍红，用 git 凭据拉 Actions 日志才看见）：`tests/deploy/checkDeploy.test.mjs` 断言 `FILES` 全部存在，但清单含 `private/ebooks/content|files`——被 `.gitignore`（`private/`）忽略，CI checkout 永远没有 → 本地绿、CI 红。修复：存在性断言只对 repo 追踪文件生效；`private/*` 条目改断言「已列出且 dir:true」（checkDeploy 本就在部署机跑）。**CI 环境模拟验证**：临时移走 `private/` 跑该测试 9/9 绿。
+5. **第三根因**（deploy-worker job 红，拉日志看见）：next-on-pages 构建报「3 个路由未配置 Edge Runtime」——`/api/alerts`、`/api/news-alerts`、`/api/cron/news-alerts` 缺 `export const config = { runtime: "edge" }`（pages router 规范写法；`export const runtime` 旧写法不被识别，见 lib/edge-res.js 头注）。修复镜像 push.js 范式：alerts/news-alerts 补 config + `toEdge` 包装 + `readJsonBody`（edge 下 `req.body` 是 ReadableStream，`JSON.parse(req.body)` 必 422）；cron 版已有 toEdge、只缺 config。本地 `next build` 不跑 next-on-pages 检查 → 又一处「本地绿、CI 红」。
 
 **验证**（双版本对齐是本节验收标准）：
 - Node 20.19（CI 等价）：**2929 pass / 0 fail**；
 - Node 24.21（本地）：**2929 pass / 0 fail**；
 - `npx playwright test` **124/124**；`npm run build` EXIT 0；checkLeak 干净；private/ 缺席模拟下 checkDeploy 测试绿。
 
-**下一步候选**：① push 后确认 Deploy workflow 首次转绿（含 e2e/deploy job 链）；② journal 落库（产品决策）；③ 语义抽检清单回收后按批修复；④ E2E 交互深化（计算器页「输入→结果」抽查）。
+**下一步候选**：① ~~push 后确认 Deploy workflow 首次转绿~~ **✅ 已确认（afa97fe，Deploy run 47741349567 全绿：test/e2e/audit/deploy-worker/sync-r2/smoke 全 success；r2-gate + verify-secrets 为软门禁 continue-on-error，不阻断）**；② journal 落库（产品决策）；③ 语义抽检清单回收后按批修复；④ E2E 交互深化（计算器页「输入→结果」抽查）；⑤ 补 6 个 CI 密钥（VAPID×3 / ALPHA_VANTAGE / ALERTS_CRON_SECRET / NEXT_PUBLIC_USE_WEB_PUSH）+ 刷新 R2_API_TOKEN（r2-gate 401）。
