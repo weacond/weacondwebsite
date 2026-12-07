@@ -18,6 +18,9 @@ import { makeVapidSender } from "../../../lib/pushSender.js";
 import { fetchHeadlines } from "../../../lib/newsFeed.js";
 import { runNewsEvaluation } from "../../../lib/newsDispatch.js";
 
+// Edge 运行时声明（next-on-pages 硬性要求；缺它则本路由不进 edge 出包 → 构建失败/运行 500）。
+export const config = { runtime: "edge" };
+
 // 解析可选 JSON 字符串为对象（best-effort，绝不抛）；空/非法 → undefined
 function parseJsonMaybe(v) {
   if (v == null) return undefined;

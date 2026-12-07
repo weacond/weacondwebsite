@@ -11,6 +11,10 @@
 import { getSupabaseServiceClient } from "../../lib/supabase.js";
 import { createNewsAlert, newsSignature } from "../../lib/newsAlerts.js";
 import { makeLimiter, getClientIp, rateLimitResponse } from "../../lib/rateLimit.js";
+import { toEdge, readJsonBody } from "../../lib/edge-res.js";
+
+// Edge 运行时声明（next-on-pages 硬性要求；旧写法 export const runtime 不被识别，见 lib/edge-res.js 头注）。
+export const config = { runtime: "edge" };
 
 // 限流：镜像 /api/alerts.js 范式，写路由（POST 落库 news_alerts）与读共用单桶。
 // 限额可经 NEWS_ALERTS_RATE_LIMIT_PER_MIN 覆写，默认 30/min。惰性初始化（沿用 /api/auth 约定）。
@@ -28,7 +32,7 @@ function resolveUser(body, req) {
   return hdr ? String(hdr).trim() || null : null;
 }
 
-export default async function handler(req, res) {
+async function handler(req, res) {
   const TABLE = process.env.NEWS_ALERTS_TABLE || "news_alerts";
   const { method } = req;
   if (method !== "GET" && method !== "POST") {
@@ -55,12 +59,9 @@ export default async function handler(req, res) {
   }
 
   // POST：创建 / 删除。
-  let body;
-  try {
-    body = JSON.parse(req.body || "{}");
-  } catch (_e) {
-    return res.status(422).json({ ok: false, error: "bad_json" });
-  }
+  // Edge 兼容：Cloudflare 下 req.body 是 ReadableStream，不能 JSON.parse(req.body)；
+  // readJsonBody 统一解析（非法 JSON → {} → 落入下方 action 校验 → 422，语义不变）。
+  const body = await readJsonBody(req);
   const action = String((body && body.action) || "").toLowerCase();
   if (action !== "create" && action !== "delete") {
     return res.status(422).json({ ok: false, error: "action_must_be_create_or_delete" });
@@ -104,3 +105,6 @@ export default async function handler(req, res) {
     return res.status(200).json({ ok: true, removed: false, dev: true });
   }
 }
+
+// 修复 Cloudflare edge 下 res.status().json() 的 500：包一层 toEdge，业务逻辑不变（镜像 push.js 范式）。
+export default toEdge(handler);
