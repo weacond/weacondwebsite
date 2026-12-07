@@ -34,7 +34,7 @@ export async function getStaticProps({ params }) {
         const raw = JSON.parse(fs.readFileSync(p, "utf-8"));
         index = Array.isArray(raw) ? raw.map(normalizeBook) : [];
       } catch (e) {
-        console.error("ebooks/[slug] 本地目录兜底失败:", e.message);
+        console.error("ebooks/[slug] local index fallback failed:", e.message);
       }
     }
     meta = index.find((b) => b.slug === slug) || {};

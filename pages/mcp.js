@@ -23,8 +23,6 @@ const TOOL_COUNT = listToolDefs().length;
 
 // 端点常量（单一事实源，与 pages/api/mcp.js 对应）。
 const ENDPOINT = "https://weacond.com/api/mcp";
-const PROTOCOL = "Model Context Protocol · JSON-RPC 2.0 over HTTP（无状态）";
-
 // 调用示例（JSON-RPC 2.0）。
 const EXAMPLES = {
   initialize:
@@ -39,6 +37,7 @@ const ENV_VARS = [
   {
     key: "MCP_API_KEY",
     def: "未设置",
+    defEn: "unset",
     zh: "鉴权密钥；未设置则端点开放（便于 GEO 收录）。设置后请求需带 Authorization: Bearer 或 x-api-key。",
     en: "Auth key; open when unset (good for GEO). When set, requests need Authorization: Bearer or x-api-key.",
   },
@@ -62,6 +61,7 @@ const zh = {
     "把 Weacond 的金融计算器暴露为 AI 搜索/助手可调用工具。无状态 JSON-RPC 2.0 over HTTP，Vercel + Cloudflare Edge 双运行时，零外部依赖。",
   endpointTitle: "端点",
   protocolLabel: "协议",
+  protocolValue: "Model Context Protocol · JSON-RPC 2.0 over HTTP（无状态）",
   runtimesLabel: "运行时",
   authLabel: "鉴权",
   toolsTitle: "暴露的工具",
@@ -108,6 +108,7 @@ const en = {
     "Expose Weacond's financial calculators as MCP tools callable by AI search/agents. Stateless JSON-RPC 2.0 over HTTP, dual-runtime on Vercel + Cloudflare Edge, zero deps.",
   endpointTitle: "Endpoint",
   protocolLabel: "Protocol",
+  protocolValue: "Model Context Protocol · JSON-RPC 2.0 over HTTP (stateless)",
   runtimesLabel: "Runtimes",
   authLabel: "Auth",
   toolsTitle: "Exposed tools",
@@ -149,7 +150,7 @@ const en = {
 };
 
 // 端点 JSON-LD：合并 WebApp + SoftwareApplication(API) + FAQ + 面包屑。
-function endpointLd(faqs) {
+function endpointLd(faqs, lang = "zh") {
   const web = webApplicationLd();
   const api = {
     "@context": "https://schema.org",
@@ -164,7 +165,7 @@ function endpointLd(faqs) {
   };
   const bread = breadcrumbLd([
     { name: "Weacond", href: "/" },
-    { name: "MCP 端点", href: "/mcp" },
+    { name: lang === "en" ? "MCP Endpoint" : "MCP 端点", href: "/mcp" },
   ]);
   return toScript([web, api, faqLd(faqs), bread]);
 }
@@ -207,7 +208,7 @@ export default function McpPage() {
 
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: endpointLd(L.faqs) }}
+          dangerouslySetInnerHTML={{ __html: endpointLd(L.faqs, lang) }}
         />
       </Head>
       <Navbar />
@@ -226,7 +227,7 @@ export default function McpPage() {
               </div>
               <div>
                 <span className="text-slate-400">{L.protocolLabel}</span>{" "}
-                <span>{PROTOCOL}</span>
+                <span>{L.protocolValue}</span>
               </div>
               <div>
                 <span className="text-slate-400">{L.runtimesLabel}</span>{" "}
@@ -364,7 +365,7 @@ export default function McpPage() {
                     <td className="py-2 pr-2">
                       <code className="font-mono text-xs text-indigo-600">{v.key}</code>
                     </td>
-                    <td className="py-2 pr-2 text-xs text-slate-500">{v.def}</td>
+                    <td className="py-2 pr-2 text-xs text-slate-500">{lang === "en" ? v.defEn || v.def : v.def}</td>
                     <td className="py-2 text-xs text-slate-500">
                       {lang === "en" ? v.en : v.zh}
                     </td>

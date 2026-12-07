@@ -3,7 +3,7 @@
 > 目的：把「除本次预上线硬化外的、系统其余部分的状态 + 怎么继续开发」交清楚，给接手者。
 > 配套：`PLAN.md`（主计划/单一事实来源）· `docs/FINAL_LAUNCH_CHECKLIST.md`（上线勾选项）·
 > `docs/LAUNCH_RUNBOOK.md`（部署总账）· `docs/plans/EXECUTION_PLAN.md`（执行映射）· `docs/INDEX.md`（文档索引）。
-> 快照：2026-12-07 · 919 提交 · 3011/3011 测试(Node 24 实测绿，CI 钉 24 复核) · E2E 133/133(98 工具页全量冒烟 + 9 计算器分类抽检§0{cccc}) · 辞典语义复核 105/105 完毕：11 修复+语义守卫 11 例(§0{dddd}+§0{eeee}) · CSP 报告收集端点 `/api/csp-report` + report-uri 接线(§0{ffff}，守卫 11 例 + 泄漏守卫自动枚举 +1) · 行情取数诚信契约：诚实 `live` 标注 + 失败不缓存 + Strict 取数器(§0{gggg}，+19 例) · `/signals` 真实行情接线：DEMO_SIGNALS 退役 + 三态徽章 + 历史 NaN bug 修复 + digest 简报邮件 dataMode 诚实标注(§0{hhhh}，+22 例) · build EXIT 0 · 工作树干净 · CI Deploy 31 连红终结首转全绿(§0{bbbb}) · Lighthouse 5 页 desktop+mobile 双配置全 100 · /backtest 可用性打磨(§ux)：首屏自动跑演示回测(?symbol= 走 REAL、失败静默回落) + 核心 8 项指标常显/其余 25 项折叠 + 切换策略保留市场并即时重跑 + 错误就近显示 + 移动端滚动到结果。
+> 快照：2026-12-07 · 933 提交 · 3025/3025 测试(Node 24 实测绿，CI 钉 24 复核) · E2E 133/133(98 工具页全量冒烟 + 9 计算器分类抽检§0{cccc}) · 辞典语义复核 105/105 完毕：11 修复+语义守卫 11 例(§0{dddd}+§0{eeee}) · CSP 报告收集端点 `/api/csp-report` + report-uri 接线(§0{ffff}，守卫 11 例 + 泄漏守卫自动枚举 +1) · 行情取数诚信契约：诚实 `live` 标注 + 失败不缓存 + Strict 取数器(§0{gggg}，+19 例) · `/signals` 真实行情接线：DEMO_SIGNALS 退役 + 三态徽章 + 历史 NaN bug 修复 + digest 简报邮件 dataMode 诚实标注(§0{hhhh}，+22 例) · build EXIT 0 · 工作树干净 · CI Deploy 31 连红终结首转全绿(§0{bbbb}) · Lighthouse 5 页 desktop+mobile 双配置全 100 · /backtest 可用性打磨(§ux)：首屏自动跑演示回测(?symbol= 走 REAL、失败静默回落) + 核心 8 项指标常显/其余 25 项折叠 + 切换策略保留市场并即时重跑 + 错误就近显示 + 移动端滚动到结果 · i18n EN 模式泄漏清扫：9 处硬编码中文修复（mcp protocolValue + 面包屑 JSON-LD + ENV `defEn`、ebooks×2、ebooks/[slug]、ErrorBoundary console→英文；keywords 补英文词）+ `scripts/auditHardcodedCjk.mjs` 永久审计工具（盲区豁免规则 + 8 条带理由 ALLOW，终态 CLEAN/EXIT 0，§i18n）。
 
 ---
 

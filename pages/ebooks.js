@@ -27,9 +27,9 @@ export async function getStaticProps() {
       const p = path.join(process.cwd(), "public", "ebooks", "index.json");
       const raw = JSON.parse(fs.readFileSync(p, "utf-8"));
       books = Array.isArray(raw) ? raw.map(normalizeBook) : [];
-      console.warn(`ebooks: 使用本地 index.json 兜底（${books.length} 本）`);
+      console.warn(`ebooks: using local index.json fallback (${books.length} books)`);
     } catch (e) {
-      console.error("ebooks 本地兜底失败:", e.message);
+      console.error("ebooks local fallback failed:", e.message);
     }
   }
   return { props: { books }, revalidate: 300 };
@@ -73,7 +73,7 @@ export default function EbooksList({ books = [] }) {
               ? "Weacond Investment Library: curated classic investing books to build a rational thinking system. Bilingual e-books."
               : "Weacond 投资书房：精选经典投资著作，构建你的理性思维系统。中英双语电子书。"}
         />
-        <meta name="keywords" content="电子书,投资,书房,Weacond,ebooks" />
+        <meta name="keywords" content="电子书,投资,书房,Weacond,ebooks,investing,investment library" />
         <meta name="robots" content="index, follow" />
         <link rel="canonical" href="https://weacond.com/ebooks" />
         <meta

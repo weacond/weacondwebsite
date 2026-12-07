@@ -44,7 +44,7 @@ export default class ErrorBoundary extends Component {
 
   componentDidCatch(error, info) {
     // 开发环境打印堆栈；生产环境 fire-and-forget 上报到 /api/errors（Cloudflare Logs / 外部监控）
-    console.error("[ErrorBoundary] 捕获到渲染异常:", error, info && info.componentStack);
+    console.error("[ErrorBoundary] render error caught:", error, info && info.componentStack);
     reportClientError(error, info && info.componentStack);
   }
 
