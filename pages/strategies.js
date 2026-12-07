@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import Navbar from "../components/Navbar";
 import { useLanguage } from "../contexts/LanguageContext";
 import Head from "next/head";
@@ -12,6 +12,7 @@ import { buildDemoLedger, LEDGER_STATUS } from "../lib/publicLedger";
 import { runFullBacktest } from "../lib/marketdata";
 import { useRouter } from "next/router";
 import CreatorRevenue from "../components/CreatorRevenue";
+import Footer from "../components/Footer";
 
 // 演示市场配置（与 /verify DEMO_CONFIG 同构）——ledgerSpec 实算指纹用。
 const DEMO_MARKET_CONFIG = { initialCapital: 100000, commission: 0.001, slippage: 0.0005, maxPositionPct: 0.25, direction: "long" };
@@ -20,11 +21,12 @@ const DEMO_MARKET_CONFIG = { initialCapital: 100000, commission: 0.001, slippage
 // 注意：不再带硬编码 verified 字段——信任声明必须由指纹链实算（见 fpMap）。
 // ledgerSpec 只在策略描述诚实映射到已注册引擎策略时给出（双均线 → ma_cross 10/30）；
 // 其余（卖Put/动量轮动/均值回归）无对应引擎 → 诚实呈现「未验证」，绝不假装有徽章。
+// i18n：名称/描述/分类/价格带 En 字段（此前纯中文，英文用户看到中文演示策略——绕过 zh/en 字典的硬编码）。
 const DEMO_STRATEGIES = [
-  { id: 1, name: "双均线趋势跟踪", author: "quant_joe", category: "趋势", sharpe: 1.8, maxDD: 12, trades: 45, winRate: 62, price: "免费", ledgerSpec: { strategy: "ma_cross", params: { fast: 10, slow: 30 }, config: DEMO_MARKET_CONFIG, preset: "SPY_2023" }, desc: "10/30 日均线交叉，适合中大市值趋势行情" },
-  { id: 2, name: "卖Put增强收益", author: "option_master", category: "期权", sharpe: 2.1, maxDD: 8, trades: 120, winRate: 71, price: "$9.9/月", desc: "IV Rank > 50 时卖出 ATM Put，结合 Gamma 对冲" },
-  { id: 3, name: "动量轮动", author: "momentum_lab", category: "轮动", sharpe: 1.5, maxDD: 15, trades: 24, winRate: 55, price: "免费", desc: "月度再平衡，持有过去6个月表现最佳的5个行业ETF" },
-  { id: 4, name: "均值回归套利", author: "stat_arb", category: "统计套利", sharpe: 1.3, maxDD: 6, trades: 380, winRate: 58, price: "$29.9/月", desc: "基于协整关系的配对交易，适用于高相关性ETF对" },
+  { id: 1, name: "双均线趋势跟踪", nameEn: "Dual MA Trend", author: "quant_joe", category: "趋势", catEn: "Trend", sharpe: 1.8, maxDD: 12, trades: 45, winRate: 62, price: "免费", priceEn: "Free", ledgerSpec: { strategy: "ma_cross", params: { fast: 10, slow: 30 }, config: DEMO_MARKET_CONFIG, preset: "SPY_2023" }, desc: "10/30 日均线交叉，适合中大市值趋势行情", descEn: "10/30 moving-average crossover; suits trending large/mid-cap regimes" },
+  { id: 2, name: "卖Put增强收益", nameEn: "Put-Selling Yield+", author: "option_master", category: "期权", catEn: "Options", sharpe: 2.1, maxDD: 8, trades: 120, winRate: 71, price: "$9.9/月", priceEn: "$9.9/mo", desc: "IV Rank > 50 时卖出 ATM Put，结合 Gamma 对冲", descEn: "Sell ATM puts when IV Rank > 50, hedged with gamma" },
+  { id: 3, name: "动量轮动", nameEn: "Momentum Rotation", author: "momentum_lab", category: "轮动", catEn: "Rotation", sharpe: 1.5, maxDD: 15, trades: 24, winRate: 55, price: "免费", priceEn: "Free", desc: "月度再平衡，持有过去6个月表现最佳的5个行业ETF", descEn: "Monthly rebalance into the 5 best sector ETFs of the past 6 months" },
+  { id: 4, name: "均值回归套利", nameEn: "Mean-Reversion Pairs", author: "stat_arb", category: "统计套利", catEn: "Stat Arb", sharpe: 1.3, maxDD: 6, trades: 380, winRate: 58, price: "$29.9/月", priceEn: "$29.9/mo", desc: "基于协整关系的配对交易，适用于高相关性ETF对", descEn: "Cointegration-based pair trading on highly correlated ETF pairs" },
 ];
 
 // 红旗级别 → 全字面 Tailwind 类（JIT 不识别动态拼接，逐级写死），与 /performance 同口径。
@@ -41,7 +43,7 @@ function buildStrategyReport(audit, lang = "zh") {
   const a = audit || {};
   const v = a.verdict || {};
   const out = [];
-  out.push(`${L.auditTitle}${a.strategy && a.strategy.name ? " — " + a.strategy.name : ""}`);
+  out.push(`${L.auditTitle}${a.strategy && a.strategy.name ? " — " + (lang === "en" && a.strategy.nameEn ? a.strategy.nameEn : a.strategy.name) : ""}`);
   out.push("");
   out.push(`${L.auditVerdict}: ${v.band || "n/a"}${v.trustScore != null ? ` (${v.trustScore}/100)` : ""}`);
   out.push(`  ${lang === "en" ? v.summaryEn : v.summaryZh || ""}`);
@@ -76,13 +78,15 @@ export default function StrategiesPage() {
   const [fpMap, setFpMap] = useState({});
   const router = useRouter();
   // 紧凑重验负载缓存（id → JSON 字符串）——徽章深链 ?payload= 用，与 /verify loadDemo 同构。
-  const fpPayloads = {};
+  // 必须 useRef：此前是普通对象，每次渲染重建，而 payload 只在首次渲染的 effect 闭包里写入一次；
+  // 第二次渲染后徽章 onClick 读到的是空对象 → 「已验证」徽章点击永远静默无响应（死按钮）。
+  const fpPayloads = useRef({});
   useEffect(() => {
     const specs = DEMO_STRATEGIES.filter((s) => s.ledgerSpec).map((s) => ({ id: String(s.id), title: s.name, ...s.ledgerSpec }));
     if (specs.length === 0) return;
     const ledger = buildDemoLedger(specs, (s) => {
       const r = runFullBacktest({ strategy: s.strategy, params: s.params, config: s.config, preset: s.preset });
-      fpPayloads[String(s.id)] = JSON.stringify({
+      fpPayloads.current[String(s.id)] = JSON.stringify({
         strategy: s.strategy,
         params: s.params,
         config: r.effectiveConfig,
@@ -193,14 +197,14 @@ export default function StrategiesPage() {
             {DEMO_STRATEGIES.map((s) => (
               <div key={s.id} className="bg-white rounded-xl p-6 shadow-sm border border-slate-100 hover:border-indigo-200 transition-colors">
                 <div className="flex items-start justify-between mb-3">
-                  <h3 className="font-semibold text-lg">{s.name}</h3>
+                  <h3 className="font-semibold text-lg">{lang === "en" ? s.nameEn : s.name}</h3>
                   {s.ledgerSpec ? (
                     fpMap[String(s.id)] === LEDGER_STATUS.VERIFIED ? (
                       <button
                         type="button"
                         title={L.fpBadgeTitle}
                         onClick={() => {
-                          const payload = fpPayloads[String(s.id)];
+                          const payload = fpPayloads.current[String(s.id)];
                           if (!payload) return;
                           router.push({ pathname: "/verify", query: { payload } });
                         }}
@@ -215,10 +219,10 @@ export default function StrategiesPage() {
                     <span className="text-xs bg-amber-50 text-amber-700 px-2 py-0.5 rounded-full" title={L.fpUnverifiedTitle}>{L.fpUnverified}</span>
                   )}
                 </div>
-                <p className="text-sm text-slate-500 mb-4">{s.desc}</p>
+                <p className="text-sm text-slate-500 mb-4">{lang === "en" ? s.descEn : s.desc}</p>
                 <div className="flex items-center justify-between mb-3">
                   <span className="text-xs text-slate-400">by {s.author}</span>
-                  <span className="text-xs text-slate-400">{s.category}</span>
+                  <span className="text-xs text-slate-400">{lang === "en" ? s.catEn : s.category}</span>
                 </div>
                 <div className="grid grid-cols-4 gap-2 text-center mb-4">
                   <div><div className="text-xs text-slate-400">{L.sharpe}</div><div className="font-bold text-sm">{s.sharpe}</div></div>
@@ -227,7 +231,7 @@ export default function StrategiesPage() {
                   <div><div className="text-xs text-slate-400">{L.trades}</div><div className="font-bold text-sm">{s.trades}</div></div>
                 </div>
                 <div className="flex items-center justify-between">
-                  <span className="font-bold text-indigo-600">{s.price}</span>
+                  <span className="font-bold text-indigo-600">{lang === "en" ? s.priceEn : s.price}</span>
                   <Link href="/backtest" className="text-sm text-indigo-600 hover:underline">{L.backtest} →</Link>
                 </div>
               </div>
@@ -248,7 +252,7 @@ export default function StrategiesPage() {
               className="w-full max-w-xs mb-4 p-2 border border-slate-200 rounded-lg text-sm"
             >
               {DEMO_STRATEGIES.map((s, i) => (
-                <option key={s.id} value={i}>{s.name}</option>
+                <option key={s.id} value={i}>{lang === "en" ? s.nameEn : s.name}</option>
               ))}
             </select>
             {/* 裁决 */}
@@ -335,6 +339,7 @@ export default function StrategiesPage() {
           <p className="mt-6 text-center text-xs text-slate-400">{L.disclaimer}</p>
         </div>
       </section>
+      <Footer />
     </div>
   );
 }

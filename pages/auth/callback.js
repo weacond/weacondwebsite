@@ -2,6 +2,11 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/router";
 import Link from "next/link";
 import { getSupabaseClient } from "../../lib/supabase";
+import { useLanguage } from "../../contexts/LanguageContext";
+
+// i18n：此前三处文案硬编码中文（登录未完成/返回登录/正在完成登录）——英文 OAuth 用户看到中文。
+const zh = { failedPrefix: "登录未完成：", back: "返回登录", completing: "正在完成登录，请稍候…" };
+const en = { failedPrefix: "Sign-in incomplete: ", back: "Back to sign-in", completing: "Completing sign-in, please wait…" };
 
 /**
  * OAuth 回调页：第三方登录（Google/GitHub/Apple）授权后回到此页。
@@ -13,6 +18,8 @@ import { getSupabaseClient } from "../../lib/supabase";
  */
 export default function AuthCallback() {
   const router = useRouter();
+  const { lang } = useLanguage();
+  const L = lang === "en" ? en : zh;
   const [error, setError] = useState("");
   const started = useRef(false);
 
@@ -58,16 +65,16 @@ export default function AuthCallback() {
         {error ? (
           <>
             <div className="text-red-600 text-sm font-medium mb-4">
-              登录未完成：{error}
+              {L.failedPrefix}{error}
             </div>
             <Link href="/login" className="text-indigo-600 underline text-sm">
-              返回登录
+              {L.back}
             </Link>
           </>
         ) : (
           <div className="text-slate-600 text-sm flex items-center justify-center gap-2">
             <span className="inline-block w-4 h-4 border-2 border-slate-300 border-t-indigo-600 rounded-full animate-spin" />
-            正在完成登录，请稍候…
+            {L.completing}
           </div>
         )}
       </div>

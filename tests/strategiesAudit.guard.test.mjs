@@ -77,7 +77,11 @@ test("§strategies{badge} 硬编码 verified 已废除——徽章必须走指�
   // 人性化深链：徽章点击 → router.push 携带紧凑负载直达重验框（不再只是普通链接）
   assert.match(strategiesSrc, /import \{ useRouter \} from "next\/router"/, "import useRouter");
   assert.match(strategiesSrc, /router\.push\(\{ pathname: "\/verify", query: \{ payload \} \}\)/, "徽章深链携带 payload");
-  assert.match(strategiesSrc, /fpPayloads\[String\(s\.id\)\] = JSON\.stringify/, "紧凑重验负载缓存");
+  // 负载缓存必须 useRef：此前是普通对象（每次渲染重建），payload 只在首渲染 effect 闭包写入一次，
+  // 第二次渲染后徽章 onClick 读到空对象 → 「已验证」徽章点击永远无响应（死按钮，已修复）。
+  assert.match(strategiesSrc, /const fpPayloads = useRef\(\{\}\)/, "负载缓存为 useRef（防每渲染重建致死按钮）");
+  assert.match(strategiesSrc, /fpPayloads\.current\[String\(s\.id\)\] = JSON\.stringify/, "紧凑重验负载缓存写入 .current");
+  assert.match(strategiesSrc, /const payload = fpPayloads\.current\[String\(s\.id\)\]/, "徽章深链从 .current 读负载");
   assert.match(strategiesSrc, /candlesMeta: \{/, "负载含窗口元数据（紧凑格式）");
   // 人性化：pending 徽章必须解释原因（不是让用户对着灰徽章猜）
   assert.match(strategiesSrc, /title=\{L\.fpPendingTitle\}/, "pending 徽章有 title 解释");

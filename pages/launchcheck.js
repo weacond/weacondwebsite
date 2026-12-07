@@ -10,8 +10,13 @@ import { formatReport } from "../lib/launchCheckView";
 const SEV_STYLE = { blocker: "border-red-200 bg-red-50", recommended: "border-amber-200 bg-amber-50", optional: "border-slate-200 bg-slate-50" };
 const SEV_DOT = { blocker: "bg-red-500", recommended: "bg-amber-500", optional: "bg-slate-400" };
 
+// i18n：标题兜底/加载/错误/全完成提示此前硬编码中文——EN 用户的运营页看到中文状态文案。
+const zh = { title: "上线就绪清单", loading: "读取中…", error: "无法读取 /api/launch-check。请确认已在生产构建并部署该 API 路由。", blockersDone: "✅ 全部 Blocker 已完成" };
+const en = { title: "Launch Readiness Checklist", loading: "Loading…", error: "Could not read /api/launch-check. Make sure the API route is built and deployed in a production build.", blockersDone: "✅ All blockers done" };
+
 export default function LaunchCheckPage() {
   const { lang } = useLanguage();
+  const L = lang === "en" ? en : zh;
   const [report, setReport] = useState(null);
   const [status, setStatus] = useState("loading"); // loading | ok | error
 
@@ -35,7 +40,7 @@ export default function LaunchCheckPage() {
   return (
     <div className="min-h-screen bg-slate-50 font-sans text-slate-900">
       <Head>
-        <title>{view ? view.title : "上线就绪清单"} — Weacond</title>
+        <title>{view ? view.title : L.title} — Weacond</title>
         <meta name="robots" content="noindex, nofollow" />
       </Head>
       <Navbar />
@@ -43,11 +48,11 @@ export default function LaunchCheckPage() {
         <div className="max-w-3xl mx-auto">
           <div className="mb-4 text-xs text-slate-400">{view ? view.banner : "Internal ops page · not public"}</div>
           <div className="bg-white rounded-2xl p-8 shadow-sm border border-slate-100 mb-6">
-            <h1 className="text-3xl font-bold mb-2">{view ? view.title : "上线就绪清单"}</h1>
+            <h1 className="text-3xl font-bold mb-2">{view ? view.title : L.title}</h1>
             <p className="text-sm text-slate-400 mb-6">{view ? view.subtitle : ""}</p>
 
-            {status === "loading" && <p className="text-slate-400 text-sm">读取中…</p>}
-            {status === "error" && <p className="text-red-600 text-sm">无法读取 /api/launch-check。请确认已在生产构建并部署该 API 路由。</p>}
+            {status === "loading" && <p className="text-slate-400 text-sm">{L.loading}</p>}
+            {status === "error" && <p className="text-red-600 text-sm">{L.error}</p>}
 
             {view && (
               <>
@@ -72,7 +77,7 @@ export default function LaunchCheckPage() {
                         {g.title}<span className="ml-2 text-xs font-normal text-slate-400">{g.items.length || 0}</span>
                       </h2>
                       {g.items.length === 0 ? (
-                        <p className="text-sm text-green-600">{g.key === "todo" ? "✅ 全部 Blocker 已完成" : view.emptyLabel}</p>
+                        <p className="text-sm text-green-600">{g.key === "todo" ? L.blockersDone : view.emptyLabel}</p>
                       ) : (
                         <ul className="space-y-2">
                           {g.items.map((it, i) => (

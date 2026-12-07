@@ -12,10 +12,11 @@ import EmptyState from "../components/EmptyState";
 
 
 // 任务系统 — 3天体验引导
+// done_hint 此前只有中文（title 有 _en 而 hint 没有）——英文用户看到中文任务提示。补齐。
 const TASKS = [
-  { day: 0, title_zh: "查看今日 SignalCard", title_en: "View Today's SignalCard", done_hint: "点击信号页并浏览任意一张卡片" },
-  { day: 1, title_zh: "观看教学视频", title_en: "Watch Tutorial", done_hint: "完成 3 分钟 SignalCard 解读" },
-  { day: 2, title_zh: "完成模拟下单", title_en: "Complete Paper Trade", done_hint: "在模拟账户中执行一笔交易" },
+  { day: 0, title_zh: "查看今日 SignalCard", title_en: "View Today's SignalCard", done_hint: "点击信号页并浏览任意一张卡片", done_hint_en: "Open the Signals page and browse any card" },
+  { day: 1, title_zh: "观看教学视频", title_en: "Watch Tutorial", done_hint: "完成 3 分钟 SignalCard 解读", done_hint_en: "Finish the 3-minute SignalCard walkthrough" },
+  { day: 2, title_zh: "完成模拟下单", title_en: "Complete Paper Trade", done_hint: "在模拟账户中执行一笔交易", done_hint_en: "Place one trade in the paper account" },
 ];
 
 export default function Dashboard() {
@@ -155,11 +156,11 @@ export default function Dashboard() {
           <div className="flex items-center justify-between mb-8">
             <div>
               <h1 className="text-2xl font-bold">{L.title}</h1>
-              <p className="text-sm text-slate-500">{L.freePlan} · 3天体验中</p>
+              <p className="text-sm text-slate-500">{L.freePlan} · {L.trialing}</p>
             </div>
             <button onClick={handleLogout}
               className="text-sm text-slate-500 hover:text-red-600 transition-colors">
-              退出登录
+              {L.logout}
             </button>
           </div>
 
@@ -184,7 +185,7 @@ export default function Dashboard() {
                       <div className={`text-sm font-medium ${completedTasks[task.day]?"line-through text-slate-400":""}`}>
                         Day {task.day}: {lang === "en" ? task.title_en : task.title_zh}
                       </div>
-                      <div className="text-xs text-slate-400">{task.done_hint}</div>
+                      <div className="text-xs text-slate-400">{lang === "en" ? task.done_hint_en : task.done_hint}</div>
                     </div>
                   </div>
                   {!completedTasks[task.day] &&
@@ -206,18 +207,18 @@ export default function Dashboard() {
           <div className="grid md:grid-cols-3 gap-4">
             <Link href="/signals" className="bg-white rounded-xl p-6 shadow-sm border border-slate-100 hover:shadow-md transition-shadow">
               <div className="text-2xl mb-2">📊</div>
-              <h3 className="font-semibold mb-1">今日信号</h3>
-              <p className="text-sm text-slate-500">查看三引擎合成评分</p>
+              <h3 className="font-semibold mb-1">{L.qlSignals}</h3>
+              <p className="text-sm text-slate-500">{L.qlSignalsDesc}</p>
             </Link>
             <Link href="/ebooks" className="bg-white rounded-xl p-6 shadow-sm border border-slate-100 hover:shadow-md transition-shadow">
               <div className="text-2xl mb-2">📚</div>
-              <h3 className="font-semibold mb-1">投资书房</h3>
-              <p className="text-sm text-slate-500">学习投资知识</p>
+              <h3 className="font-semibold mb-1">{L.qlEbooks}</h3>
+              <p className="text-sm text-slate-500">{L.qlEbooksDesc}</p>
             </Link>
             <Link href="/pricing" className="bg-white rounded-xl p-6 shadow-sm border border-slate-100 hover:shadow-md transition-shadow">
               <div className="text-2xl mb-2">⚡</div>
-              <h3 className="font-semibold mb-1">升级方案</h3>
-              <p className="text-sm text-slate-500">解锁全部功能</p>
+              <h3 className="font-semibold mb-1">{L.qlPricing}</h3>
+              <p className="text-sm text-slate-500">{L.qlPricingDesc}</p>
             </Link>
           </div>
 
@@ -396,6 +397,10 @@ const zh = {
   paperSummary:"模拟账户概览", openPos:"持仓数", realizedPnlLabel:"已实现盈亏",
   floatPnlLabel:"浮动盈亏", closedTrades:"已平仓", goToPaper:"进入模拟盘",
   riskHint:"浮动盈亏基于最新市价，实时盯市",
+  trialing:"3天体验中", logout:"退出登录",
+  qlSignals:"今日信号", qlSignalsDesc:"查看三引擎合成评分",
+  qlEbooks:"投资书房", qlEbooksDesc:"学习投资知识",
+  qlPricing:"升级方案", qlPricingDesc:"解锁全部功能",
 };
 const en = {
   title:"My Dashboard", freePlan:"Free Plan", taskTitle:"3-Day Trial Tasks",
@@ -403,4 +408,8 @@ const en = {
   paperSummary:"Paper Account", openPos:"Open positions", realizedPnlLabel:"Realized P&L",
   floatPnlLabel:"Floating P&L", closedTrades:"Closed trades", goToPaper:"Open paper trading",
   riskHint:"Floating P&L marked to latest market price",
+  trialing:"3-day trial", logout:"Sign out",
+  qlSignals:"Today's Signals", qlSignalsDesc:"See the 3-engine composite score",
+  qlEbooks:"Ebook Library", qlEbooksDesc:"Learn investing",
+  qlPricing:"Upgrade", qlPricingDesc:"Unlock all features",
 };

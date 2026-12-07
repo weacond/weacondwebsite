@@ -178,7 +178,7 @@ export default function CandleChart(props) {
         className="flex items-center justify-center rounded-lg border border-dashed border-slate-300 text-xs text-slate-400"
         style={{ height }}
       >
-        {empty || "数据不足，无法绘图"}
+        {empty || (lang === "en" ? "Not enough data to plot" : "数据不足，无法绘图")}
       </div>
     );
   }

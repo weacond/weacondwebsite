@@ -228,14 +228,14 @@ export default function EbookPage({ meta = {}, previewBlocksZh = [], previewBloc
                 {["pdf", "epub", "html"].map((fmt) => (
                   <a key={fmt} href={canReadFull ? "/api/download?slug=" + slug + "&format=" + fmt + "&lang=" + lang : "#"}
                     className={"text-center py-3 px-4 rounded-lg text-sm font-medium " + (canReadFull ? "bg-indigo-600 text-white hover:bg-indigo-500" : "bg-slate-100 text-slate-400 cursor-not-allowed")}
-                    onClick={(e) => { if (!canReadFull) { e.preventDefault(); alert("请先购买"); } }}>
+                    onClick={(e) => { if (!canReadFull) { e.preventDefault(); alert(lang === "zh" ? "请先购买" : "Please purchase this book first"); } }}>
                     {fmt.toUpperCase()}{!canReadFull ? " 🔒" : ""}
                   </a>
                 ))}
               </div>
             </div>
             <p className="mt-6 text-xs text-gray-300 text-center">
-              © weacond · 仅供个人使用，禁止复制或传播
+              {lang === "zh" ? "© weacond · 仅供个人使用，禁止复制或传播" : "© weacond · Personal use only — no copying or distribution"}
             </p>
           </article>
           <button type="button" aria-label={lang === "zh" ? "回到顶部" : "Back to top"} onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}

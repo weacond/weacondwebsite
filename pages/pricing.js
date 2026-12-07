@@ -4,6 +4,7 @@ import Head from "next/head";
 import SeoHead from "../components/SeoHead.js";
 import PlanCta from "../components/PlanCta";
 import PlanFinder from "../components/PlanFinder";
+import Footer from "../components/Footer";
 
 
 export default function PricingPage() {
@@ -49,13 +50,13 @@ export default function PricingPage() {
                   {p.price_month > 0 ? (
                     <div>
                       <span className={`text-3xl font-bold ${p.hl?"text-white":"text-slate-900"}`}>${p.price_month}</span>
-                      <span className={`text-sm ${p.hl?"text-indigo-200":"text-slate-500"}`}>/月</span>
-                      {p.price_year && <p className={`text-xs mt-1 ${p.hl?"text-indigo-200":"text-slate-400"}`}>年付${p.price_year}（省{Math.round((1-p.price_year/(p.price_month*12))*100)}%）</p>}
+                      <span className={`text-sm ${p.hl?"text-indigo-200":"text-slate-500"}`}>{L.perMonth}</span>
+                      {p.price_year && <p className={`text-xs mt-1 ${p.hl?"text-indigo-200":"text-slate-400"}`}>{L.annualNote(p.price_year, Math.round((1-p.price_year/(p.price_month*12))*100))}</p>}
                     </div>
                   ) : (
                     <div>
-                      <span className="text-3xl font-bold">{p.key==="free"?"免费":"$"+p.price_month+"+/月"}</span>
-                      {p.key==="enterprise"&&<p className="text-xs text-slate-400 mt-1">按需报价</p>}
+                      <span className="text-3xl font-bold">{p.key==="free"?L.free:"$"+p.price_month+L.perMonthPlus}</span>
+                      {p.key==="enterprise"&&<p className="text-xs text-slate-400 mt-1">{L.customQuote}</p>}
                     </div>
                   )}
                 </div>
@@ -77,23 +78,26 @@ export default function PricingPage() {
           <div className="mt-16 max-w-3xl mx-auto bg-white rounded-xl p-8 border border-slate-100">
             <h3 className="text-xl font-bold mb-4">{L.paymentTitle}</h3>
             <div className="grid md:grid-cols-2 gap-4 text-sm text-slate-600">
-              <div>💳 <strong>信用卡</strong> — Visa/MC/Amex</div>
-              <div>🏦 <strong>银行转账</strong> — 马来西亚 RHB</div>
+              <div>💳 <strong>{L.payCredit}</strong> — Visa/MC/Amex</div>
+              <div>🏦 <strong>{L.payBank}</strong> — {L.payBankNote}</div>
               <div>📱 <strong>Touch 'n Go</strong></div>
               <div>🌐 <strong>PayPal</strong></div>
-              <div>₿ <strong>USDT</strong>（即将推出）</div>
-              <div>📧 <strong>邮件发票</strong></div>
+              <div>₿ <strong>USDT</strong>{L.payUsdtSoon}</div>
+              <div>📧 <strong>{L.payInvoice}</strong></div>
             </div>
           </div>
           <div className="mt-8 max-w-3xl mx-auto text-center text-sm text-slate-500">
-            <p>7天无条件退款（年付除外）。随时取消。</p>
+            <p>{L.refund}</p>
           </div>
         </div>
       </section>
+      <Footer />
     </div>
   );
 }
 
+// i18n 修复：此前 /月、年付/省%、免费、按需报价、支付方式、退款政策均为硬编码中文——
+// 英文用户在付费决策页看到中文价格条款。全部收进字典（与 plans/features 同源）。
 const zh = {
   title:"定价方案", subtitle:"所有方案均支持7天无条件退款。随时取消。",
   rec:"🔥 最推荐", ctaFree:"免费开始", ctaStart:"立即订阅", ctaContact:"联系我们",
@@ -105,6 +109,11 @@ const zh = {
     enterprise:["高配API+行情","白标","专属经理","SLA","私有化部署","复制交易"],
   },
   paymentTitle:"支付方式",
+  perMonth:"/月", perMonthPlus:"+/月", free:"免费", customQuote:"按需报价",
+  annualNote: (price, savePct) => `年付$${price}（省${savePct}%）`,
+  payCredit:"信用卡", payBank:"银行转账", payBankNote:"马来西亚 RHB",
+  payUsdtSoon:"（即将推出）", payInvoice:"邮件发票",
+  refund:"7天无条件退款（年付除外）。随时取消。",
 };
 const en = {
   title:"Pricing", subtitle:"7-day refund. Cancel anytime.",
@@ -117,4 +126,9 @@ const en = {
     enterprise:["API+live","White-label","Manager","SLA","Self-host","Copy"],
   },
   paymentTitle:"Payment Methods",
+  perMonth:"/mo", perMonthPlus:"+/mo", free:"Free", customQuote:"Custom quote",
+  annualNote: (price, savePct) => `Annual $${price} (save ${savePct}%)`,
+  payCredit:"Credit Card", payBank:"Bank Transfer", payBankNote:"Malaysia RHB",
+  payUsdtSoon:" (coming soon)", payInvoice:"Email Invoice",
+  refund:"7-day unconditional refund (annual plans excepted). Cancel anytime.",
 };
