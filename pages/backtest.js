@@ -19,16 +19,18 @@ import { buildExecutableRun } from "../lib/strategyExecution.js";
 import { strategyMetrics } from "../lib/marketplace.js";
 
 
+// core: true 的 8 项常显（新手第一眼要看的），其余折叠进「展开全部」——
+// 33 个术语一屏轰出来是 /backtest「难用」的主因之一。
 const METRIC_KEYS = [
-  { key: "totalReturn", label: "总收益", labelEn: "Total Return", fmt: (v) => `${v > 0 ? "+" : ""}${v.toFixed(2)}%`, good: (v) => v > 0 },
-  { key: "cagr", label: "年化收益", labelEn: "CAGR", fmt: (v) => `${v > 0 ? "+" : ""}${v.toFixed(1)}%`, good: (v) => v > 0 },
-  { key: "sharpe", label: "夏普比率", labelEn: "Sharpe", fmt: (v) => v.toFixed(2), good: (v) => v > 1 },
+  { key: "totalReturn", label: "总收益", labelEn: "Total Return", fmt: (v) => `${v > 0 ? "+" : ""}${v.toFixed(2)}%`, good: (v) => v > 0, core: true },
+  { key: "cagr", label: "年化收益", labelEn: "CAGR", fmt: (v) => `${v > 0 ? "+" : ""}${v.toFixed(1)}%`, good: (v) => v > 0, core: true },
+  { key: "sharpe", label: "夏普比率", labelEn: "Sharpe", fmt: (v) => v.toFixed(2), good: (v) => v > 1, core: true },
   { key: "sortino", label: "索提诺", labelEn: "Sortino", fmt: (v) => v.toFixed(2), good: (v) => v > 1 },
-  { key: "maxDrawdown", label: "最大回撤", labelEn: "Max DD", fmt: (v) => `-${v.toFixed(1)}%`, good: (v) => v < 20 },
-  { key: "winRate", label: "胜率", labelEn: "Win Rate", fmt: (v) => `${v.toFixed(1)}%`, good: (v) => v > 50 },
-  { key: "profitFactor", label: "盈亏比", labelEn: "Profit Factor", fmt: (v) => v.toFixed(2), good: (v) => v > 1 },
+  { key: "maxDrawdown", label: "最大回撤", labelEn: "Max DD", fmt: (v) => `-${v.toFixed(1)}%`, good: (v) => v < 20, core: true },
+  { key: "winRate", label: "胜率", labelEn: "Win Rate", fmt: (v) => `${v.toFixed(1)}%`, good: (v) => v > 50, core: true },
+  { key: "profitFactor", label: "盈亏比", labelEn: "Profit Factor", fmt: (v) => v.toFixed(2), good: (v) => v > 1, core: true },
   { key: "payoffRatio", label: "盈亏Payoff", labelEn: "Payoff", fmt: (v) => v.toFixed(2), good: (v) => v > 1 },
-  { key: "numTrades", label: "交易次数", labelEn: "Trades", fmt: (v) => v.toString(), good: () => true },
+  { key: "numTrades", label: "交易次数", labelEn: "Trades", fmt: (v) => v.toString(), good: () => true, core: true },
   { key: "exposure", label: "持仓暴露", labelEn: "Exposure", fmt: (v) => `${v.toFixed(0)}%`, good: () => true },
   { key: "calmar", label: "卡玛比率", labelEn: "Calmar", fmt: (v) => v.toFixed(2), good: (v) => v > 1 },
   { key: "martin", label: "马丁比率", labelEn: "Martin", fmt: (v) => v.toFixed(2), good: (v) => v > 1 },
@@ -52,8 +54,11 @@ const METRIC_KEYS = [
   { key: "upCapture", label: "上行捕获", labelEn: "Up Capture", fmt: (v) => `${(v * 100).toFixed(0)}%`, good: (v) => v >= 1 },
   { key: "downCapture", label: "下行捕获", labelEn: "Down Capture", fmt: (v) => `${(v * 100).toFixed(0)}%`, good: (v) => v <= 1 },
   { key: "trackingError", label: "跟踪误差", labelEn: "Tracking Err.", fmt: (v) => `${(v * 100).toFixed(2)}%`, good: () => true },
-  { key: "expectancy", label: "每笔期望", labelEn: "Expectancy", fmt: (v) => `${v > 0 ? "+" : ""}${v.toFixed(0)}`, good: (v) => v > 0 },
+  { key: "expectancy", label: "每笔期望", labelEn: "Expectancy", fmt: (v) => `${v > 0 ? "+" : ""}${v.toFixed(0)}`, good: (v) => v > 0, core: true },
 ];
+
+/** 移动端（Tailwind md 断点以下，三列堆叠）判断：运行/对比/优化后把用户滚到结果处；桌面端结果本就在视野内，不干预 */
+const isNarrow = () => typeof window !== "undefined" && window.matchMedia("(max-width: 767px)").matches;
 
 // 全策略对比的排序选项标签
 const SORT_LABELS = {
@@ -174,9 +179,11 @@ export default function BacktestPage() {
         const candles = data.candles || [];
         if (!candles.length) throw new Error(lang === "en" ? "No K-line data returned" : "未获取到 K 线数据");
         setResult(runFullBacktest({ strategy: strategyKey, params, config, preset: "REAL", candles, dataSource: data.live ? "live" : "demo" }));
+        scrollIfNarrow(metricsPanelRef);
         return;
       }
       setResult(runFullBacktest({ strategy: strategyKey, params, config, preset }));
+      scrollIfNarrow(metricsPanelRef);
     } catch (e) {
       setError(e.message || "Backtest failed");
     } finally {
@@ -263,6 +270,78 @@ export default function BacktestPage() {
     if (!result?.equityCurve || !chartRef.current) return;
     drawEquityCurve(result.equityCurve, chartRef.current, config.initialCapital, result.marketEquity, lang);
   }, [result, config.initialCapital, lang]);
+
+  // §ux{auto-run} 首屏自动跑一次回测：落地即见结果/图表/指标，不再面对「选择策略并点击运行」的空白面板。
+  // ?symbol= 进入（信号页跳转）时自动用该 ticker 跑 REAL；行情失败静默回落演示数据，保证首屏永远有结果。
+  // 仅挂载执行一次（autoRanRef 守卫，StrictMode 双调用安全）；演示路径为本地确定性生成，零网络零配额。
+  const autoRanRef = useRef(false);
+  useEffect(() => {
+    if (autoRanRef.current) return undefined;
+    autoRanRef.current = true;
+    const def = {};
+    STRATEGY_REGISTRY[strategyKey]?.params?.forEach((p) => (def[p.key] = p.default));
+    setParams(def);
+    const runDemo = () => {
+      try {
+        setResult(runFullBacktest({ strategy: strategyKey, params: def, config, preset: "SPY_2023" }));
+      } catch {
+        /* 演示数据本地生成、理论不抛错；兜底保证首屏不空白 */
+      }
+    };
+    if (!symbolFromQuery) {
+      runDemo();
+      return undefined;
+    }
+    let alive = true;
+    setLoading(true);
+    (async () => {
+      try {
+        const res = await fetch(`/api/marketdata?symbol=${encodeURIComponent(symbolFromQuery)}`);
+        if (!res.ok) throw new Error(String(res.status));
+        const data = await res.json();
+        const candles = data.candles || [];
+        if (!candles.length) throw new Error("empty");
+        if (!alive) return;
+        setPreset("REAL");
+        setResult(runFullBacktest({ strategy: strategyKey, params: def, config, preset: "REAL", candles, dataSource: data.live ? "live" : "demo" }));
+      } catch {
+        if (alive) runDemo(); // 行情不可用 → 静默回落演示数据（错误面板留给用户主动操作时提示）
+      } finally {
+        if (alive) setLoading(false);
+      }
+    })();
+    return () => {
+      alive = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // §ux{scroll-to-results} 移动端三列堆叠时，运行/对比/优化的结果在长页面下方——跑完滚到结果卡片；桌面端不干预
+  const metricsPanelRef = useRef(null);
+  const comparisonRef = useRef(null);
+  const optPanelRef = useRef(null);
+  const scrollIfNarrow = (ref) => {
+    if (isNarrow() && ref?.current) ref.current.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+  useEffect(() => {
+    if (comparison) scrollIfNarrow(comparisonRef);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [comparison]);
+  useEffect(() => {
+    if (optResult?.count > 0) scrollIfNarrow(optPanelRef);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [optResult]);
+
+  // 指标卡片渲染（核心常显 + 折叠区共用，单一渲染源避免两处漂移）
+  const metricCell = (m, metrics) => (
+    <div key={m.key} className="bg-slate-50 rounded-lg p-3">
+      <div className="text-xs text-slate-400">{lang === "en" ? m.labelEn : m.label}</div>
+      <div className={`font-bold text-lg mt-0.5 ${m.good(metrics[m.key]) ? "text-green-600" : "text-red-500"}`}>
+        {m.fmt(metrics[m.key])}
+      </div>
+    </div>
+  );
+
   return (
     <div className="min-h-screen bg-slate-50 font-sans text-slate-900">
       <Head><title>{L.title}</title>
@@ -277,9 +356,9 @@ export default function BacktestPage() {
           <p className="text-slate-500 mb-8">{L.subtitle}</p>
           {symbolFromQuery && (
             <div className="mb-6 bg-indigo-50 border border-indigo-100 rounded-lg px-4 py-3 text-sm text-indigo-800">
-              {lang === "en" ? "Backtesting for " : "为 "}
-              <b>{symbolFromQuery}</b>
-              {lang === "en" ? " · demo data (from signal)" : " · 来自信号页的示例回测"}
+              {lang === "en"
+                ? <>Loaded <b>{symbolFromQuery}</b> from Signals — auto-backtest. Data source (live/demo) is disclosed in the assumptions below.</>
+                : <>已从信号页带入 <b>{symbolFromQuery}</b>，自动回测中。数据来源（实时/演示）见下方「回测假设」。</>}
             </div>
           )}
           {submittedStrategy && (
@@ -333,7 +412,22 @@ export default function BacktestPage() {
               )}
               <div className="space-y-2">
                 {strategies.map(([key, def]) => (
-                  <button key={key} onClick={() => { setStrategyKey(key); const d = {}; def.params?.forEach((p) => (d[p.key] = p.default)); setParams(d); setPreset("SPY_2023"); }}
+                  <button key={key} onClick={() => {
+                    setStrategyKey(key);
+                    const d = {};
+                    def.params?.forEach((p) => (d[p.key] = p.default));
+                    setParams(d);
+                    // §ux 切换策略即刻用默认参数重跑（保留用户当前市场选择，不再重置回 SPY_2023），
+                    // 结果即时可见、免再点一次「运行」。仅非 REAL 市场自动重跑——REAL 需重新拉行情，
+                    // 保持手动触发以免静默消耗配额；失败保持旧结果，用户可手动运行。
+                    if (preset !== "REAL") {
+                      try {
+                        setResult(runFullBacktest({ strategy: key, params: d, config, preset }));
+                      } catch {
+                        /* 引擎理论不抛错；保持旧结果 */
+                      }
+                    }
+                  }}
                     className={`w-full text-left px-4 py-3 rounded-lg border transition-colors ${strategyKey === key ? "border-indigo-500 bg-indigo-50 text-indigo-700" : "border-slate-200 hover:border-indigo-200"}`}>
                     <div className="font-medium text-sm">{lang === "en" ? def.nameEn : def.name}</div>
                     <div className="text-xs text-slate-400 mt-0.5">{lang === "en" ? def.descriptionEn : def.description}</div>
@@ -399,22 +493,28 @@ export default function BacktestPage() {
               <button onClick={runOptimization} disabled={runningOpt} className="mt-2 w-full bg-indigo-100 text-indigo-700 font-semibold py-2.5 rounded-lg hover:bg-indigo-200 transition-colors disabled:opacity-50">
                 {runningOpt ? L.optimizing : L.optimize}
               </button>
+              {/* §ux 错误就近显示在按钮下方：原先只在长页面最底部渲染，REAL 行情失败时用户根本看不到 */}
+              {error && (<div className="mt-3 bg-red-50 text-red-700 p-3 rounded-lg border border-red-200 text-sm">{error}</div>)}
             </div>
             {/* 指标 */}
-            <div className="bg-white rounded-xl p-6 shadow-sm border border-slate-100 md:col-span-1">
+            <div ref={metricsPanelRef} className="bg-white rounded-xl p-6 shadow-sm border border-slate-100 md:col-span-1">
               <h3 className="font-semibold mb-4 text-sm uppercase tracking-wider text-slate-400">{L.metrics}</h3>
               {result ? (
-                <div className="grid grid-cols-2 gap-3">
-                  {METRIC_KEYS.map((m) => (
-                    <div key={m.key} className="bg-slate-50 rounded-lg p-3">
-                      <div className="text-xs text-slate-400">{lang === "en" ? m.labelEn : m.label}</div>
-                      <div className={`font-bold text-lg mt-0.5 ${m.good(result.metrics[m.key]) ? "text-green-600" : "text-red-500"}`}>
-                        {m.fmt(result.metrics[m.key])}
-                      </div>
+                <div>
+                  {/* §ux 核心 8 项常显；其余折叠——33 个术语一屏轰出来是新用户觉得「难用」的主因之一 */}
+                  <div className="grid grid-cols-2 gap-3">
+                    {METRIC_KEYS.filter((m) => m.core).map((m) => metricCell(m, result.metrics))}
+                  </div>
+                  <details className="mt-3">
+                    <summary className="text-xs text-indigo-600 cursor-pointer hover:underline select-none">
+                      {lang === "en" ? `Show all ${METRIC_KEYS.length} metrics` : `展开全部 ${METRIC_KEYS.length} 项指标`}
+                    </summary>
+                    <div className="grid grid-cols-2 gap-3 mt-3">
+                      {METRIC_KEYS.filter((m) => !m.core).map((m) => metricCell(m, result.metrics))}
                     </div>
-                  ))}
+                  </details>
                 </div>
-              ) : (<p className="text-slate-400 text-sm">{L.noResult}</p>)}
+              ) : (<p className="text-slate-400 text-sm">{loading ? L.running : L.noResult}</p>)}
             </div>
           </div>
 
@@ -1095,7 +1195,7 @@ export default function BacktestPage() {
 
           {/* 全策略对比 */}
           {sortedComparison && (
-            <div className="bg-white rounded-xl p-6 shadow-sm border border-slate-100 mb-8">
+            <div ref={comparisonRef} className="bg-white rounded-xl p-6 shadow-sm border border-slate-100 mb-8">
               <div className="flex items-center justify-between mb-4 flex-wrap gap-2">
                 <h3 className="font-semibold">{L.comparison}</h3>
                 <div className="flex items-center gap-2">
@@ -1158,7 +1258,7 @@ export default function BacktestPage() {
                   : v.toFixed(2);
               const paramText = (p) => paramDefs.map((d) => `${d.key}=${p[d.key]}`).join("  ·  ");
               return (
-                <div className="bg-white rounded-xl p-6 shadow-sm border border-slate-100 mb-8">
+                <div ref={optPanelRef} className="bg-white rounded-xl p-6 shadow-sm border border-slate-100 mb-8">
                   <div className="flex items-center justify-between mb-4 flex-wrap gap-2">
                     <h3 className="font-semibold">{L.optTitle}</h3>
                     <div className="flex items-center gap-2">
@@ -1237,7 +1337,6 @@ export default function BacktestPage() {
               <p className="mt-2 text-xs text-amber-600 italic">{L.disclaimer}</p>
             </div>
           )}
-          {error && (<div className="bg-red-50 text-red-700 p-4 rounded-xl border border-red-200 text-sm">{error}</div>)}
         </div>
       </section>
       <Footer />
