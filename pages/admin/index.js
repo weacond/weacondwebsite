@@ -35,7 +35,7 @@ export default function AdminIndex() {
         {L.gate}
       </p>
 
-      {/* 三个控制台卡片 */}
+      {/* 四个控制台卡片 */}
       <div className="grid gap-3">
         {CONSOLES.map((c) => {
           const meta = L[c.key] || { title: c.key, desc: "" };

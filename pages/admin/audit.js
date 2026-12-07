@@ -79,7 +79,8 @@ export default function AdminAudit() {
         return;
       }
       if (r.status === 404) {
-        setMsg(L.notFound + " " + it.id);
+        // 字典值带未闭合的左括号（中英各一），这里补上对应的右括号
+        setMsg(L.notFound + " " + it.id + (lang === "en" ? ")" : "）"));
         return;
       }
       if (r.status === 502) {

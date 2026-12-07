@@ -52,7 +52,9 @@ export default function AdminPrivacy() {
 
   // 发起一次状态流转（open→in_progress→resolved）
   async function doTransition(it, to) {
-    const note = window.prompt(L.notePrompt) || "";
+    const note = window.prompt(L.notePrompt);
+    // 取消（null）必须中止——此前 || "" 把取消当成空备注继续流转
+    if (note === null) return;
     setBusyId(it.id);
     setMsg("");
     try {

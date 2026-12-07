@@ -86,3 +86,31 @@ test("§dashboard{honesty} 副标题如实反映订阅状态（有订阅不再�
   assert.match(src, /\$\{L\.freePlan\} · \$\{L\.trialing\}/, "无订阅仍显示 Free/体验（原行为保留）");
   assert.doesNotMatch(src, />\{L\.freePlan\} · \{L\.trialing\}<\/p>/, "旧的写死副标题已移除");
 });
+
+test("§admin{cancel} 管理台 prompt 取消必须中止 + audit 404 文案括号闭合", () => {
+  for (const f of ["pages/admin/review.js", "pages/admin/privacy.js"]) {
+    const src = read(join(ROOT, f));
+    assert.doesNotMatch(
+      src,
+      /window\.prompt\([^)]*\)\s*\|\|/,
+      `${f}: prompt 取消（null）不得被 || 兜底成空值继续执行状态流转`,
+    );
+    assert.match(src, /if \(note === null\) return;/, `${f}: 取消须显式中止`);
+  }
+  const audit = read(join(ROOT, "pages/admin/audit.js"));
+  assert.match(
+    audit,
+    /it\.id \+ \(lang === "en" \? "\)" : "）"\)/,
+    "audit 404 消息补上对应语言的右括号（字典值左括号未闭合）",
+  );
+});
+
+test("§contact{mailto} 联系表单走诚实 mailto 通道，不再假装已发送", () => {
+  const src = read(join(ROOT, "pages/contact.js"));
+  assert.doesNotMatch(src, /消息已发送/, "旧的假成功文案已删除");
+  assert.doesNotMatch(src, /Message sent — we'll get back to you soon/, "旧的 EN 假成功文案已删除");
+  assert.match(src, /mailto:weacond@gmail\.com\?subject=/, "提交打开预填的邮件客户端");
+  assert.match(src, /window\.location\.href = href/, "真正触发 mailto 导航");
+  assert.match(src, /formHint/, "提交前明示通道（预期管理）");
+  assert.match(src, /setSent\(false\)/, "提供「返回修改」回路");
+});

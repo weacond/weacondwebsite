@@ -142,7 +142,10 @@ export default function DdSizingPage() {
                 </div>
                 <div className="bg-white rounded-xl p-4 shadow-sm border border-slate-100">
                   <div className="text-xs text-slate-400 mb-1">{L.scaledSharpeLabel}</div>
-                  <div className="text-xl font-bold text-indigo-600">{res.scaledSharpe > 0 ? res.scaledSharpe.toFixed(2) : "—"}</div>
+                  {/* Number.isFinite 而非 >0：负/零夏普是真实信息，不再吞成「—」（同 strategies/[id].js Stat 教训） */}
+                  <div className={`text-xl font-bold ${res.scaledSharpe >= 0 ? "text-indigo-600" : "text-rose-600"}`}>
+                    {Number.isFinite(res.scaledSharpe) ? res.scaledSharpe.toFixed(2) : "—"}
+                  </div>
                 </div>
               </div>
             </>
