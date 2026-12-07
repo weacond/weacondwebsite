@@ -114,3 +114,15 @@ test("§contact{mailto} 联系表单走诚实 mailto 通道，不再假装已发
   assert.match(src, /formHint/, "提交前明示通道（预期管理）");
   assert.match(src, /setSent\(false\)/, "提供「返回修改」回路");
 });
+
+test("§fire{invalid} 无效状态渲染专门的错误文案，不再重复页面副标题", () => {
+  const src = read(join(ROOT, "pages/fire.js"));
+  assert.doesNotMatch(
+    src,
+    /\) : <p className="text-slate-400 text-sm">\{L\.subtitle\}<\/p>/,
+    "旧的「无效→重复副标题」渲染已移除",
+  );
+  assert.match(src, /\{L\.invalid\}/, "无效分支渲染 L.invalid");
+  assert.match(src, /invalid: "参数无效或无解/, "zh 字典有 invalid 键");
+  assert.match(src, /invalid: "Invalid parameters or no solution/, "en 字典有 invalid 键");
+});

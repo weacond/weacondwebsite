@@ -25,6 +25,7 @@ const zh = {
   resultTitle: "结果", targetLabel: "FIRE 资金目标", annualSaveLabel: "每年新增储蓄",
   yearsLabel: "达标年数", bandLabel: "时间等级",
   bandText: { now: "已达标", near: "近期", moderate: "中期", far: "远期", "very-far": "极远", invalid: "无效" },
+  invalid: "参数无效或无解——请检查安全提取率、储蓄率与增长率。",
   learnTitle: "学习",
   learn: "FIRE 资金目标 = 年支出 ÷ 安全提取率（4% 规则即 25× 支出）。每年新增储蓄 = 储蓄率 × 年支出，按实际增长复利。闭式解 n = ln(x)/ln(1+g) 给出达标年数。储蓄率越高、增长越稳，越早自由。",
 };
@@ -43,6 +44,7 @@ const en = {
   resultTitle: "Results", targetLabel: "FIRE Target", annualSaveLabel: "Annual Savings",
   yearsLabel: "Years to FIRE", bandLabel: "Time Level",
   bandText: { now: "Already", near: "Near", moderate: "Mid", far: "Far", "very-far": "Very far", invalid: "Invalid" },
+  invalid: "Invalid parameters or no solution — check withdrawal rate, savings rate and growth.",
   learnTitle: "Learn",
   learn: "FIRE target = expense ÷ safe-withdrawal (the 4% rule = 25× expense). Annual savings = savings rate × expense, compounding at real growth. The closed form n = ln(x)/ln(1+g) gives years to freedom. Higher savings rate and steadier growth get you there sooner.",
 };
@@ -148,7 +150,7 @@ export default function FirePage() {
                   <div className={`font-semibold ${bandColor}`}>{L.bandText[band] || band}</div>
                 </div>
               </div>
-            ) : <p className="text-slate-400 text-sm">{L.subtitle}</p>}
+            ) : <p className="text-sm text-red-500 text-center py-2">{L.invalid}</p>}
           </div>
           <div className="bg-indigo-50 rounded-xl p-5">
             <h2 className="text-sm font-semibold text-indigo-900 mb-2">{L.learnTitle}</h2>
