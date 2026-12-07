@@ -168,40 +168,39 @@ export default function ReviewPage() {
             </div>
           </div>
 
-          {/* 留存层：连续打卡 + 每日目标 + 28 天热力图（纯本地） */}
-          {loaded && (
-            <div className="bg-white rounded-xl border border-slate-200 p-4 mb-4">
-              <div className="flex items-center justify-between mb-3">
-                <div className="flex items-center gap-2">
-                  <span className="text-xl">🔥</span>
-                  <span className="text-sm font-semibold text-slate-800">
-                    {L.streak.replace("{n}", String(streak.current))}
-                  </span>
-                  {streak.longest > 0 && (
-                    <span className="text-xs text-slate-400">{L.best.replace("{n}", String(streak.longest))}</span>
-                  )}
-                </div>
-                <span className={`text-xs font-semibold ${goal.reached ? "text-green-700" : "text-slate-500"}`}>
-                  {goal.reached ? L.goalDone : L.goalLabel.replace("{t}", String(goal.today)).replace("{g}", String(goal.goal))}
+          {/* 留存层：连续打卡 + 每日目标 + 28 天热力图（纯本地）。
+              §0{www} CLS 修复：结构恒渲染（!loaded 时为确定性零值，与 SSR/hydration 一致，
+              无 mismatch），mount 后只换数据不换盒高——此前「加载段落(~84px) → 留存层+待机卡
+              (~330px)」的高度突变在慢速设备上致移动端 CLS 0.075（Lighthouse 两轮复现）。 */}
+          <div className="bg-white rounded-xl border border-slate-200 p-4 mb-4">
+            <div className="flex items-center justify-between mb-3">
+              <div className="flex items-center gap-2">
+                <span className="text-xl">🔥</span>
+                <span className="text-sm font-semibold text-slate-800">
+                  {L.streak.replace("{n}", String(streak.current))}
                 </span>
+                {streak.longest > 0 && (
+                  <span className="text-xs text-slate-400">{L.best.replace("{n}", String(streak.longest))}</span>
+                )}
               </div>
-              {!goal.reached && (
-                <div className="mb-3 h-1.5 bg-slate-100 rounded-full overflow-hidden">
-                  <div className="h-full bg-amber-400 rounded-full transition-all" style={{ width: `${Math.min(100, Math.round((goal.today / goal.goal) * 100))}%` }} />
-                </div>
-              )}
-              <div className="grid grid-cols-7 gap-1" role="img" aria-label={L.activityAria}>
-                {activity.map((d) => {
-                  const level = d.count === 0 ? 0 : d.count < 4 ? 1 : d.count < 10 ? 2 : 3;
-                  const cls = ["bg-slate-100", "bg-indigo-200", "bg-indigo-400", "bg-indigo-600"][level];
-                  return <div key={d.day} title={`${d.day}: ${d.count}`} className={`h-3.5 rounded-sm ${cls}`} />;
-                })}
-              </div>
-              <div className="text-[10px] text-slate-400 mt-1.5 text-right">{L.activity28}</div>
+              <span className={`text-xs font-semibold ${goal.reached ? "text-green-700" : "text-slate-500"}`}>
+                {goal.reached ? L.goalDone : L.goalLabel.replace("{t}", String(goal.today)).replace("{g}", String(goal.goal))}
+              </span>
             </div>
-          )}
-
-          {!loaded && <p className="text-sm text-slate-400 text-center py-8">{L.loading}</p>}
+            {!goal.reached && (
+              <div className="mb-3 h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                <div className="h-full bg-amber-400 rounded-full transition-all" style={{ width: `${Math.min(100, Math.round((goal.today / goal.goal) * 100))}%` }} />
+              </div>
+            )}
+            <div className="grid grid-cols-7 gap-1" role="img" aria-label={L.activityAria}>
+              {activity.map((d) => {
+                const level = d.count === 0 ? 0 : d.count < 4 ? 1 : d.count < 10 ? 2 : 3;
+                const cls = ["bg-slate-100", "bg-indigo-200", "bg-indigo-400", "bg-indigo-600"][level];
+                return <div key={d.day} title={`${d.day}: ${d.count}`} className={`h-3.5 rounded-sm ${cls}`} />;
+              })}
+            </div>
+            <div className="text-[10px] text-slate-400 mt-1.5 text-right">{L.activity28}</div>
+          </div>
           {/* 会话中：卡片 */}
           {loaded && inSession && current && (
             <div className="bg-white rounded-xl border border-slate-200 p-6 mb-4">
@@ -288,13 +287,17 @@ export default function ReviewPage() {
             </div>
           )}
 
-          {/* 待机：开始复习 / 全部完成 */}
-          {loaded && !inSession && !sessionDone && (
+          {/* 待机：开始复习 / 全部完成。§0{www} CLS 修复：结构恒渲染——
+              !loaded 时提示位以 min-h-10 预留两行高度 + 按钮禁用占位（E2E 点击
+              auto-wait 覆盖 disabled）；mount 后数据原位填入，新用户零位移。 */}
+          {!inSession && !sessionDone && (
             <div className="bg-white rounded-xl border border-slate-200 p-6 mb-4 text-center">
-              {summary.due > 0 ? (
+              {!loaded || summary.due > 0 ? (
                 <>
-                  <div className="text-sm text-slate-600 mb-4">{L.dueHint.replace("{n}", String(Math.min(summary.due, DEFAULT_SESSION_LIMIT)))}</div>
-                  <button type="button" onClick={startSession} className="rounded-lg px-6 py-3 text-sm font-semibold bg-indigo-600 text-white hover:bg-indigo-700">
+                  <div className="text-sm text-slate-600 mb-4 min-h-10">
+                    {loaded ? L.dueHint.replace("{n}", String(Math.min(summary.due, DEFAULT_SESSION_LIMIT))) : "…"}
+                  </div>
+                  <button type="button" disabled={!loaded} onClick={startSession} className="rounded-lg px-6 py-3 text-sm font-semibold bg-indigo-600 text-white hover:bg-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed">
                     {L.startReview}
                   </button>
                 </>

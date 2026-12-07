@@ -1963,4 +1963,34 @@ public/ebooks/index.json       重写为新 25 本目录（清下划线、字段
   - `learning.spec.mjs`×2：16 模块 230 分钟 + 第一步跳转 /pivots（waitForURL）；底部三链接 href 精确 + EN 标题/规模双语。
 - **概念质量守卫 +3（2926→2929）**：`tests/glossaryQuality.test.mjs`——全 105 条 zh/en 定义 ≥20 字符、8 类占位符模式（TODO/TBD/lorem/占位/待补/待完善/xxx/oops）零容忍、定义≠术语；zh/en 定义全局唯一（防复制粘贴）；zh 中位数 ≥40（实测基线 60，防未来新增稀释）。事实基线注释固化于文件头。
 - **验证**：定向 9/9（质量 3 + e2eGuards 6——新 spec goto slug 扫描自动通过）；全量 **2929/2929**（0 fail，+3）；E2E **20/20**（1.6s，7 新用例一次过）；checkLeak 零命中。
-- **下一步候选**：① 性能深优化（代码分割细化——收益递减需谨慎评估）；② journal 落库（产品决策）；③ 部署清单 §A/§E 凭据（用户侧——CI 全链已在首 push 自动生效）；④ E2E 再扩面（glossary 搜索联动/404 恢复路径）；⑤ 内容侧人工抽检（17 新词条定义准确性——程序守卫已覆盖形式质量，语义准确性仍需人眼）。
+---
+
+## §0{www} · 移动端 Lighthouse 实测 + /review CLS 修复（2026-12-07）
+
+**背景**：此前所有 100 分均为 desktop 预设；移动端才是金融工具用户的真实考场。本轮用 Lighthouse 默认（mobile：4x CPU + 模拟慢速网络）配置实测 5 个代表页。
+
+**首测（mobile）**：
+- home / kelly / glossary：四项 100/100/100/100
+- search：SEO 63（noindex 有意设计，非缺陷）
+- **review：性能 99 —— CLS 0.075**（两轮复现同值，确定性缺陷而非噪声）
+
+**定位过程**：
+- Lighthouse audit details 只有帧总分无元素；Playwright `PerformanceObserver(layout-shift, buffered)` 在 4x CPU + 1.6Mbps/150ms 双重限速下本地零位移 → 判定为 **hydration 时序窗口**问题（慢设备上 hydration 落在 FCP 之后，本地快机器落在 FCP 之前）。
+- 代码层面锁定机制：`loaded=false` 加载态（段落 ~84px）在 hydration 时被留存层卡 + 待机卡（~330px）替换，下方全部内容下移 → CLS 0.075。
+
+**修复（pages/review.js，结构恒渲染 + mount 注数据范式）**：
+- 留存层去 `loaded &&` 门：恒渲染，!loaded 时为确定性零值（与 SSR/hydration 一致，无 mismatch），mount 后只换数据不换盒高。
+- 移除独立加载段落（`{!loaded && <p py-8>}`），其信息由统计条「—」占位承担。
+- 待机卡门 `loaded && !inSession && !sessionDone` → `!inSession && !sessionDone`；!loaded 时提示位 `min-h-10` 预留两行高度 + 「…」占位，按钮 `disabled={!loaded}`（Playwright click auto-wait 覆盖 disabled，spec 已有注释声明该设计）。
+- `L.loading` 字符串保留（zh/en 对称性不受影响，无副作用）。
+
+**复测（ground truth = Lighthouse 本体）**：
+- /review mobile：CLS 0.075 → **0.015**（score 1.0），性能 99 → **100**（两轮复现）；mobile 四项 **100/100/100/100**；desktop 四项保持 100。
+- 其余 4 页 mobile 复核：home/kelly/glossary 四项 100；search SEO 63（noindex 有意）。
+- **5 页 × desktop/mobile 双配置全绿**（search SEO 例外为有意设计）。
+
+**验证**：build EXIT 0 · **2929/2929**（0 fail，本轮无新增测试）· E2E **20/20**（1.5s，review spec 在 disabled 按钮下照常通过）· checkLeak 零命中。
+
+**经验**：① CLS audit 无元素明细时，用 PerformanceObserver + CPU/网络双重限速本地复现；本地复现不出往往正是 hydration 时序窗口——从代码结构锁定机制比继续插桩更有效。② 「加载占位 → 内容」高度突变是最常见 CLS 源；修复范式 = 结构恒渲染（盒高不变）+ mount 注数据（文本原位替换），优于骨架屏（骨架与真实内容高度难精确对齐）。③ 1 分之差也值得查：CLS 两轮同值 = 确定性缺陷；若波动才是噪声。
+
+**下一步候选**：① 性能深优化（unused-js ~94% 浪费——代码分割细化，先实测再合并，收益递减需谨慎）；② 17 新词条语义抽检清单（形式质量已有守卫，定义准确性需人眼）；③ E2E 再扩面（glossary 类别筛选联动 / 404 恢复路径 / 语言切换状态保留）；④ journal 落库（产品决策）；⑤ 部署清单 §A/§E 凭据（用户侧）。
