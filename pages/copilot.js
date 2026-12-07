@@ -69,12 +69,18 @@ export default function CopilotPage() {
   const [messages, setMessages] = useState([]);
   const [input, setInput] = useState("");
   const [webgpuSupported, setWebgpuSupported] = useState(null);
+  // 云端聊天降级模式：无需本地模型即可进入对话（无 WebGPU / 模型加载失败的救援通道）。
+  // 此前聊天 UI 只在 status==="ready"（本地模型加载成功）时出现，而文案承诺「无 WebGPU 自动走云端」——
+  // 无 WebGPU 的用户永远困在模型选择页（死胡同），loadFailedHint 说的「下方云端降级」也并不存在。
+  const [cloudChat, setCloudChat] = useState(false);
   const [extraModels, setExtraModels] = useState([]);
   const [showExtra, setShowExtra] = useState(false);
   const [loadingExtra, setLoadingExtra] = useState(false);
 
   useEffect(() => {
-    setWebgpuSupported(checkWebGPUSupport());
+    const ok = checkWebGPUSupport();
+    setWebgpuSupported(ok);
+    if (ok === false) setCloudChat(true); // 无 WebGPU → 直接给云端聊天入口，不再困在模型选择
   }, []);
 
   // 设备感知默认模型（镜像 /ai，手册「不同硬件配置的本地模型推荐」）：用户未手选时按设备画像预置；
@@ -432,8 +438,8 @@ export default function CopilotPage() {
             </div>
           )}
 
-          {/* 本地 AI 聊天（接地于诊断事实） */}
-          {status !== "ready" ? (
+          {/* 本地 AI 聊天（接地于诊断事实）；cloudChat 降级模式无需本地模型 */}
+          {status !== "ready" && !cloudChat ? (
             <div className="bg-white rounded-xl p-6 shadow-sm border border-slate-100 mb-6">
               <h3 className="font-semibold mb-4">{L.selectModel}</h3>
               {recBadge && <p className="mt-0 text-xs text-slate-500 leading-relaxed">{recBadge}</p>}
@@ -486,6 +492,19 @@ export default function CopilotPage() {
                 <div className="mt-4 p-3 rounded-lg bg-red-50 border border-red-200 text-sm text-red-700">
                   ⚠️ {errorMsg}
                   <div className="mt-2 text-xs text-slate-500">{L.loadFailedHint}</div>
+                  {/* 救援入口：加载失败后直接进云端对话（此前提示说「用云端降级发送」但没有输入框——假承诺） */}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setCloudChat(true);
+                      setStatus("idle");
+                      setEngine(null);
+                      setMessages([]);
+                    }}
+                    className="mt-2 text-xs font-medium text-indigo-600 hover:underline"
+                  >
+                    {L.cloudChatResume}
+                  </button>
                 </div>
               )}
               {!webgpuSupported && <p className="mt-3 text-xs text-amber-600">{L.cloudModeHint}</p>}
@@ -495,20 +514,33 @@ export default function CopilotPage() {
             <div className="bg-white rounded-xl p-6 shadow-sm border border-slate-100">
               <div className="flex items-center justify-between mb-4 pb-4 border-b">
                 <div>
-                  <span className="font-semibold">{MODELS.find((m) => m.id === selectedModel)?.name}</span>
-                  <span className="ml-2 text-xs text-green-600 bg-green-50 px-2 py-0.5 rounded-full">{L.localInference}</span>
+                  {cloudChat && !engine ? (
+                    <>
+                      <span className="font-semibold">☁️ {L.cloudChatTitle}</span>
+                      <span className="ml-2 text-xs text-amber-600 bg-amber-50 px-2 py-0.5 rounded-full">{L.processedCloud}</span>
+                    </>
+                  ) : (
+                    <>
+                      <span className="font-semibold">{MODELS.find((m) => m.id === selectedModel)?.name}</span>
+                      <span className="ml-2 text-xs text-green-600 bg-green-50 px-2 py-0.5 rounded-full">{L.localInference}</span>
+                    </>
+                  )}
                 </div>
-                <button
-                  onClick={() => {
-                    setStatus("idle");
-                    setSelectedModel(null);
-                    setEngine(null);
-                    setMessages([]);
-                  }}
-                  className="text-sm text-slate-400 hover:text-slate-600"
-                >
-                  {L.switchModel}
-                </button>
+                {/* 纯云端且无 WebGPU：没有可切的本地模型，隐藏入口；其余情况可回模型选择 */}
+                {!(cloudChat && !engine && webgpuSupported === false) && (
+                  <button
+                    onClick={() => {
+                      setStatus("idle");
+                      setSelectedModel(null);
+                      setEngine(null);
+                      setMessages([]);
+                      setCloudChat(false);
+                    }}
+                    className="text-sm text-slate-400 hover:text-slate-600"
+                  >
+                    {L.switchModel}
+                  </button>
+                )}
               </div>
               <div className="space-y-4 min-h-[300px] max-h-[400px] overflow-y-auto mb-4">
                 {messages.length === 0 && (
@@ -569,7 +601,9 @@ export default function CopilotPage() {
                   {L.send}
                 </button>
               </div>
-              <p className="text-xs text-slate-400 mt-2 text-center">🔒 {L.privacyNote}</p>
+              <p className="text-xs text-slate-400 mt-2 text-center">
+                {cloudChat && !engine ? "☁️ " + L.cloudModeHint : "🔒 " + L.privacyNote}
+              </p>
             </div>
           )}
         </div>
@@ -611,8 +645,10 @@ const zh = {
   moreModels: "更多模型（来自 web-llm 目录）",
   hideExtra: "收起更多模型",
   moreModelsHint: "以下为 web-llm 实时可用模型（按显存/上下文；体积较大者需更强 GPU）",
-  loadFailedHint: "模型加载失败（可能是网络或显存不足）。可改选更小模型，或直接在下方用云端降级发送。",
+  loadFailedHint: "模型加载失败（可能是网络或显存不足）。可改选更小模型，或用下方按钮切换到云端对话。",
   cloudModeHint: "无 WebGPU：发送消息时将自动走云端 /api/ai（数据会上行服务端）。",
+  cloudChatTitle: "云端对话（降级模式）",
+  cloudChatResume: "改用云端对话 →",
   localInference: "本地运行",
   switchModel: "切换模型",
   askPrompt: "就你的组合提问，或选择以下建议：",
@@ -670,8 +706,10 @@ const en = {
   hideExtra: "Hide extra models",
   moreModelsHint: "Live web-llm models (by VRAM/context; larger ones need a stronger GPU)",
   loadFailedHint:
-    "Model failed to load (network or insufficient VRAM). Pick a smaller model, or just send via the cloud fallback below.",
+    "Model failed to load (network or insufficient VRAM). Pick a smaller model, or switch to cloud chat with the button below.",
   cloudModeHint: "No WebGPU: messages will automatically use the cloud /api/ai (data is sent to the server).",
+  cloudChatTitle: "Cloud chat (fallback mode)",
+  cloudChatResume: "Use cloud chat instead →",
   localInference: "Local",
   switchModel: "Switch model",
   askPrompt: "Ask about your portfolio, or pick a suggestion:",

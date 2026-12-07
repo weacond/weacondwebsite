@@ -9,22 +9,23 @@ import Footer from "../components/Footer";
 import { useLanguage } from "../contexts/LanguageContext";
 import Head from "next/head";
 import SeoHead from "../components/SeoHead.js";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { STRATEGY_REGISTRY } from "../lib/backtest";
 import { PRESET_MARKETS, runFullBacktest } from "../lib/marketdata";
 import { correlationMatrix, diversificationRatio } from "../lib/correlation";
 import { portfolioSharpe, portfolioVolatility, inverseVolWeights, riskContribution, riskParityWeights, maxSharpeWeights, minimumVarianceWeights, herfindahlIndex, effectiveNumAssets, riskRewardPoints, efficientFrontier, volTargetScale } from "../lib/portfolio";
 
-// 对比用指标（higher=true 表示越大越好；maxDrawdown 越小越好）
+// 对比用指标（higher=true 表示越大越好；maxDrawdown 越小越好）。
+// core:true 的 8 项默认显示，其余折叠进 <details>——与 /backtest §ux 同一「指标分诊」范式，防信息过载。
 const CMP_METRICS = [
-  { key: "totalReturn", label: "总收益", labelEn: "Total Return", fmt: (v) => `${v > 0 ? "+" : ""}${v.toFixed(1)}%`, higher: true },
-  { key: "cagr", label: "年化", labelEn: "CAGR", fmt: (v) => `${v > 0 ? "+" : ""}${v.toFixed(1)}%`, higher: true },
-  { key: "sharpe", label: "夏普", labelEn: "Sharpe", fmt: (v) => v.toFixed(2), higher: true },
+  { key: "totalReturn", label: "总收益", labelEn: "Total Return", fmt: (v) => `${v > 0 ? "+" : ""}${v.toFixed(1)}%`, higher: true, core: true },
+  { key: "cagr", label: "年化", labelEn: "CAGR", fmt: (v) => `${v > 0 ? "+" : ""}${v.toFixed(1)}%`, higher: true, core: true },
+  { key: "sharpe", label: "夏普", labelEn: "Sharpe", fmt: (v) => v.toFixed(2), higher: true, core: true },
   { key: "sortino", label: "索提诺", labelEn: "Sortino", fmt: (v) => v.toFixed(2), higher: true },
   { key: "martin", label: "马丁", labelEn: "Martin", fmt: (v) => v.toFixed(2), higher: true },
-  { key: "maxDrawdown", label: "最大回撤", labelEn: "Max DD", fmt: (v) => `-${v.toFixed(1)}%`, higher: false },
-  { key: "winRate", label: "胜率", labelEn: "Win Rate", fmt: (v) => `${v.toFixed(0)}%`, higher: true },
-  { key: "profitFactor", label: "盈亏比", labelEn: "Profit Factor", fmt: (v) => v.toFixed(2), higher: true },
+  { key: "maxDrawdown", label: "最大回撤", labelEn: "Max DD", fmt: (v) => `-${v.toFixed(1)}%`, higher: false, core: true },
+  { key: "winRate", label: "胜率", labelEn: "Win Rate", fmt: (v) => `${v.toFixed(0)}%`, higher: true, core: true },
+  { key: "profitFactor", label: "盈亏比", labelEn: "Profit Factor", fmt: (v) => v.toFixed(2), higher: true, core: true },
   { key: "payoffRatio", label: "Payoff", labelEn: "Payoff", fmt: (v) => v.toFixed(2), higher: true },
   { key: "omegaRatio", label: "欧米伽", labelEn: "Omega", fmt: (v) => v.toFixed(2), higher: true },
   { key: "tailRatio", label: "尾部比率", labelEn: "Tail Ratio", fmt: (v) => v.toFixed(2), higher: true },
@@ -36,7 +37,7 @@ const CMP_METRICS = [
   { key: "ulcerIndex", label: "溃疡指数", labelEn: "Ulcer", fmt: (v) => `${(v * 100).toFixed(1)}%`, higher: false },
   { key: "maxLosingStreak", label: "最长连亏", labelEn: "Max Loss Streak", fmt: (v) => v.toString(), higher: false },
   { key: "maxWinStreak", label: "最长连盈", labelEn: "Max Win Streak", fmt: (v) => v.toString(), higher: true },
-  { key: "numTrades", label: "交易数", labelEn: "Trades", fmt: (v) => v.toString(), higher: false },
+  { key: "numTrades", label: "交易数", labelEn: "Trades", fmt: (v) => v.toString(), higher: false, core: true },
   { key: "informationRatio", label: "信息比率", labelEn: "Info Ratio", fmt: (v) => v.toFixed(2), higher: true },
   { key: "upCapture", label: "上行捕获", labelEn: "Up Capture", fmt: (v) => `${(v * 100).toFixed(0)}%`, higher: true },
   { key: "downCapture", label: "下行捕获", labelEn: "Down Capture", fmt: (v) => `${(v * 100).toFixed(0)}%`, higher: false },
@@ -44,7 +45,7 @@ const CMP_METRICS = [
   { key: "alpha", label: "阿尔法", labelEn: "Alpha", fmt: (v) => `${v > 0 ? "+" : ""}${v.toFixed(2)}`, higher: true },
   { key: "beta", label: "β 系数", labelEn: "Beta", fmt: (v) => v.toFixed(2), neutral: true },
   { key: "treynor", label: "特雷诺", labelEn: "Treynor", fmt: (v) => v.toFixed(2), higher: true },
-  { key: "expectancy", label: "每笔期望", labelEn: "Expectancy", fmt: (v) => `${v > 0 ? "+" : ""}${v.toFixed(0)}`, higher: true },
+  { key: "expectancy", label: "每笔期望", labelEn: "Expectancy", fmt: (v) => `${v > 0 ? "+" : ""}${v.toFixed(0)}`, higher: true, core: true },
   { key: "avgDrawdown", label: "平均回撤", labelEn: "Avg DD", fmt: (v) => `-${v.toFixed(2)}%`, higher: false },
   { key: "longestUnderwater", label: "最长水下", labelEn: "Underwater", fmt: (v) => `${v} 根`, higher: false },
   { key: "underwaterPct", label: "水下占比", labelEn: "% Underwater", fmt: (v) => `${v.toFixed(1)}%`, higher: false },
@@ -75,13 +76,58 @@ export default function ComparePage() {
         } catch (e) {
           result = { error: e.message };
         }
-        return { key, name: lang === "en" ? def.nameEn : def.name, result };
+        // 名字不在跑时固化（否则自动跑完后切语言会留旧名）——渲染时经 strategyName 解析
+        return { key, result };
       });
       setResults(rows);
     } finally {
       setRunning(false);
     }
   };
+
+  // 落地即对比 + 切市场即时重跑（与 /backtest §ux 同范式）：全部回测是本地纯计算
+  // （PRESET_MARKETS 演示数据），零网络零配额——首屏不再空白「点击开始对比」；
+  // 本页无 REAL 概念，自动重跑没有静默配额风险。
+  useEffect(() => {
+    runCompare();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [preset]);
+
+  // 渲染时语言解析策略名（跟随当前 UI 语言，不受跑批时机影响）
+  const strategyName = (key) => {
+    const def = STRATEGY_REGISTRY[key];
+    if (!def) return key;
+    return lang === "en" ? def.nameEn || def.name : def.name;
+  };
+  // 共享表头/行渲染器：核心表与折叠表共用，防两处漂移
+  const renderHead = () => (
+    <tr className="border-b border-slate-100 bg-slate-50">
+      <th className="text-left px-4 py-3 font-medium text-slate-500">{L.metric}</th>
+      {results.map((r) => (
+        <th key={r.key} className="px-4 py-3 text-left font-semibold">{strategyName(r.key)}</th>
+      ))}
+    </tr>
+  );
+  const renderRows = (list) =>
+    list.map((m) => {
+      const bestKey = bestOf(m);
+      return (
+        <tr key={m.key} className="border-b border-slate-50">
+          <td className="px-4 py-3 text-slate-500">{lang === "en" ? m.labelEn : m.label}</td>
+          {results.map((r) => {
+            const v = r.result?.metrics?.[m.key];
+            const isBest = bestKey === r.key && typeof v === "number";
+            const cell = r.result?.error ? "—" : typeof v === "number" ? m.fmt(v) : "—";
+            return (
+              <td key={r.key} className={`px-4 py-3 font-mono ${isBest ? "text-green-600 font-bold" : "text-slate-700"}`}>
+                {cell}
+                {isBest && <span className="ml-1 text-xs">★</span>}
+              </td>
+            );
+          })}
+        </tr>
+      );
+    });
 
   // 某指标下最优策略的 key（用于高亮）
   const bestOf = (metric) => {
@@ -142,38 +188,25 @@ export default function ComparePage() {
             </div>
           ) : (
             <>
-            <div className="bg-white rounded-xl shadow-sm border border-slate-100 overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="border-b border-slate-100 bg-slate-50">
-                    <th className="text-left px-4 py-3 font-medium text-slate-500">{L.metric}</th>
-                    {results.map((r) => (
-                      <th key={r.key} className="px-4 py-3 text-left font-semibold">{r.name}</th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {CMP_METRICS.map((m) => {
-                    const bestKey = bestOf(m);
-                    return (
-                      <tr key={m.key} className="border-b border-slate-50">
-                        <td className="px-4 py-3 text-slate-500">{lang === "en" ? m.labelEn : m.label}</td>
-                        {results.map((r) => {
-                          const v = r.result?.metrics?.[m.key];
-                          const isBest = bestKey === r.key && typeof v === "number";
-                          const cell = r.result?.error ? "—" : typeof v === "number" ? m.fmt(v) : "—";
-                          return (
-                            <td key={r.key} className={`px-4 py-3 font-mono ${isBest ? "text-green-600 font-bold" : "text-slate-700"}`}>
-                              {cell}
-                              {isBest && <span className="ml-1 text-xs">★</span>}
-                            </td>
-                          );
-                        })}
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
+            <div className="bg-white rounded-xl shadow-sm border border-slate-100 overflow-hidden">
+              <div className="overflow-x-auto">
+                <table className="w-full text-sm">
+                  <thead>{renderHead()}</thead>
+                  <tbody>{renderRows(CMP_METRICS.filter((m) => m.core))}</tbody>
+                </table>
+              </div>
+              {/* 指标分诊：默认只显示 8 项核心，其余 23 项折叠（与 /backtest §ux 同范式，防信息过载） */}
+              <details className="border-t border-slate-100">
+                <summary className="px-4 py-3 text-xs text-indigo-600 cursor-pointer hover:underline select-none">
+                  {L.expandAll(CMP_METRICS.filter((m) => m.core).length, CMP_METRICS.length)}
+                </summary>
+                <div className="overflow-x-auto px-4 pb-3">
+                  <table className="w-full text-sm">
+                    <thead>{renderHead()}</thead>
+                    <tbody>{renderRows(CMP_METRICS.filter((m) => !m.core))}</tbody>
+                  </table>
+                </div>
+              </details>
               <p className="text-xs text-slate-400 px-4 py-3">{L.note}</p>
             </div>
             {/* 相关性热力图（基于各策略权益曲线的日收益，衡量分散化） */}
@@ -181,7 +214,7 @@ export default function ComparePage() {
               (() => {
                 const items = results
                   .filter((r) => r.result?.equityCurve?.length > 1 && !r.result?.error)
-                  .map((r) => ({ name: r.name, equity: r.result.equityCurve }));
+                  .map((r) => ({ name: strategyName(r.key), equity: r.result.equityCurve }));
                 if (items.length < 2) return null;
                 const returnsList = items.map((it) => {
                   const vals = it.equity.map((p) => p.value);
@@ -514,6 +547,7 @@ const zh = {
   rrHint: "越靠左上越优（低波动、高夏普）；绿色实线为有效前沿（最小方差↔最大夏普间的非支配点），圆点为各权重方案。",
   rrEmpty: "数据不足，无法绘图",
   note: "★ 为该指标最优策略。示例数据，结果不代表未来表现。",
+  expandAll: (core, total) => `展开全部 ${total} 项指标（默认显示 ${core} 项核心）`,
 };
 const en = {
   title: "Strategy Comparison",
@@ -553,5 +587,6 @@ const en = {
   rrHint: "Top-left is best (low vol, high Sharpe); the green line is the efficient frontier (non-dominated points between min-variance and max-Sharpe); dots are the weight schemes.",
   rrEmpty: "Not enough data",
   note: "★ = best strategy for this metric. Demo data; results don't imply future performance.",
+  expandAll: (core, total) => `Show all ${total} metrics (${core} core shown by default)`,
 };
 
