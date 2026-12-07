@@ -174,3 +174,33 @@
 ---
 
 复核完成后把本文件勾选结果交回（或直接在此目录留痕），我按「需修改」条目修复定义并补充语义守卫。
+---
+
+## 抽检结果（2026-12-07 · §0{dddd} · agent 逐条对照 lib/ 引擎实现 + 教科书口径复核）
+
+**结论：13/17 准确；4 条需修改，已在 lib/glossary.js 修复（zh/en 同步改写），并新增 tests/glossarySemantics.test.mjs 语义守卫（4 例）固化修正要点、防旧错误措辞回潮。全量测试 2929→2933（0 fail）。**
+
+| # | id | 判定 | 依据（引擎对照）/ 修正说明 |
+|---|----|------|---------------------------|
+| 1 | `pivotPoints` | ⚠️ 已修复 | lib/pivots.js 支持 classic/woodie/camarilla/fibonacci **四套**（含 woodiePivots，需 prevClose、对隔夜跳空更敏感）；原定义「三种算法」漏 Woodie（toolsIndex 描述亦为四套，两处曾自相矛盾）。定义已补伍迪变体。 |
+| 2 | `fibRetracement` | ✅ 准确 | lib/fibonacci.js RET_RATIOS=[0.236,0.382,0.5,0.618,0.786,1.0]、EXT_RATIOS=[0.382,0.618,1.0,1.618] 与定义逐项一致。 |
+| 3 | `bollinger` | ✅ 准确 | lib/backtest.js `sd=√(Σ(x−mid)²/N)` 确为**总体**标准差；默认 period=20、stdDev=2；%B=(price−lower)/(upper−lower) 一致。 |
+| 4 | `maxPain` | ✅ 准确 | lib/maxPain.js 头注与定义一致（买方总内在价值最小=卖方总赔付最少；「磁心」说法一致）。 |
+| 5 | `xirr` | ⚠️ 已修复 | lib/xirr.js 仅实现**等间隔期** IRR（二分 [−0.9999,10]、annualize 按 periodsPerYear 默认 12）；/xirr 页无日期输入。原定义「XIRR 按实际日期天数折现。引擎…」会让人误以为引擎按日折现 → 改为「经典 XIRR 按实际日期；本站引擎面向等间隔期现金流…再按每年期数年化」。 |
+| 6 | `averageEntry` | ✅ 准确 | lib/avgEntry.js blendedAvg=Σ(qty×price)/Σqty；avgShiftPct「负=摊平向下」与定义一致。 |
+| 7 | `zscore` | ✅ 准确 | lib/zscore.js z=(x−μ)/σ；教科书口径。 |
+| 8 | `volDrag` | ✅ 准确 | lib/volDrag.js geometricMean=(∏(1+r))^(1/n)−1 逐字一致；drag=算术−几何；σ²/2 为教科书近似口径。 |
+| 9 | `twoBarrier` | ✅ 准确 | lib/barrier.js：λ=0→b/(a+b)；λ≠0→(1−e^{−2λb})/(1−e^{−2λ(a+b)}) 与代码逐字一致（赌徒破产）。 |
+| 10 | `hedgeRatio` | ⚠️ 已修复 | 公式 h=ρσa/σb、residualVar=σa²(1−ρ²) 与 lib/hedge.js 一致；但原定义「相关性越低对冲越有效」**方向反了**——ρ=0 时残余方差=σa²（对冲无效），\|ρ\|→1 才完全对冲。已改为「\|ρ\| 越接近 1 对冲越彻底，ρ=0 时对冲无效」。 |
+| 11 | `volTarget` | ✅ 准确 | lib/volTarget.js leverageForTarget=targetVol/assetVol；逆波动权重 wᵢ∝1/σᵢ 再缩放到目标；一致。 |
+| 12 | `systemSim` | ✅ 准确 | lib/systemSim.js 头注与定义逐字吻合（确定性 PRNG、N 笔离散交易、最终收益/最大回撤/破产概率/每笔期望、「会爆仓吗」）。备注：本清单该行「校验锚点」误写成 #14 口径（蒙特卡洛/OU κ=0.2 属 fearGauge/monteCarlo 模块），定义本身无误。 |
+| 13 | `marketRegime` | ✅ 准确 | lib/regime.js 各指标 clamp [−40,+40]（vix 0→+40、信用利差窄→+40、收益率倒挂→负分）；总分经 classifyRegime/REGIME_BANDS 映射状态带。 |
+| 14 | `fearGauge` | ✅ 准确 | lib/fearIndex.js OU 离散化 x+=κ(m−x)+σz，mean 默认 15、kappa 默认 0.2 与定义一致。备注：本清单该行「校验锚点」误写成 #13 口径（[−40,+40] 分项合成属 marketRegime），定义本身无误。 |
+| 15 | `smallCapValue` | ⚠️ 已修复 | lib/smallCapValue.js 第三类调整是**数据质量闸门**（gateOn 降级；mult.sanity=unknown 附加 0.03 折扣），尾部风险仅以 fatTailWarning 警示披露、无数值折扣；原定义「尾部风险折扣」与引擎不符。已改为「…数据质量闸门（关键数据缺失则降级并附加小额折扣）…尾部风险以肥尾警示披露、不作数值折扣」。 |
+| 16 | `jensenAlpha` | ✅ 准确 | lib/alpha.js α=Rp−[Rf+β(Rm−Rf)] 逐字一致；CAPM 标准口径。 |
+| 17 | `treynor` | ✅ 准确 | lib/treynor.js (Rp−Rf)/β；与 Sharpe（总波动分母）互补、「高度分散组合看 Treynor」为教科书口径。 |
+
+**落地（§0{dddd}）**：
+- lib/glossary.js：#1/#5/#10/#15 四条 zh/en 定义改写（语义一致，glossaryQuality 全部约束通过）。
+- tests/glossarySemantics.test.mjs：新增 4 例语义守卫——每条锁定「修复后 must 要点（双语）+ 旧错误措辞 mustNot 防回潮」。
+- 验证：定向 7/7（quality 3 + semantics 4）；全量 **2933/2933**（0 fail）；build EXIT 0；E2E 133/133 复跑确认（辞典文本无 e2e 断言引用）。

@@ -2073,7 +2073,7 @@ public/ebooks/index.json       重写为新 25 本目录（清下划线、字段
 - Node 24.21（本地）：**2929 pass / 0 fail**；
 - `npx playwright test` **124/124**；`npm run build` EXIT 0；checkLeak 干净；private/ 缺席模拟下 checkDeploy 测试绿。
 
-**下一步候选**：① ~~push 后确认 Deploy workflow 首次转绿~~ **✅ 已确认（afa97fe，Deploy run 47741349567 全绿：test/e2e/audit/deploy-worker/sync-r2/smoke 全 success；r2-gate + verify-secrets 为软门禁 continue-on-error，不阻断）**；② journal 落库（产品决策）；③ 语义抽检清单回收后按批修复；④ ~~E2E 交互深化（计算器页「输入→结果」抽查）~~ **✅ 已完成（§0{cccc}：9 个分类抽检用例落地，E2E 133/133）**；⑤ 补 6 个 CI 密钥（VAPID×3 / ALPHA_VANTAGE / ALERTS_CRON_SECRET / NEXT_PUBLIC_USE_WEB_PUSH）+ 刷新 R2_API_TOKEN（r2-gate 401）。
+**下一步候选**：① ~~push 后确认 Deploy workflow 首次转绿~~ **✅ 已确认（afa97fe，Deploy run 47741349567 全绿：test/e2e/audit/deploy-worker/sync-r2/smoke 全 success；r2-gate + verify-secrets 为软门禁 continue-on-error，不阻断）**；② journal 落库（产品决策）；③ ~~语义抽检清单回收后按批修复~~ **✅ 已完成（§0{dddd}：17 条逐条复核，13 准确 / 4 修复 + 语义守卫，2933/2933）**；④ ~~E2E 交互深化（计算器页「输入→结果」抽查）~~ **✅ 已完成（§0{cccc}：9 个分类抽检用例落地，E2E 133/133）**；⑤ 补 6 个 CI 密钥（VAPID×3 / ALPHA_VANTAGE / ALERTS_CRON_SECRET / NEXT_PUBLIC_USE_WEB_PUSH）+ 刷新 R2_API_TOKEN（r2-gate 401）。
 
 ## §0{cccc} · E2E 交互深化：计算器页分类抽检——「输入 → 结果」全类别覆盖（2026-12-07）
 
@@ -2102,3 +2102,21 @@ public/ebooks/index.json       重写为新 25 本目录（清下划线、字段
 **验证**：`npx playwright test` **133/133 全绿**（124+9，8.7s）；calculators.spec 单跑 14/14；`npm test` 2929/2929 不受影响（纯 e2e 变更）。
 
 **下一步候选**：① journal 落库（产品决策）；② 语义抽检清单（docs/reviews/glossary-semantic-checklist.md）回收后按批修复；③ 补 6 个 CI 密钥 + 刷新 R2_API_TOKEN（用户侧，r2-gate/verify-secrets 软门禁转真绿）；④ 可选：抽检面从每类 1 个扩到 2–3 个（现覆盖已守住各类别引擎接线，扩面收益递减）。
+## §0{dddd} · 概念辞典语义抽检回收：17 条逐条对照引擎复核——13 准确 / 4 修复 + 语义守卫（2026-12-07）
+
+**动机**：§0{cccc} 下一步候选②（§0{rrr} 留下的 `docs/reviews/glossary-semantic-checklist.md`：17 新词条形式质量已有 glossaryQuality 守卫，但「定义的事实准确性」需逐条对照引擎与教科书口径复核）。本轮由 agent 全量复核（非抽样），清单文件末尾留痕完整判定表。
+
+**方法**：按清单既定复核法逐条执行——读 zh/en 定义 → grep+读源码对照对应 lib 引擎核验公式/常量 → 对照标准金融学口径。
+
+**发现（13 ✅ / 4 ⚠️，均已在 lib/glossary.js 修复，zh/en 同步改写）**：
+- ⚠️ #1 `pivotPoints`：lib/pivots.js 实为 **四套**算法（classic/woodie/camarilla/fibonacci），定义「三种算法」漏 Woodie（toolsIndex 描述已是四套，两处曾自相矛盾）。
+- ⚠️ #5 `xirr`：lib/xirr.js 仅**等间隔期** IRR（二分 [−0.9999,10] + 按每年期数年化，页面默认 12=月度），/xirr 无日期输入；定义「XIRR 按实际日期天数折现。引擎…」误标引擎口径 → 改为「经典 XIRR 按实际日期；本站引擎面向等间隔期现金流…」。
+- ⚠️ #10 `hedgeRatio`：公式对，但「相关性越低对冲越有效」**方向反**——残余方差 σ_a²(1−ρ²) 在 ρ=0 时=σa²（对冲无效），|ρ|→1 才完全对冲。
+- ⚠️ #15 `smallCapValue`：第三类调整实为**数据质量闸门**（gateOn 降级 + sanity=unknown 附加 0.03 折扣），尾部风险仅 fatTailWarning 披露；定义误写「尾部风险折扣」。
+- 备注：清单 #12/#14 两行「校验锚点」列互相写串（OU κ=0.2 属 #14、[−40,+40] 分项属 #13），两词条定义本身均准确，已在清单留痕。
+
+**守卫**：新增 `tests/glossarySemantics.test.mjs`（4 例）——每条锁定「修复后 must 要点（双语）+ 旧错误措辞 mustNot 防回潮」，语义层回归守卫与形式层 glossaryQuality 互补。
+
+**验证**：定向 7/7（glossaryQuality 3 + glossarySemantics 4）；全量 **2933/2933**（0 fail，2929+4，Node 24 实测）；build EXIT 0；**E2E 133/133 复跑确认**（新 build 上 7.7s；辞典文本无 e2e 断言引用）。
+
+**下一步候选**：① journal 落库（产品决策）；② 补 6 个 CI 密钥 + 刷新 R2_API_TOKEN（用户侧，r2-gate/verify-secrets 软门禁转真绿）；③ 可选：语义抽检面扩展——其余 88 词条按同一方法分批复核（守卫模式可直接复用）；④ 可选：E2E 抽检面从每类 1 个扩到 2–3 个（收益递减）。
