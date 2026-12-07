@@ -206,11 +206,6 @@ const zh = {
   techLoading: "加载技术面...",
   upgradePrompt: "解锁每日 5-10 条卖 Put 筛选、IV Rank、Greeks 摘要与风控建议",
   upgradeCta: "查看 PutSeller 方案",
-  historyTitle: "近 30 日信号历史",
-  historySignals: "信号数",
-  historyHitRate: "命中率",
-  historyAvgRet: "平均收益",
-  historyDisclaimer: "事后收益为回测近似；演示数据，非投资建议。",
 };
 const en = {
   title: "Today's Signals",
@@ -223,11 +218,6 @@ const en = {
   techLoading: "Loading technicals...",
   upgradePrompt: "Unlock 5-10 put options daily, IV Rank, Greeks, and risk management",
   upgradeCta: "View PutSeller Plan",
-  historyTitle: "Last 30 Days of Signals",
-  historySignals: "Signals",
-  historyHitRate: "Hit Rate",
-  historyAvgRet: "Avg Return",
-  historyDisclaimer: "Returns are backtest approximations; demo data, not investment advice.",
 };
 
 // ── 胜率框架（独立模块）：把评分 → 盈利概率 + 置信区间 + 假设清单 ──

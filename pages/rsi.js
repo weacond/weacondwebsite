@@ -38,7 +38,6 @@ const zh = {
   bandLabel: "判定",
   divergenceLabel: "背离",
   countLabel: "有效样本数",
-  firstValidLabel: "首个有效值位置",
   bandText: {
     overbought: "超买",
     oversold: "超卖",
@@ -78,7 +77,6 @@ const en = {
   bandLabel: "Band",
   divergenceLabel: "Divergence",
   countLabel: "Valid samples",
-  firstValidLabel: "First valid index",
   bandText: {
     overbought: "Overbought",
     oversold: "Oversold",
