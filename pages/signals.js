@@ -3,7 +3,7 @@ import Footer from "../components/Footer";
 import SignalCard from "../components/SignalCard";
 import SignalHistory from "../components/SignalHistory";
 import { computeSignalScore } from "../lib/signals";
-import { signalConsensus } from "../lib/backtest";
+import { technicalScoreFromCandles } from "../lib/signalApi";
 import { buildSignalHistory, summarizeHistory } from "../lib/signalHistory";
 import { rankByWinProbability } from "../lib/winProbability";
 import StructuredData from "../components/StructuredData";
@@ -62,7 +62,10 @@ export default function SignalsPage() {
   const { lang } = useLanguage();
   const L = lang === "en" ? en : zh;
   const [signals, setSignals] = useState(SIGNALS);
-  const [dataLive, setDataLive] = useState(false);
+  // 三态数据模式（§0{hhhh}）：demo=全估算；partial=部分标的真实行情重算；live=全量。
+  // 与 /api/signals 的 dataMode 三态对齐——绝不拿「部分真实」冒充全量 live。
+  const [dataMode, setDataMode] = useState("demo");
+  const [liveCount, setLiveCount] = useState(0); // partial 时如实标注几标的用了真实行情
   const [techLoading, setTechLoading] = useState(true);
   const [dataStale, setDataStale] = useState(false); // 任一标的行情来自 SW 缓存（离线/回退）
   const [staleAt, setStaleAt] = useState(null);
@@ -73,7 +76,8 @@ export default function SignalsPage() {
   }, []);
 
   // 技术面用真实行情重算：/api/marketdata 有 key 返回实时 K 线（live:true），无 key 返回演示 K 线。
-  // 技术面分 = signalConsensus(共识方向 × 同意度) 映射到 0-1；基本面/期权仍为估算。
+  // 技术面分 = 共享公式 technicalScoreFromCandles（lib/signalApi，与 /api/signals 服务端同源）；
+  // 基本面/期权仍为估算——徽章如实分三档（§0{hhhh}，对齐 /api/signals 的 dataMode 三态）。
   useEffect(() => {
     let cancelled = false;
     async function loadTech() {
@@ -85,8 +89,10 @@ export default function SignalsPage() {
           const data = await res.json();
           const candles = data.candles || [];
           if (candles.length < 30) return null;
-          const cs = signalConsensus(candles);
-          const technicalScore = Math.max(0, Math.min(1, 0.5 + (cs.direction / 4) * (cs.agreement / 100) * 0.8));
+          // 共享公式（lib/signalApi.technicalScoreFromCandles）——与 /api/signals 服务端
+          // 重算同源，防双实现漂移。此前此处内联 `cs.direction / 4` 是字符串除数 →
+          // 恒 NaN（§0{hhhh} 修复）：direction 是 "bull"/"bear"/"neutral" 而非数值。
+          const technicalScore = technicalScoreFromCandles(candles);
           return { ticker: u.ticker, technicalScore, live: !!data.live, stale };
         } catch {
           return null;
@@ -94,11 +100,11 @@ export default function SignalsPage() {
       }));
       if (cancelled) return;
       const techMap = {};
-      let anyLive = false;
+      let liveCount = 0;
       let anyStale = false;
       results.filter(Boolean).forEach((r) => {
         techMap[r.ticker] = r.technicalScore;
-        if (r.live) anyLive = true;
+        if (r.live) liveCount += 1;
         if (r.stale) anyStale = true;
       });
       if (Object.keys(techMap).length === 0) {
@@ -115,7 +121,11 @@ export default function SignalsPage() {
         return { ticker: u.ticker, name: u.name, ivRank: u.ivRank, source: "Weacond Engine v0.1", ...s };
       }).sort((a, b) => b.score - a.score);
       setSignals(rebuilt);
-      setDataLive(anyLive);
+      // 三态徽章（对齐 /api/signals 的 dataMode 三态）：全成功=live；部分=partial（如实
+      // 标注几标的用了真实行情）；全失败=demo。诚实到字段级——基本面/期权恒为估算。
+      const n = UNIVERSE.length;
+      setDataMode(liveCount === n ? "live" : liveCount > 0 ? "partial" : "demo");
+      setLiveCount(liveCount);
       setDataStale(anyStale);
       setStaleAt(anyStale ? Date.now() : null);
       setTechLoading(false);
@@ -144,9 +154,17 @@ export default function SignalsPage() {
               <span className="text-xs px-3 py-1 rounded-full bg-amber-100 text-amber-700">{L.techLoading}</span>
             ) : dataStale ? (
               <StaleBadge stale at={staleAt} lang={lang} />
+            ) : dataMode === "live" ? (
+              <span className="text-xs px-3 py-1 rounded-full bg-green-100 text-green-700">
+                {L.liveLabel}
+              </span>
+            ) : dataMode === "partial" ? (
+              <span className="text-xs px-3 py-1 rounded-full bg-blue-100 text-blue-700">
+                {L.partialLabel(liveCount, UNIVERSE.length)}
+              </span>
             ) : (
-              <span className={`text-xs px-3 py-1 rounded-full ${dataLive ? "bg-green-100 text-green-700" : "bg-amber-100 text-amber-700"}`}>
-                {dataLive ? L.liveLabel : L.demoLabel}
+              <span className="text-xs px-3 py-1 rounded-full bg-amber-100 text-amber-700">
+                {L.demoLabel}
               </span>
             )}
           </div>
@@ -183,6 +201,8 @@ const zh = {
   subtitle: "三引擎合成评分 · 技术面实时 · 可解释",
   demoLabel: "示例数据 · 技术面估算",
   liveLabel: "实时行情 · 技术面",
+  // 三态徽章（§0{hhhh}）：partial 如实标注几标的用了真实行情重算，绝不冒充全量 live。
+  partialLabel: (live, total) => `部分实时行情（${live}/${total} 技术面）`,
   techLoading: "加载技术面...",
   upgradePrompt: "解锁每日 5-10 条卖 Put 筛选、IV Rank、Greeks 摘要与风控建议",
   upgradeCta: "查看 PutSeller 方案",
@@ -197,6 +217,9 @@ const en = {
   subtitle: "3-Engine composite · live technicals · explainable",
   demoLabel: "Demo Data · technicals estimated",
   liveLabel: "Live · technicals",
+  // Three-state badge (§0{hhhh}): partial honestly reports how many tickers were recomputed
+  // with real quotes — never passes off as fully live.
+  partialLabel: (live, total) => `Partial live (${live}/${total} technicals)`,
   techLoading: "Loading technicals...",
   upgradePrompt: "Unlock 5-10 put options daily, IV Rank, Greeks, and risk management",
   upgradeCta: "View PutSeller Plan",

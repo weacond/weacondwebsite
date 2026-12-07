@@ -25,7 +25,7 @@
 | `SUPABASE_SERVICE_ROLE_KEY` | Supabase | 服务端 key（**仅服务端**，勿进前端） |
 | `STRIPE_SECRET_KEY` | Stripe | `sk_live_...`（生产用 live） |
 | `STRIPE_WEBHOOK_SECRET` | Stripe | `whsec_...` |
-| `ALPHA_VANTAGE_API_KEY` | Alpha Vantage | 免费 key（`/signals` 信号、`/backtest` 曲线、`/watchlist` 行情、`/paper` 盯市；不配则降级演示数据） |
+| `ALPHA_VANTAGE_API_KEY` | Alpha Vantage | 免费 key（`/signals` 信号、`/backtest` 曲线、`/watchlist` 行情、`/paper` 盯市；`/signals` 技术面真实重算 §0{hhhh} 三态诚实标注——不配则降级演示数据，绝不冒充实时） |
 | `FREDSERIESKEY` | FRED (St. Louis Fed) | 免费 key（`/macro` 宏观指标；不配则降级演示数据） |
 | `NEXT_PUBLIC_SITE_URL` | — | 例如 `https://weacond.com` |
 | `NEXT_PUBLIC_GOVERNING_LAW` | 法律主体 | 适用法律，如 `Singapore`；不配则 `/terms` 显示中性占位 |

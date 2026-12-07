@@ -3,7 +3,7 @@
 > 目的：把「除本次预上线硬化外的、系统其余部分的状态 + 怎么继续开发」交清楚，给接手者。
 > 配套：`PLAN.md`（主计划/单一事实来源）· `docs/FINAL_LAUNCH_CHECKLIST.md`（上线勾选项）·
 > `docs/LAUNCH_RUNBOOK.md`（部署总账）· `docs/plans/EXECUTION_PLAN.md`（执行映射）· `docs/INDEX.md`（文档索引）。
-> 快照：2026-12-07 · 918 提交 · 2972/2972 测试(Node 24 实测绿，CI 钉 24 复核) · E2E 133/133(98 工具页全量冒烟 + 9 计算器分类抽检§0{cccc}) · 辞典语义复核 105/105 完毕：11 修复+语义守卫 11 例(§0{dddd}+§0{eeee}) · CSP 报告收集端点 `/api/csp-report` + report-uri 接线(§0{ffff}，守卫 11 例 + 泄漏守卫自动枚举 +1) · 行情取数诚信契约：诚实 `live` 标注 + 失败不缓存 + Strict 取数器(§0{gggg}，+19 例) · build EXIT 0 · 工作树干净 · CI Deploy 31 连红终结首转全绿(§0{bbbb}) · Lighthouse 5 页 desktop+mobile 双配置全 100。
+> 快照：2026-12-07 · 918 提交 · 2998/2998 测试(Node 24 实测绿，CI 钉 24 复核) · E2E 133/133(98 工具页全量冒烟 + 9 计算器分类抽检§0{cccc}) · 辞典语义复核 105/105 完毕：11 修复+语义守卫 11 例(§0{dddd}+§0{eeee}) · CSP 报告收集端点 `/api/csp-report` + report-uri 接线(§0{ffff}，守卫 11 例 + 泄漏守卫自动枚举 +1) · 行情取数诚信契约：诚实 `live` 标注 + 失败不缓存 + Strict 取数器(§0{gggg}，+19 例) · `/signals` 真实行情接线：DEMO_SIGNALS 退役 + 三态徽章 + 历史 NaN bug 修复(§0{hhhh}，+17 例) · build EXIT 0 · 工作树干净 · CI Deploy 31 连红终结首转全绿(§0{bbbb}) · Lighthouse 5 页 desktop+mobile 双配置全 100。
 
 ---
 

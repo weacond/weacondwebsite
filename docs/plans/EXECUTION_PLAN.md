@@ -633,7 +633,7 @@
 - [x] **接 Alpha Vantage 免费 key**（✅ 代码侧已落地：`/api/marketdata.js` 调真实源 + 缓存 + 诚实 `live` 标注 + 失败不重试风暴 §0{gggg}；剩余：填 GitHub Secret 即生效——用户侧）。
 
 ### P2 — 1–2 周
-- [ ] `signals.js` 的 `DEMO_SIGNALS` 换成 `computeSignalScore` 真算（Strict 取数器已就位 §0{gggg}，属纯消费侧工程）。
+- [x] `signals.js` 的 `DEMO_SIGNALS` 换成 `computeSignalScore` 真算（✅ 完成，见 §0{hhhh}：`/signals` 客户端 enrich 三态徽章 + `/api/signals` Edge enrich + `lib/signalApi.js` 共享 `technicalScoreFromCandles`；历史 NaN bug 一并修复）。
 - [ ] 接 **Polygon.io** 期权链 + IV Rank → 填 `screenPutSignals` 的 `suggestedStrike/expiry/premium`。
 - [ ] `backtest.js` 用真实 K 线替换 `generateMockCandles`（演示场景，优先级低；Strict 取数器已就位）。
 - [ ] 黑天鹅接 **CBOE VIX / FRED** 真实值。
@@ -2232,4 +2232,46 @@ rateLimitEndpoints 7）；全量 **2972/2972**（0 fail，2955+9+7+3+... 其中 
 **下一步候选**：① journal 落库（产品决策，用户侧）；② 补 6 个 CI 密钥 + 刷新 R2_API_TOKEN
 （用户侧）；③ CSP 转正第二步（观察线上报告 → 翻 enforcement）；④ 可选：真实行情接入
 `/signals` 的 `DEMO_SIGNALS`（P1，接 `computeSignalScore` 真算——本轮的 Strict 取数器已就位，
+## §0{hhhh} — `/signals` 真实行情接线：DEMO_SIGNALS 退役 + 历史 NaN bug 修复（2026-12-07）
+
+**目标**：§0{gggg} 的 Strict 取数器就位后，把真实行情接进信号管线——`/signals` 页面与
+`/api/signals` 的技术面分改用真实 K 线重算，演示分仅作降级；全程诚实标注（三态 dataMode）。
+
+### 交付
+
+1. **`lib/signalApi.js` 共享公式 + enrich 原语**
+   - `technicalScoreFromCandles(candles)`：`signalConsensus` 共识分线性映射 0-1（`0.5 + score*0.5`）。
+     **历史 bug 修复**：页面旧内联公式 `cs.direction / 4` 把 direction（字符串 "bull"/"bear"/"neutral"）
+     当数值除 → **恒 NaN**，技术面重算结果一直是 NaN 分（自上线从未生效）。现输出恒为有限数。
+   - `mapWithConcurrency(items, limit, fn)`：有界并发、同序返回（镜像 priceResolver 范式）。
+   - `enrichWithLiveTechnicals(universe, opts)`：逐标的 `fetchRealCandlesStrict` → 真实分 + `live:true`；
+     失败 → `live:false` + **保留演示分**（契约：`computeSignalScore` 解构默认值只挡 undefined，
+     `null` 会穿透成 NaN——绝不允许）。无 key → 零触网。并发上限 `TECH_FETCH_CONCURRENCY=3`
+     （AV 免费档 5 req/min 预算内；6 标的分 2 批）。
+   - `buildSignalApiLive(universe, weights, opts)`：async 包装（`opts.enrich` 注入 → 重算 → 透传
+     `live`/`dataMode` 逐标 + 顶层三态自动判定 live/partial/estimated）。同步 `buildSignalApi`
+     保持不变（10 个既有调用方向后兼容）。
+
+2. **`pages/api/signals.js`（Edge）**：有 key 且上游成功 → `dataMode:live`；部分成功 → `partial`；
+   失败/无 key/限流信封 → `estimated`。**只缓存全 live**（镜像 §0{gggg} 失败不缓存契约）。
+   限流默认 6/min/IP（`SIGNALS_RATE_LIMIT_PER_MIN`）——每请求最多 6 次 AV，防配额放大。
+   测试钩子 `__clearCache`（镜像 marketdata 先例）。
+
+3. **`pages/signals.js`（客户端）**：`DEMO_SIGNALS` 静态数组退役 → 初始渲染演示分 + 客户端
+   逐标的 `/api/marketdata` enrich（共享公式）。**三态徽章**：全成功=绿「实时行情·技术面」；
+   部分=蓝「部分实时行情（n/6 技术面）」；全失败=琥珀「示例数据·技术面估算」。绝不拿部分真实
+   冒充全量 live。SW 缓存命中（`x-sw-stale`）→ StaleBadge 如实标注。
+
+4. **测试**：`tests/signalApi.test.mjs` 迁 `node:test`（原手写 t() 不感知 async）+ 10 个新契约
+   （公式单调/有界/NaN 回归、并发上限、enrich 无 key/失败/成功/部分、buildSignalApiLive 三态、
+   向后兼容）；新 `tests/signalsApi.test.mjs` 7 个端点契约（429、405、无 key 零触网、live+缓存、
+   失败 estimated、partial 不缓存+重试、限流信封）。**全套 2998/2998 通过，`npm run build` EXIT 0。**
+
+### 诚实边界（与 §0{gggg} 同原则）
+
+- `live` 仅指**技术面**用真实行情重算；基本面/期权恒为估算——`dataMode` 三态如实标注，
+  绝不把「部分真实」或「估算」冒充全量实时。
+- 落地页 `/signals/[ticker]` 是 SSG（构建期），不做真实重算——`dataMode` 恒 estimated 是
+  诚实标注而非遗漏（构建时事实）；实时技术面在客户端与 Edge 端。
+- AV 免费档配额是硬约束：enrich 并发 3、端点限流 6/min、partial/estimated 不缓存（恢复即重试）。
 属纯消费侧工程）；⑤ 可选：E2E 抽检面扩展（收益递减）。
