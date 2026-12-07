@@ -111,3 +111,49 @@ test("端到端: 取价全失败 → 无触发 → preview", async () => {
   assert.equal(s.reason, "nothing_fired");
   assert.equal(s.preview, true);
 });
+// ── §0{gggg} 默认严格取数（stub fetch，不触真网）─────────────────────────────────
+// 生产默认取数器已换成 fetchRealCandlesStrict：上游失败必抛错 → 计入 missing/errors，
+// 绝不静默降级 mock（否则告警管线会基于随机游走假价推送 live:true 的告警）。
+function stubFetch(impl) {
+  const orig = globalThis.fetch;
+  const state = { calls: 0 };
+  globalThis.fetch = async (...args) => { state.calls += 1; return impl(...args); };
+  return { state, restore() { globalThis.fetch = orig; } };
+}
+const avOkSeries = {
+  "Time Series (Daily)": {
+    "2024-01-02": { "1. open": "10", "2. high": "11", "3. low": "9", "4. close": "42.5", "5. volume": "100" },
+  },
+};
+
+test("resolvePrices: 默认严格 — 上游成功 → 真实价 + live:true", async () => {
+  const stub = stubFetch(async () => ({ ok: true, status: 200, json: async () => avOkSeries }));
+  try {
+    const r = await resolvePrices(["strict1"], { apiKey: "test-key" });
+    assert.equal(r.live, true);
+    assert.equal(r.prices.STRICT1, 42.5);
+    assert.equal(stub.state.calls, 1);
+  } finally { stub.restore(); }
+});
+
+test("resolvePrices: 默认严格 — 上游失败 → missing + errors，live:false（绝不假价）", async () => {
+  const stub = stubFetch(async () => ({ ok: false, status: 500, json: async () => ({}) }));
+  try {
+    const r = await resolvePrices(["STRICT2"], { apiKey: "test-key" });
+    assert.equal(r.live, false);
+    assert.deepEqual(r.missing, ["STRICT2"]);
+    assert.equal(r.errors, 1);
+    assert.deepEqual(r.prices, {});
+  } finally { stub.restore(); }
+});
+
+test("resolvePrices: 默认严格 — 无 key → 内部抛错计入 missing（不触网）", async () => {
+  const stub = stubFetch(async () => { throw new Error("must not touch network"); });
+  try {
+    const r = await resolvePrices(["STRICT3"], {});
+    assert.equal(r.live, false);
+    assert.deepEqual(r.missing, ["STRICT3"]);
+    assert.equal(r.errors, 1);
+    assert.equal(stub.state.calls, 0);
+  } finally { stub.restore(); }
+});

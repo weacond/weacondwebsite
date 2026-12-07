@@ -551,7 +551,7 @@
 |---|---|---|---|---|
 | 三引擎 SignalCard（基本面+技术面+波动面） | 自有引擎 | `lib/signals.js` `computeSignalScore`、`pages/signals.js`、`pages/dashboard.js` | ✅ 骨架(demo) | P1：接真实行情后把 `DEMO_SIGNALS` 换成 `computeSignalScore` 真算 |
 | 卖 Put 筛选（PutSeller 核心） | 期权链数据 | `lib/signals.js` `screenPutSignals` | ⚠️ 需期权数据 | P2：接 Polygon.io/Cboe 期权链，填 `suggestedStrike/expiry/premium` |
-| 回测 + 蒙特卡洛 | 自有引擎 | `lib/backtest.js`、`lib/marketdata.js`、`pages/backtest.js`、`/api/backtest.js` | ✅ 骨架 | P2：把 `generateMockCandles` 换成真实 K 线 |
+| 回测 + 蒙特卡洛 | 自有引擎 | `lib/backtest.js`、`lib/marketdata.js`、`pages/backtest.js`、`/api/backtest.js` | ✅ 骨架 | P2：把 `generateMockCandles` 换成真实 K 线（Strict 取数器已就位 §0{gggg}，属消费侧工程） |
 | 本地 AI（WebGPU/Qwen） | 浏览器 WebGPU | `pages/ai.js`、`lib/ai.js` | ⚠️ 模拟推理 | P1：接 `@mlc-ai/web-llm` 真跑（见 §3） |
 | 黑天鹅 / 尾部对冲 | 自有 + 宏观数据 | `lib/signals.js` `detectBlackSwan`、`pages/black-swan.js`、`lib/macro.js` | ✅ 骨架(demo) | P2：VIX/利差接真实源（CBOE VIX、FRED） |
 | 定价五档 | Stripe | `pages/pricing.js`、`lib/stripe.js`、`components/PlanCta.js`、`pages/api/subscribe.js` | ✅ 已落地 | P3：`pricing.js` 的 CTA 已接 Stripe 订阅（月/年切换，见 §0d） |
@@ -614,7 +614,7 @@
 
 | 数据 | 免费源（引流/MVP） | 付费源（商用/生产，需 ≥2 冗余） | 接入位置 |
 |---|---|---|---|
-| 日线 K 线 | Alpha Vantage(`lib/marketdata_real.js`已写)、Stooq、yfinance 代理 | Polygon.io、IEX | `lib/marketdata_real.js` `fetchRealCandles` |
+| 日线 K 线 | Alpha Vantage(`lib/marketdata_real.js`已写)、Stooq、yfinance 代理 | Polygon.io、IEX | `lib/marketdata_real.js` `fetchRealCandles`（演示）/ `fetchRealCandlesStrict`（生产诚信契约 §0{gggg}） |
 | 实时/盘中 | Alpha Vantage 5min（免费 5 次/分） | Polygon.io WebSocket | 新增 `/api/marketdata` 走真实源 |
 | 基本面 | Alpha Vantage `OVERVIEW` | Polygon.io / FMP | `lib/marketdata_real.js` `fetchFundamentals`（现为 mock） |
 | 期权链 / IV Rank | 暂无免费稳定源 | Polygon.io Options、Cboe、OptionsDX | `lib/marketdata_real.js` `fetchOptionChain`（现为 mock） |
@@ -630,12 +630,12 @@
 - [x] **电子书双语 PDF + 安全 bug + 25 本 index.json**（✅ 完成，catalog 已对齐，见 §8「已解决」）。
 - [x] **全站免责声明 Footer**（✅ 本次完成，构建已验证 EXIT=0）。
 - [x] **本地 AI 真跑**（✅ 已落地，见 §0b/§3）：`npm i @mlc-ai/web-llm` → 改 `lib/ai.js` `loadLocalModel` 用 `Chat.create`（见 §3）。
-- [ ] **接 Alpha Vantage 免费 key**：填 GitHub Secret，`/api/marketdata.js` 调 `fetchRealCandles` 并加缓存。
+- [x] **接 Alpha Vantage 免费 key**（✅ 代码侧已落地：`/api/marketdata.js` 调真实源 + 缓存 + 诚实 `live` 标注 + 失败不重试风暴 §0{gggg}；剩余：填 GitHub Secret 即生效——用户侧）。
 
 ### P2 — 1–2 周
-- [ ] `signals.js` 的 `DEMO_SIGNALS` 换成 `computeSignalScore` 真算（接上真实行情后）。
+- [ ] `signals.js` 的 `DEMO_SIGNALS` 换成 `computeSignalScore` 真算（Strict 取数器已就位 §0{gggg}，属纯消费侧工程）。
 - [ ] 接 **Polygon.io** 期权链 + IV Rank → 填 `screenPutSignals` 的 `suggestedStrike/expiry/premium`。
-- [ ] `backtest.js` 用真实 K 线替换 `generateMockCandles`。
+- [ ] `backtest.js` 用真实 K 线替换 `generateMockCandles`（演示场景，优先级低；Strict 取数器已就位）。
 - [ ] 黑天鹅接 **CBOE VIX / FRED** 真实值。
 
 ### P3 — 2–4 周
@@ -2186,3 +2186,50 @@ public/ebooks/index.json       重写为新 25 本目录（清下划线、字段
 （用户侧）；③ **CSP 转正第二步**：部署后观察线上 `evt=csp_violation` 报告一段（Cloudflare Logs
 检索）→ 确认无误报 → 翻 enforcement（去 `-Report-Only` + 收紧 unsafe-inline + 同步 nextConfig
 测试）；④ 可选：E2E 抽检面扩展（收益递减）。
+
+## §0{gggg} — 行情取数诚信契约：`/api/marketdata` 诚实 `live` 标注 + 失败不缓存（2026-12-07）
+
+**动机**：DEV_HANDOVER §9.1「行情/信号数据源升级」是唯一非用户侧阻塞的产品增强项，动手前
+例行审计发现一个**更急的诚信漏洞**：`pages/api/marketdata.js` 的 `live` 字段按「是否配了
+API key」标注——上游失败 → `fetchRealCandles` **静默降级 mock** → `candles 非空` → 客户端
+把 ~365 天**随机游走**当「live」真实行情展示。价格告警/盯市同理：`priceResolver.js` 镜像该
+静默降级，告警管线会基于假价算命中（`cronAlerts.js` 的 `meta.live` 也失真）。
+
+**改动（4 lib/pages 文件 + 3 测试文件）**：
+- `lib/marketdata_real.js`：新增 `fetchRealCandlesStrict`——上游失败/限流信封（Note/
+  1 min limit）/无效 ticker **必抛错**（绝不静默回退 mock），含 `assertValidCandles`
+  有效性校验（null/NaN 行过滤后全无效即抛）；`fetchFromAlphaVantage`/`fetchFromYFinance`
+  返回前同样过校验（修 Number(null)===0 陷阱）。`fetchRealCandles`（静默 mock 降级）保留
+  仅供演示路径；`generateMockCandles` 重命名导出为 `generateMockCandlesFallback`（名字
+  即语义）。
+- `pages/api/marketdata.js`：AV 路径改走 Strict + try/catch——成功 `live:true`（**只缓存
+  真实数据**，缓存命中不触网防配额放大），失败诚实降级 `live:false` + **不缓存**（下次请求
+  立即重试）；FRED 的 `live` 改按「是否有真实系列返回」判定（失败被静默省略 → 字典为空 →
+  `live:false`，空结果不缓存）；fundamentals 同理按实际解析结果标 live。
+- `lib/priceResolver.js`：默认取数器换成 Strict——上游失败计入 `missing/errors`、
+  `live:false`，**绝不产出假价**；告警命中不再基于随机游走（`cronAlerts.js` meta.live 随之
+  变诚实，零改动）。
+- `tests/marketdataApi.test.mjs`（新增 **9 例**）：429 用例最先跑（模块级惰性限流器首调
+  缓存 env，与 webVitalsApi/cspReport 同款约束；429 后 env 清理）；契约面——405 / 无 key
+  live:false 零触网 / key+成功 live:true 只缓存真实数据（二次不触网）/ key+失败 live:false
+  且不缓存（二次重试）/ 限流信封不放行 / FRED 逐项 truth + 空结果不缓存 / fundamentals
+  透传 / query apiKey 本地开发透传诚实标注。
+- `tests/marketdata_real.test.mjs`（+7 例）：Strict 契约（无 key 抛错零触网 / 成功升序 /
+  限流信封 / HTTP 500 / 空序列 / NaN 过滤+全无效抛错）+ 非严格仍静默降级（演示场景契约
+  不变）+ fallback 导出守护。`tests/priceResolver.test.mjs`（+3 例）：默认严格——成功/
+  失败/无 key 三路径，失败绝不假价。
+- 文档同步：`.env.example` 行情段、`DEPLOY.md` 变量表（AV key 用途加「诚实 live 标注」）、
+  `EXECUTION_PLAN.md` §2 映射表回测行 + §3 数据源节 + 本段。
+
+**验证**：定向 52/52（marketdataApi 9 + marketdata_real 20 + priceResolver 16 +
+rateLimitEndpoints 7）；全量 **2972/2972**（0 fail，2955+9+7+3+... 其中 apiErrorLeak 枚举守卫
+自动继承零改动，Node 24 实测）；build EXIT 0；E2E/部署交由 push 后 CI 复核。
+
+**有意不做的**：backtest.js 仍直接消费 `fetchRealCandles`（静默 mock 降级）——回测页是纯
+演示场景（历史模拟本来就不承诺真实行情），且 `computeBacktest`/信号页共用该路径，动它属
+产品决策（P2「把 generateMockCandles 换成真实 K 线」的范畴），不在本轮诚信修复内。
+
+**下一步候选**：① journal 落库（产品决策，用户侧）；② 补 6 个 CI 密钥 + 刷新 R2_API_TOKEN
+（用户侧）；③ CSP 转正第二步（观察线上报告 → 翻 enforcement）；④ 可选：真实行情接入
+`/signals` 的 `DEMO_SIGNALS`（P1，接 `computeSignalScore` 真算——本轮的 Strict 取数器已就位，
+属纯消费侧工程）；⑤ 可选：E2E 抽检面扩展（收益递减）。

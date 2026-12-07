@@ -11,7 +11,7 @@ import { toEdge } from "../../lib/edge-res.js";
 export default toEdge(handler);
 // 修复 Cloudflare edge 下 res.status().json() 的 500：包一层 toEdge，业务逻辑不变。见 lib/edge-res.js。
 
-import { fetchRealCandles, fetchFundamentals, fetchFredSeries } from "../../lib/marketdata_real.js";
+import { fetchRealCandlesStrict, generateMockCandlesFallback, fetchFundamentals, fetchFredSeries } from "../../lib/marketdata_real.js";
 import { makeLimiter, getClientIp, rateLimitResponse } from "../../lib/rateLimit.js";
 
 // 惰性限流器：行情打第三方（Alpha Vantage / FRED）有配额成本，默认 30/min（已带内存缓存，
@@ -68,10 +68,15 @@ async function handler(req, res) {
       const series = await fetchFredSeries(ids, fredKey2);
       const payload = {
         type: "fred",
-        live: Boolean(process.env.FREDSERIESKEY || process.env.ALPHA_VANTAGE_API_KEY),
+        // 诚实 live（§0{gggg}）：按实际返回的 series 内容判定（fetchFredSeries 静默跳过失败项）。
+        // 有 key 但全部取数失败 → series 为空 → live:false（此前仅按 key 存在判定，
+        // 会让上游失败时的空结果标成 live:true，/macro 的 FRED 徽章被误导）。
+        // series 字典本身即逐项真相：消费方按 id 取值，缺失即无数据。
+        live: Object.keys(series).length > 0,
         series,
       };
-      cacheSet(fredKey, payload, FRED_TTL);
+      // 只缓存非空结果：空/全失败不进缓存，下次请求立即重试（恢复不被 1h TTL 卡住）
+      if (payload.live) cacheSet(fredKey, payload, FRED_TTL);
       res.status(200).json(payload);
     } catch (err) {
       // 500 路径一律回通用文案：绝不把上游 fetch 细节（HTTP 401 / 凭证相关 / 内部异常）透给
@@ -82,17 +87,40 @@ async function handler(req, res) {
     return;
   }
 
-  // 日线缓存：同标的同周期 15 分钟内复用，避免重复打满 Alpha Vantage 配额
+  // 日线取数 + 诚实 live 标注（§0{gggg}）：
+  //   - 有 key 且上游成功 → 真实 K 线，live:true；【只缓存真实数据】（15min，防打满配额）
+  //   - 无 key / 上游失败（限流信封 / HTTP 错 / 空或非法序列）→ 演示 K 线，live:false，【不缓存】
+  //     （下次请求立即重试真实源，失败不被 TTL 固化）
+  // 此前 live 仅按「key 是否存在」判定，而 fetchRealCandles 失败时静默回退 mock——
+  // AV 宕机/限流时 mock 数据会被标成 live:true，误导 /backtest REAL 徽章、/paper 盯市、
+  // cron 告警取价（.env.example 早已承诺「缺则 live=false」，此改动兑现该承诺并扩展到上游失败场景）。
   const candleKey = `candles:${symbol}:${source}`;
-  const candleCache = cacheGet(candleKey);
-  const candles = candleCache || await fetchRealCandles({ symbol, source, apiKey });
-  if (!candleCache) cacheSet(candleKey, candles, CANDLE_TTL);
+  let candles = null;
+  let live = false;
+  const candleCache = cacheGet(candleKey); // 缓存只含真实数据 → 命中即 live
+  if (candleCache) {
+    candles = candleCache;
+    live = true;
+  } else if (apiKey || source !== "alphaVantage") {
+    // 严格取数：失败抛错（不静默 mock）→ 落入下方诚实降级分支
+    try {
+      candles = await fetchRealCandlesStrict({ symbol, source, apiKey });
+      cacheSet(candleKey, candles, CANDLE_TTL);
+      live = true;
+    } catch {
+      candles = null; // 上游失败/限流/非法序列 → 诚实降级
+    }
+  }
+  if (!candles) {
+    // 诚实降级：演示 K 线（随机游走，不触网、不缓存），live:false
+    candles = generateMockCandlesFallback(symbol);
+  }
 
   try {
     const result = {
       symbol,
       source,
-      live: Boolean(process.env.ALPHA_VANTAGE_API_KEY),
+      live,
       candles: candles.map((c) => ({
         date: c.date,
         open: c.open,
