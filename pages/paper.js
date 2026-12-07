@@ -5,11 +5,17 @@ import Navbar from "../components/Navbar";
 import { useLanguage } from "../contexts/LanguageContext";
 import { usePaper, markPositions } from "../lib/paper";
 import StaleBadge from "../components/StaleBadge";
+// 修复：EmptyState 曾在 3 处使用但未导入 → 空持仓（新用户默认态）触发 ReferenceError，
+// 整页落入 ErrorBoundary 兜底。补上导入；并以 tests/componentImports.guard.test.mjs 静态守卫防复发。
+import EmptyState from "../components/EmptyState";
 import Head from "next/head";
 import SeoHead from "../components/SeoHead.js";
-import Link from "next/link";
+import Footer from "../components/Footer";
 import { useRouter } from "next/router";
 
+// 账户起始现金（美元）：余额 = 起始现金 + 已实现盈亏，随平仓实时更新。
+// 此前页面硬编码 "$105,870" 静态余额，与下方浮盈/已实现盈亏对不上账（关单后余额不动，令人困惑）。
+const START_CASH = 100000;
 
 export default function PaperPage() {
   const { lang } = useLanguage();
@@ -186,7 +192,10 @@ export default function PaperPage() {
             </div>
             <div className="text-right">
               <div className="text-sm text-slate-400">{L.balance}</div>
-              <div className="text-2xl font-bold text-green-600">$105,870</div>
+              {/* 动态余额 = 起始现金 + 已实现盈亏（平仓即变）；此前为静态 $105,870，与盈亏行对不上账 */}
+              <div className={`text-2xl font-bold ${START_CASH + realizedPnl >= START_CASH ? "text-green-600" : "text-red-500"}`}>
+                ${(START_CASH + realizedPnl).toLocaleString("en-US", { maximumFractionDigits: 0 })}
+              </div>
               <div className={`text-xs mt-1 ${totalPnl >= 0 ? "text-green-600" : "text-red-500"}`}>{L.floatPnl} {totalPnl >= 0 ? "+" : ""}${totalPnl.toFixed(0)}</div>
               <div className={`text-xs ${realizedPnl >= 0 ? "text-green-600" : "text-red-500"}`}>{L.realizedPnl} {realizedPnl >= 0 ? "+" : ""}${realizedPnl.toFixed(0)}</div>
             </div>
@@ -424,6 +433,7 @@ export default function PaperPage() {
           <p className="mt-6 text-center text-xs text-slate-400">{L.disclaimer}</p>
         </div>
       </section>
+      <Footer />
     </div>
   );
 }
