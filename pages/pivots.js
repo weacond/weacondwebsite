@@ -1,6 +1,7 @@
 "use client";
 
 import Navbar from "../components/Navbar";
+import Footer from "../components/Footer";
 import CrossLinks from "../components/CrossLinks";
 import { useLanguage } from "../contexts/LanguageContext";
 import { useState } from "react";
@@ -137,6 +138,7 @@ export default function PivotsPage() {
         </div>
       </section>
       <CrossLinks slug="pivots" />
+      <Footer />
     </div>
   );
 }

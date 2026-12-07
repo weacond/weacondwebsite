@@ -1,6 +1,7 @@
 "use client";
 
 import Navbar from "../components/Navbar";
+import Footer from "../components/Footer";
 import { useLanguage } from "../contexts/LanguageContext";
 import { useState } from "react";
 import Head from "next/head";
@@ -124,6 +125,7 @@ export default function PositionSizePage() {
           <FaqSection faqs={L.faqs} title={L.faqTitle} />
         </div>
       </section>
+      <Footer />
     </div>
   );
 }

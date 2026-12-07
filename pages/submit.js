@@ -8,6 +8,7 @@
 // 校验逻辑在 lib/marketplace.js（buildStrategySubmission，已单测），本组件只负责采集与展示。
 import { useState } from "react";
 import Navbar from "../components/Navbar";
+import Footer from "../components/Footer";
 import { useLanguage } from "../contexts/LanguageContext";
 import Head from "next/head";
 import SeoHead from "../components/SeoHead.js";
@@ -316,6 +317,7 @@ export default function SubmitPage() {
           </div>
         </div>
       </section>
+      <Footer />
     </div>
   );
 }

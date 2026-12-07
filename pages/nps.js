@@ -10,6 +10,7 @@ import SeoHead from "../components/SeoHead.js";
 import Link from "next/link";
 import { useState } from "react";
 import Navbar from "../components/Navbar";
+import Footer from "../components/Footer";
 import { useLanguage } from "../contexts/LanguageContext";
 
 export default function NpsPage() {
@@ -115,6 +116,7 @@ export default function NpsPage() {
           <p className="mt-6 text-center text-xs text-slate-400">{L.disclaimer}</p>
         </div>
       </section>
+      <Footer />
     </div>
   );
 }
