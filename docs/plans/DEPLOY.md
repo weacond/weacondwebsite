@@ -37,6 +37,7 @@
 | `DSR_RATE_LIMIT_PER_MIN` | — | `/api/privacy-request` 按 IP 限流（默认 5/min） |
 | `MCP_RATE_LIMIT_PER_MIN` | — | `/api/mcp` 限流（默认 120/min） |
 | `ERROR_SINK_URL` | 可选 | 客户端错误转发到外部监控（Sentry/Logfire 等）；不配则仅 Cloudflare Logs |
+| `CSP_REPORT_SINK_URL` | 可选 | CSP 违规报告转发到外部分析/监控（§0{ffff}）；不配则仅 Cloudflare Logs（`evt=csp_violation`） |
 | `EMAIL_SEND_URL` / `EMAIL_SEND_TOKEN` | 可选 | 通用邮件 relay（provider 无关：Resend/Brevo/SES 皆可）；驱动 **7 日 onboarding 序列 + 欢迎 + 留存/NPS 邮件**。不配则 `/api/send-digest` 返回渲染好的预览（`sent:false`），前端照常运行 |
 | `NPS_SINK_URL` | 可选 | NPS 反馈转发端点（队列/DB/邮件回访）；不配则 `/api/nps` 仅记 Cloudflare Logs |
 | `NPS_RATE_LIMIT_PER_MIN` | — | `/api/nps` 按 IP 限流（默认 10/min，挡刷分） |

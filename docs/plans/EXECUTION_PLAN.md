@@ -2141,3 +2141,48 @@ public/ebooks/index.json       重写为新 25 本目录（清下划线、字段
 **验证**：定向 14/14（glossaryQuality 3 + glossarySemantics 11）；全量 **2940/2940**（0 fail，2933+7，Node 24 实测）；build EXIT 0；E2E 交由 push 后 CI 复核（辞典文本无 e2e 断言引用，§0{dddd} 已确认）。
 
 **下一步候选**：① journal 落库（产品决策，用户侧）；② 补 6 个 CI 密钥 + 刷新 R2_API_TOKEN（用户侧，r2-gate/verify-secrets 软门禁转真绿）；③ ~~语义抽检面扩展~~ **✅ 已完成（本轮 §0{eeee}，辞典 105/105 复核完毕，无剩余对象）**；④ 可选：E2E 抽检面从每类 1 个扩到 2–3 个（收益递减）。
+
+---
+
+## §0{ffff} — CSP 转正第一步：报告收集端点 `/api/csp-report` + report-uri 接线（2026-12-07）
+
+**动机**：DEV_HANDOVER §9.3「CSP 转正」是剩余项里唯一**非用户侧阻塞**的高价值代码项——
+`next.config.js` 自始就有 `Content-Security-Policy-Report-Only` 基线（零破坏），但**没有报告
+端点**：违规只进浏览器控制台，服务端收不到，「观察期」无从谈起。本轮完成转正路径第一步
+（端点 + 接线 + 守卫）；第二步（翻 enforcement）须等线上观察数据，属运营决策。
+
+**改动（8 文件）**：
+- `lib/cspReport.js`（新增，纯函数零依赖）：解析两种线上格式——传统 `report-uri`
+  （`{"csp-report":{...}}`，Chromium+WebKit 支持）与 Reporting API（`[{type:"cspl",body:{...}}]`，
+  仅 Chromium，宽容支持以防未来接入）；连字符键归一化 camelCase + 截断（URI 500 / 指令 200 /
+  策略全文 2000 / disposition 20）；**丢弃 script-sample（可能含页面内容）与 referrer（PII 噪音）**；
+  单请求封顶 20 条，超限与单条非法诚实计入 `dropped`（不静默装没收到）。任何非法输入 →
+  `{ok:false,error:"invalid_report"}`，绝不抛错。
+- `pages/api/csp-report.js`（新增，Edge）：镜像 errors.js/web-vitals.js sink 范式——toEdge +
+  非 POST→405 + 按 IP 限流 30/min（`CSP_REPORT_RATE_LIMIT_PER_MIN`；低频观测流量，比 CWV 120 严、
+  比支付 10 宽）+ 非法→422（errorBody，不回显请求内容）+ `logStructured("csp_violation")` 落
+  Cloudflare Logs（脱敏+correlationId）+ dropped>0 时补 `csp_violation_dropped` + 可选
+  `CSP_REPORT_SINK_URL` 转发（失败不影响收尾）+ **204 No Content**（浏览器 fire-and-forget）+
+  no-store/noindex 头。
+- `next.config.js`：CSP-RO 策略值尾部加 `report-uri /api/csp-report`。**只接 report-uri 不接
+  report-to**：Chromium+WebKit 都支持 report-uri，report-to 仅 Chromium——前者覆盖面严格更大，
+  且无需新增 `Reporting-Endpoints` 头（最小变更：安全头仍 6 个，nextConfig 数量断言不动）。
+- `tests/cspReport.test.mjs`（新增 **11 例**）：429 用例最先跑（模块级惰性限流器首调缓存 env，
+  与 webVitalsApi 同款约束）；解析核心 5 例（双格式/非法不抛错/截断+封顶/隐私丢弃/键字段容忍）；
+  端点契约 5 例（405/204+日志捕获/25 条批量 dropped=5/422 不回显/导出守护）；console.log 捕获
+  断言 `evt=csp_violation` 与 `evt=csp_violation_dropped` 落日志。
+- `tests/nextConfig.test.mjs`：CSP 测试补 `report-uri /api/csp-report` 断言（防接线被静默摘除）。
+- 配置/文档同步：`.env.example` + `DEPLOY.md` 表增 `CSP_REPORT_SINK_URL`/`CSP_REPORT_RATE_LIMIT_PER_MIN`
+  （均可选，不配则诚实降级）；`LAUNCH_RUNBOOK.md` 安全响应头节、`DEV_HANDOVER.md` §4 接口面
+  （~37→~38，可观测行加 csp-report）/§5/§9.3/快照更新。
+
+**意外收获**：`tests/apiErrorLeak.test.mjs` 按 `fs.readdirSync` 枚举 `pages/api/*`——新路由被
+**自动**纳入「无 err.message/err.stack 泄漏」守卫（+1 例，首跑即绿），零改动继承全局防护。
+
+**验证**：定向 15/15（cspReport 11 + nextConfig 4）；全量 **2952/2952**（0 fail，2940+11+泄漏
+守卫自动 +1，Node 24 实测）；build EXIT 0；E2E/部署交由 push 后 CI 复核。
+
+**下一步候选**：① journal 落库（产品决策，用户侧）；② 补 6 个 CI 密钥 + 刷新 R2_API_TOKEN
+（用户侧）；③ **CSP 转正第二步**：部署后观察线上 `evt=csp_violation` 报告一段（Cloudflare Logs
+检索）→ 确认无误报 → 翻 enforcement（去 `-Report-Only` + 收紧 unsafe-inline + 同步 nextConfig
+测试）；④ 可选：E2E 抽检面扩展（收益递减）。

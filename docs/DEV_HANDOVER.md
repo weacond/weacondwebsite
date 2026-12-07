@@ -3,7 +3,7 @@
 > 目的：把「除本次预上线硬化外的、系统其余部分的状态 + 怎么继续开发」交清楚，给接手者。
 > 配套：`PLAN.md`（主计划/单一事实来源）· `docs/FINAL_LAUNCH_CHECKLIST.md`（上线勾选项）·
 > `docs/LAUNCH_RUNBOOK.md`（部署总账）· `docs/plans/EXECUTION_PLAN.md`（执行映射）· `docs/INDEX.md`（文档索引）。
-> 快照：2026-12-07 · 916 提交 · 2940/2940 测试(Node 24 实测绿，CI 钉 24 复核) · E2E 133/133(98 工具页全量冒烟 + 9 计算器分类抽检§0{cccc}) · 辞典语义复核 105/105 完毕：11 修复+语义守卫 11 例(§0{dddd}+§0{eeee}) · build EXIT 0 · 工作树干净 · CI Deploy 31 连红终结首转全绿(§0{bbbb}) · Lighthouse 5 页 desktop+mobile 双配置全 100。
+> 快照：2026-12-07 · 917 提交 · 2952/2952 测试(Node 24 实测绿，CI 钉 24 复核) · E2E 133/133(98 工具页全量冒烟 + 9 计算器分类抽检§0{cccc}) · 辞典语义复核 105/105 完毕：11 修复+语义守卫 11 例(§0{dddd}+§0{eeee}) · CSP 报告收集端点 `/api/csp-report` + report-uri 接线(§0{ffff}，守卫 11 例 + 泄漏守卫自动枚举 +1) · build EXIT 0 · 工作树干净 · CI Deploy 31 连红终结首转全绿(§0{bbbb}) · Lighthouse 5 页 desktop+mobile 双配置全 100。
 
 ---
 
@@ -42,14 +42,14 @@
 | 5 | `supabase/privacy.sql` | `dsr_requests` + RLS（`/admin/privacy` 依赖） |
 > `npm run check:deploy` 现列全 5 个（§0z 修过 privacy.sql 盲区）；漏跑任一 = 对应功能静默不可用。
 
-## 4. 接口面（~37 个 `/api/*`，`pages/api/`）
+## 4. 接口面（~38 个 `/api/*`，`pages/api/`）
 - **后台（fail-closed）**：`admin/{audit,review,settle,privacy}`
 - **收款/订阅**：`checkout`、`checkout/webhook`、`manage-subscription`、`subscription-status`、`purchases`
 - **告警/cron**：`alerts`、`cron/alerts`、`cron/alerts/health`、`cron/news-alerts`、`push`、`news-alerts`、`news-headlines`
 - **内容/电子书**：`download`、`ebook-content`、`signals`、`marketdata`
 - **市场/分润**：`marketplace`、`strategies`、`strategies/[id]`、`strategies/[id]/purchase`、`strategies/owned`
 - **用户/反馈**：`auth`、`nps`、`digest`、`send-digest`、`privacy-request`
-- **可观测/就绪**：`health`、`launch-check`、`errors`、`events`、`web-vitals`、`sitemap`
+- **可观测/就绪**：`health`、`launch-check`、`errors`、`events`、`web-vitals`、`csp-report`、`sitemap`
 - **AI/MCP**：`ai`、`backtest`、`mcp`
 > 公共邮件中继类（`send-digest`）已加**蜜罐 + 每收件人冷却**反滥用（`lib/emailRelayGuard.js`）；
 > cron 类有 `lib/cronGuard.js` 守卫 + 按 IP 限流。续作新写路由请复用这三原语。
@@ -58,7 +58,9 @@
 - **限流 per-isolate**：诚实降级，全局需 CF WAF/Upstash（见 §2.2）。
 - **R2 wrangler 绑定注释掉**（`wrangler.toml`）：活体下载/读取走 **Cloudflare REST API + 环境变量**
   （`lib/r2.js`/`lib/ebookStore.js`/`pages/api/ebook-content.js`），**不依赖 wrangler binding**；桶建好后再决定是否恢复。
-- **CSP 用 Report-Only**：零破坏；升级路径 = 加 `/api/csp-report` 端点 + 观察报告 → 翻 `Content-Security-Policy`。
+- **CSP 用 Report-Only**：零破坏；报告端点 `/api/csp-report` 已落地（§0{ffff}：`report-uri` 接线、
+  双格式解析 `lib/cspReport.js`、落日志 `evt=csp_violation`）；升级路径 = 观察一段线上报告 → 翻
+  `Content-Security-Policy`（同步 `tests/nextConfig.test.mjs`）。
 - **HSTS `max-age` 保守**（~1 月）：先小后大，避免锁死 HTTP 入口。
 - **法域默认 Singapore / SIAC**（`lib/legalContent.js`，env 可覆盖）：注册主体若在其他法域，设
   `NEXT_PUBLIC_GOVERNING_LAW`/`NEXT_PUBLIC_JURISDICTION`/`NEXT_PUBLIC_CONTACT_EMAIL` 覆盖。
@@ -104,7 +106,8 @@ npm run deploy                               # @cloudflare/next-on-pages → wra
 ## 9. 建议的续作下一步（按价值/风险排序）
 1. **（你门禁，非代码）** 填真实密钥 + 跑 5 个 SQL + 真机 WebGPU 冒烟（`FINAL_LAUNCH_CHECKLIST.md` §A→§G）。
 2. **全局限流**：上线后接 Cloudflare WAF 边缘限流（§2.2 推荐路径），替换 per-isolate 内存桶。
-3. **CSP 转正**：加 `/api/csp-report` + 观察期 → 翻 enforcement（§5）。
+3. **CSP 转正**：端点已落地（§0{ffff}，`/api/csp-report` + `report-uri` 接线）；余下 = 观察线上
+   `evt=csp_violation` 报告一段 → 翻 enforcement（§5）。
 4. **R2 绑定决策**：是否从 REST+env 切回 wrangler binding（视桶就绪）。
 5. 新特性一律继承 §2 五约定 + §5 降级哲学。
 

@@ -5,7 +5,8 @@
 //     1) 既有 4 头（X-Content-Type-Options / X-Frame-Options / Referrer-Policy / Permissions-Policy）
 //        值不变；
 //     2) 新增 HSTS（Strict-Transport-Security）——金融站 HTTPS 必备，1 年 + includeSubDomains；
-//     3) 新增 CSP（只报告模式）——零破坏，覆盖本站 + R2 + 内联 + worker/blob。
+//     3) 新增 CSP（只报告模式）——零破坏，覆盖本站 + R2 + 内联 + worker/blob；
+//     4) §0{ffff}：CSP-RO 带 report-uri /api/csp-report（报告收集端点已落地，观察期接线）。
 //   全断言走 headers() 实际返回（非源码字符串），防「改了头忘了同步」类回归。
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -51,6 +52,11 @@ test("CSP：只报告模式（零破坏），且覆盖本站 + R2 + 内联 + wor
   assert.match(csp, /weacond-public\.r2\.cloudflarestorage\.com/, "应放行 R2 图片");
   assert.match(csp, /worker-src 'self' blob:/, "应放行 worker/blob（WebGPU/service worker）");
   assert.match(csp, /connect-src 'self' https: wss:/, "应放行 https/wss 连接（行情/AI/上报）");
+  assert.match(
+    csp,
+    /report-uri \/api\/csp-report/,
+    "§0{ffff}：应带 report-uri 指向报告收集端点（观察期数据入口）"
+  );
 });
 
 test("6 个安全头齐备（数量断言，防漏项）", async () => {

@@ -29,10 +29,14 @@ const nextConfig = {
             key: "Strict-Transport-Security",
             value: "max-age=31536000; includeSubDomains",
           },
-          // CSP（只报告模式）：当前站点未配 CSP 报告端点，故先用 *-Report-Only 形态——
-          // 仅记录违规到浏览器控制台，【绝不拦截】，零破坏风险；作为上线安全基线。
-          // 运营方接入报告端点（如 /api/csp-report）并观察一段后，可去掉 -Report-Only
-          // 升级为强执行（届时需按报告收紧 script/style 的 'unsafe-inline'）。
+          // CSP（只报告模式）：*-Report-Only 形态——仅记录违规，【绝不拦截】，零破坏风险；
+          // 作为上线安全基线。§0{ffff}：报告端点已落地 /api/csp-report（report-uri 接线，
+          // 兼容传统 csp-report 与 reports+json 两格式），违规经 lib/cspReport.js 归一化后
+          // 落 Cloudflare Logs（evt=csp_violation）。观察期攒够数据后，运营方可去掉
+          // -Report-Only 升级为强执行（届时按报告收紧 script/style 的 'unsafe-inline'，
+          // 并同步 tests/nextConfig.test.mjs 断言）。
+          // 只接 report-uri 不接 report-to：Chromium+WebKit 都支持 report-uri，report-to
+          // 仅 Chromium——前者覆盖面严格更大且无需新增 Reporting-Endpoints 头（最小变更）。
           // 基线覆盖：本站自身资源 + R2 图片 + 内联样式/脚本（FOUC + Tailwind）+
           // 任意 https/wss（行情/AI/分析上报）+ worker/blob（WebGPU/service worker）。
           {
@@ -42,7 +46,8 @@ const nextConfig = {
               "img-src 'self' https://weacond.com https://weacond-public.r2.cloudflarestorage.com data:; " +
               "font-src 'self' data:; style-src 'self' 'unsafe-inline'; " +
               "script-src 'self' 'unsafe-inline' 'unsafe-eval'; " +
-              "connect-src 'self' https: wss:; worker-src 'self' blob:; manifest-src 'self'",
+              "connect-src 'self' https: wss:; worker-src 'self' blob:; manifest-src 'self'; " +
+              "report-uri /api/csp-report",
           },
         ],
       },

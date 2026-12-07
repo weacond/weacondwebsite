@@ -84,8 +84,11 @@
 `X-Content-Type-Options` / `X-Frame-Options: SAMEORIGIN` / `Referrer-Policy` / `Permissions-Policy`（禁摄像头/麦克风/定位）
 + **`Strict-Transport-Security`（HSTS，1 年 + includeSubDomains）** + **`Content-Security-Policy-Report-Only`**（零破坏基线）。
 
-- **CSP 现为「只报告模式」**：仅记录违规、绝不拦截，故不阻断任何功能。运营方接入报告端点（建议 `/api/csp-report`）
-  观察一段后，可去掉 `-Report-Only` 升级为强执行（届时按报告收紧 `script-src`/`style-src` 的 `'unsafe-inline'`）。
+- **CSP 现为「只报告模式」且报告端点已落地（§0{ffff}）**：仅记录违规、绝不拦截，故不阻断任何功能。
+  `/api/csp-report` 已接收 `report-uri` 接线（兼容传统 csp-report 与 reports+json 双格式、按 IP 限流
+  30/min、单请求封顶 20 条）→ Cloudflare Logs `evt=csp_violation`（可选 `CSP_REPORT_SINK_URL` 转发）。
+  观察期确认无误报后，去掉 `-Report-Only` 升级为强执行（届时按报告收紧 `script-src`/`style-src` 的
+  `'unsafe-inline'`，并同步 `tests/nextConfig.test.mjs` 断言）。
 - **HSTS/CSP 亦可改在 Cloudflare 边缘设置**（Transform/Security Rules）；二者取并集不冲突。
 - 若要更激进（`Cross-Origin-Opener/Embedder-Policy` 换取 SharedArrayBuffer/WebGPU 隔离），需在边缘逐站验证第三方加载不破坏后再开，**默认不在 app 层设**。
 
