@@ -65,6 +65,8 @@ export default function EbookPage({ meta = {}, previewBlocksZh = [], previewBloc
   const [fullBlocks, setFullBlocks] = useState([]);
   const [loadingFull, setLoadingFull] = useState(false);
   const [showFull, setShowFull] = useState(false);
+  // 全文加载失败的内联报错（替代原生 alert——与站点设计语言一致，按钮保持可点以重试）
+  const [fullError, setFullError] = useState("");
 
   // 按当前语言选预览块（中文缺失已在构建期回退英文，故两支必有值）
   const previewBlocks = lang === "en" ? previewBlocksEn : previewBlocksZh;
@@ -73,6 +75,7 @@ export default function EbookPage({ meta = {}, previewBlocksZh = [], previewBloc
   useEffect(() => {
     setShowFull(false);
     setFullBlocks([]);
+    setFullError("");
   }, [lang]);
 
   const displayTitle = meta.title_cn ? (lang === "zh" ? meta.title_cn : meta.title_en) : "Untitled";
@@ -99,6 +102,7 @@ export default function EbookPage({ meta = {}, previewBlocksZh = [], previewBloc
   const loadFullContent = async () => {
     if (showFull) return;
     setLoadingFull(true);
+    setFullError("");
     try {
       const res = await fetch("/api/ebook-content?slug=" + slug + "&lang=" + lang, { credentials: "include" });
       if (res.ok) {
@@ -106,10 +110,14 @@ export default function EbookPage({ meta = {}, previewBlocksZh = [], previewBloc
         setFullBlocks(markdownToBlocks(data.content || ""));
         setShowFull(true);
       } else {
-        alert(lang === "zh" ? "请先购买此书" : "Please purchase this book first");
+        setFullError(
+          lang === "zh"
+            ? "全文加载失败：购买状态未确认，请刷新页面或重新购买。"
+            : "Full text failed to load: purchase not confirmed. Refresh the page or purchase again."
+        );
       }
     } catch {
-      alert(lang === "zh" ? "加载失败" : "Failed to load");
+      setFullError(lang === "zh" ? "网络错误，加载失败——请重试。" : "Network error — please retry.");
     }
     setLoadingFull(false);
   };
@@ -181,7 +189,7 @@ export default function EbookPage({ meta = {}, previewBlocksZh = [], previewBloc
               {previewBlocks.map(renderBlock)}
             </div>
             {!canReadFull && (
-              <div className="mt-8 p-8 bg-gradient-to-br from-indigo-50 to-purple-50 rounded-xl border-2 border-dashed border-indigo-200 text-center">
+              <div id="unlock-box" className="mt-8 p-8 bg-gradient-to-br from-indigo-50 to-purple-50 rounded-xl border-2 border-dashed border-indigo-200 text-center">
                 <div className="text-4xl mb-4">🔒</div>
                 <h3 className="text-xl font-bold text-gray-800 mb-2">
                   {lang === "zh" ? "解锁完整内容" : "Unlock Full Content"}
@@ -210,10 +218,15 @@ export default function EbookPage({ meta = {}, previewBlocksZh = [], previewBloc
               </div>
             )}
             {canReadFull && !showFull && (
-              <button onClick={loadFullContent} disabled={loadingFull}
-                className="mt-6 w-full py-3 bg-indigo-600 text-white rounded-lg font-medium hover:bg-indigo-700 transition-colors disabled:opacity-50">
-                {loadingFull ? "..." : (lang === "zh" ? "展示完整内容" : "Show Full")}
-              </button>
+              <>
+                <button onClick={loadFullContent} disabled={loadingFull}
+                  className="mt-6 w-full py-3 bg-indigo-600 text-white rounded-lg font-medium hover:bg-indigo-700 transition-colors disabled:opacity-50">
+                  {loadingFull ? "..." : (lang === "zh" ? "展示完整内容" : "Show Full")}
+                </button>
+                {fullError && (
+                  <p role="alert" className="mt-3 text-sm text-red-600 text-center">{fullError}</p>
+                )}
+              </>
             )}
             {showFull && (
               <div className="prose max-w-none mt-6">
@@ -226,9 +239,17 @@ export default function EbookPage({ meta = {}, previewBlocksZh = [], previewBloc
               </h3>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 {["pdf", "epub", "html"].map((fmt) => (
-                  <a key={fmt} href={canReadFull ? "/api/download?slug=" + slug + "&format=" + fmt + "&lang=" + lang : "#"}
+                  <a key={fmt} href={canReadFull ? "/api/download?slug=" + slug + "&format=" + fmt + "&lang=" + lang : "#unlock-box"}
+                    title={canReadFull ? undefined : (lang === "zh" ? "购买后可下载" : "Unlock to download")}
                     className={"text-center py-3 px-4 rounded-lg text-sm font-medium " + (canReadFull ? "bg-indigo-600 text-white hover:bg-indigo-500" : "bg-slate-100 text-slate-400 cursor-not-allowed")}
-                    onClick={(e) => { if (!canReadFull) { e.preventDefault(); alert(lang === "zh" ? "请先购买" : "Please purchase this book first"); } }}>
+                    onClick={(e) => {
+                      // 未购买：不弹窗（原生 alert 与站点设计语言割裂），改为平滑滚动到上方解锁区（真实购买 CTA）
+                      if (!canReadFull) {
+                        e.preventDefault();
+                        const el = document.getElementById("unlock-box");
+                        if (el) el.scrollIntoView({ behavior: "smooth", block: "center" });
+                      }
+                    }}>
                     {fmt.toUpperCase()}{!canReadFull ? " 🔒" : ""}
                   </a>
                 ))}

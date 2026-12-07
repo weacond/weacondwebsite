@@ -156,7 +156,14 @@ export default function Dashboard() {
           <div className="flex items-center justify-between mb-8">
             <div>
               <h1 className="text-2xl font-bold">{L.title}</h1>
-              <p className="text-sm text-slate-500">{L.freePlan} · {L.trialing}</p>
+              {/* 副标题如实反映订阅状态：有生效订阅时不再谎称「Free · 体验中」（下方订阅列表已显示生效订阅） */}
+              <p className="text-sm text-slate-500">
+                {subs.length > 0
+                  ? lang === "en"
+                    ? "Subscription active"
+                    : "订阅已生效"
+                  : `${L.freePlan} · ${L.trialing}`}
+              </p>
             </div>
             <button onClick={handleLogout}
               className="text-sm text-slate-500 hover:text-red-600 transition-colors">

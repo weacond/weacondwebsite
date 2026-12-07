@@ -4,6 +4,7 @@ import { useLanguage } from "../contexts/LanguageContext";
 import Navbar from "../components/Navbar";
 import Footer from "../components/Footer";
 import CrossLinks from "../components/CrossLinks";
+import WatchlistButton from "../components/WatchlistButton";
 import Head from "next/head";
 import CalcLd from "../components/CalcLd";
 import StructuredData from "../components/StructuredData";
@@ -45,7 +46,6 @@ const meta = {
     colTheta: "Theta",
     colScore: "综合分",
     colAction: "操作",
-    actionSell: "卖 Put",
     howTitle: "筛选逻辑",
     how1: "IV Rank > 50：隐含波动率高于自身历史，权利金含「波动率溢价」，卖方有 Theta 优势。",
     how2: "基本面评分 > 60：质地好或估值被低估，愿意长期持有的标的。",
@@ -87,7 +87,6 @@ const meta = {
     colTheta: "Theta",
     colScore: "Score",
     colAction: "Action",
-    actionSell: "Sell Put",
     howTitle: "How the screen works",
     how1: "IV Rank > 50: implied vol is above its own history, so premium carries a vol premium — a Theta edge for the seller.",
     how2: "Fundamentals > 60: quality or undervalued names you are willing to own long term.",
@@ -211,13 +210,8 @@ export default function PutSellingPage() {
                         </span>
                       </td>
                       <td className="px-4 py-3 text-center">
-                        <button
-                          type="button"
-                          className="px-3 py-1.5 rounded-lg bg-indigo-600 text-white text-xs font-medium hover:bg-indigo-700 transition-colors"
-                          aria-label={`${t.actionSell} ${r.ticker}`}
-                        >
-                          {t.actionSell}
-                        </button>
+                        {/* 站内不执行交易——死「卖 Put」按钮改为真实收藏动作（watchlist 页可一键跳转回测/AI） */}
+                        <WatchlistButton ticker={r.ticker} />
                       </td>
                     </tr>
                   ))}
