@@ -2119,4 +2119,25 @@ public/ebooks/index.json       重写为新 25 本目录（清下划线、字段
 
 **验证**：定向 7/7（glossaryQuality 3 + glossarySemantics 4）；全量 **2933/2933**（0 fail，2929+4，Node 24 实测）；build EXIT 0；**E2E 133/133 复跑确认**（新 build 上 7.7s；辞典文本无 e2e 断言引用）。
 
-**下一步候选**：① journal 落库（产品决策）；② 补 6 个 CI 密钥 + 刷新 R2_API_TOKEN（用户侧，r2-gate/verify-secrets 软门禁转真绿）；③ 可选：语义抽检面扩展——其余 88 词条按同一方法分批复核（守卫模式可直接复用）；④ 可选：E2E 抽检面从每类 1 个扩到 2–3 个（收益递减）。
+**下一步候选**：① journal 落库（产品决策）；② 补 6 个 CI 密钥 + 刷新 R2_API_TOKEN（用户侧，r2-gate/verify-secrets 软门禁转真绿）；③ ~~可选：语义抽检面扩展——其余 88 词条按同一方法分批复核（守卫模式可直接复用）~~ **✅ 已完成（§0{eeee}：88 条全量复核，81 准确 / 7 修复 + 守卫 4→11 例，2940/2940；辞典 105/105 语义复核完毕）**；④ 可选：E2E 抽检面从每类 1 个扩到 2–3 个（收益递减）。
+## §0{eeee} · 辞典语义复核扩展：其余 88 词条批量对照引擎——81 准确 / 7 修复 + 守卫 4→11（2026-12-07）
+
+**动机**：§0{dddd}「下一步候选」③——语义抽检面扩展到辞典其余 88 词条（总 105），复用 §0{dddd} 守卫模式。本轮后辞典语义复核**全量完毕，无剩余抽检对象**。
+
+**方法**：通读 GLOSSARY 全量 → 按「含引擎事实断言」风险分类 → 55 个相关 lib/ 引擎头注 + 源码常量批量 grep 对照 + 教科书口径；涉及页面展示口径的词条加核 pages/ 渲染（ivRank/HHI/POP/Implied Move/空置率）。
+
+**发现（81 ✅ / 7 ⚠️，均已在 lib/glossary.js 修复，zh/en 同步改写；明细表见 docs/reviews/glossary-semantic-checklist.md §0{eeee} 附录）**：
+- ⚠️ `ytm`：原定义「使债券价格=面值」**错误**——lib/ytm.js 二分求「现金流现值=**当前价格**」。
+- ⚠️ `omegaratio`：原定义「概率质量」之比**口径错误**——lib/omega.js 为**累计上/下行幅度**（金额口径、含阈值 τ）之比，非胜率口径。
+- ⚠️ `ivrank`：原定义混淆 IV Rank 与 IV Percentile——lib/options.js `ivRank` = 历史区间 [min,max] 位置×100（无历史→中性 50），`ivPercentile` 是另一函数。
+- ⚠️ `dca`：原 en「annuity-**due**」（期初年金）**错误**——lib/dca.js 为**普通年金·期末贡献** FV=m·[((1+i)^N−1)/i]。
+- ⚠️ `twrr`：年化几何指数记法错误——引擎实为 [Π(1+r_i)]^**(每年期数/期数)**−1。
+- ⚠️ `realEstate`：原定义虚构独立空置扣减——引擎 NOI=毛租金−运营费用，空置含在 opex 输入内（pages/real-estate.js 口径同）；且 NOI≠净现金流。
+- ⚠️ `realAfterTax`（轻微）：税后实际年化 = r×(1−tax)−inflation 为**线性近似**（引擎头注明示），原定义未标注 → 补「≈」与近似标注。
+- 备注（判可接受不改）：`var` 中文「可能的最大损失（分位数口径）」为教科书宽松表述、有口径限定词；`expectedmove` 由 /options 页「Implied Move · Expected Range」（spot±spot·iv·√t）支撑，链接成立。
+
+**守卫**：tests/glossarySemantics.test.mjs 4→**11 例**（新增 7 条各锁 must 要点双语 + mustNot 旧错误措辞防回潮）。
+
+**验证**：定向 14/14（glossaryQuality 3 + glossarySemantics 11）；全量 **2940/2940**（0 fail，2933+7，Node 24 实测）；build EXIT 0；E2E 交由 push 后 CI 复核（辞典文本无 e2e 断言引用，§0{dddd} 已确认）。
+
+**下一步候选**：① journal 落库（产品决策，用户侧）；② 补 6 个 CI 密钥 + 刷新 R2_API_TOKEN（用户侧，r2-gate/verify-secrets 软门禁转真绿）；③ ~~语义抽检面扩展~~ **✅ 已完成（本轮 §0{eeee}，辞典 105/105 复核完毕，无剩余对象）**；④ 可选：E2E 抽检面从每类 1 个扩到 2–3 个（收益递减）。

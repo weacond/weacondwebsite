@@ -204,3 +204,37 @@
 - lib/glossary.js：#1/#5/#10/#15 四条 zh/en 定义改写（语义一致，glossaryQuality 全部约束通过）。
 - tests/glossarySemantics.test.mjs：新增 4 例语义守卫——每条锁定「修复后 must 要点（双语）+ 旧错误措辞 mustNot 防回潮」。
 - 验证：定向 7/7（quality 3 + semantics 4）；全量 **2933/2933**（0 fail）；build EXIT 0；E2E 133/133 复跑确认（辞典文本无 e2e 断言引用）。
+---
+
+## 扩展复核（2026-12-07 · §0{eeee} · 其余 88 词条，与 §0{dddd} 同法）
+
+**结论：81/88 准确；7 条需修改，已在 lib/glossary.js 修复（zh/en 同步改写），tests/glossarySemantics.test.mjs 语义守卫 4→11 例。全量测试 2933→2940（0 fail）；至此辞典 105/105 词条语义复核完毕。**
+
+**方法**：通读 GLOSSARY 全量 → 按「含引擎事实断言」风险分类 → 55 个相关 lib/ 引擎头注 + 源码常量批量 grep 逐项对照 → 教科书口径；涉及页面展示口径的词条（ivRank/HHI/POP/Implied Move/空置率）加核 pages/ 渲染。
+
+### 修复的 7 条
+
+| id | 判定 | 依据（引擎对照）/ 修正说明 |
+|----|------|---------------------------|
+| `ytm` | ⚠️ 已修复 | 原定义「使债券价格=面值的折现率」**错误**——lib/ytm.js 二分求「Σ C/(1+r)^t + F/(1+r)^n = **当前价格**」（价格=面值只是 YTM=票面利率的特例）。改为「使未来各期现金流（票息+面值）的现值等于债券当前价格」。 |
+| `omegaratio` | ⚠️ 已修复 | 原定义「赢的总**概率质量** / 输的总概率质量」**口径错误**——lib/omega.js Omega = Σ(r>τ)/\|Σ(r<τ)\| 是**累计上/下行幅度**（金额口径）之比，非概率（胜率）口径，且原定义漏阈值 τ。改为「阈值 τ 以上的累计上行幅度 ÷ 阈值以下的累计下行幅度（绝对值）；>1 上行占优」。 |
+| `ivrank` | ⚠️ 已修复 | 原定义「过去一年的**百分位**」混淆 IV Rank 与 IV Percentile——lib/options.js `ivRank` = 历史区间 [min,max] 位置×100（无历史→中性 50），`ivPercentile` 是另一函数；pages/options.js 展示口径亦为「place the current IV in its historical range [low, high]」。改为区间位置口径并注明区别于 IV Percentile。 |
+| `dca` | ⚠️ 已修复 | 原 en「**annuity-due** formula」（期初年金）**错误**——lib/dca.js `annuityFv` 头注明写「月度**普通**年金终值（**期末贡献**）：FV = m·[((1+i)^N−1)/i]」。en 改「ordinary-annuity (end-of-period contributions)」，zh 同步「普通年金终值公式（期末贡献）」。 |
+| `twrr` | ⚠️ 已修复 | 年化几何指数记法错误/含糊：zh「^(年/期)」、en「^(periods/yr)」——lib/twrr.js 实际为 **[Π(1+r_i)]^(每年期数/期数) − 1**（periodsPerYear/nPeriods）。双语已按引擎改正。 |
+| `realEstate` | ⚠️ 已修复 | 原定义「年净现金流=租金−空置−运营」与引擎不符——lib/realEstate.js NOI = 毛租金 − 运营费用，**无独立空置项**；pages/real-estate.js 口径「运营费用已含税费/保险/维修/**空置**」（空置含在 opex 输入内）。且 NOI≠净现金流（现金流还需扣按揭）。改为「年 NOI=毛租金−运营费用（费用含税费/保险/维护/空置等，不含按揭）」。 |
+| `realAfterTax` | ⚠️ 已修复（轻微） | 公式本身对，但原定义把「税后实际年化 = r×(1−tax) − inflation」当精确公式呈现——lib/realAfterTax.js 头注明写「**线性近似**」。zh/en 补「≈」与「（线性近似）」标注，对齐引擎披露。 |
+
+### 81 条准确（分组摘要，关键对照点）
+
+- **风险/收益比率**（sharpe/sortino/calmar/maxdrawdown/var/cvar/ruin/profitfactor/payoff/expectancy/expectancyPF/informationratio/diversification/hhi/correlation/riskparity/frontier）：与引擎逐项一致——sharpe 年化波动 σ×√freq 对应「×√N」；diversificationRatio=Σwᵢσᵢ/σp、DR=1 无分散化一致；expectancyPF 盈亏平衡胜率=avgLoss/(avgWin+avgLoss) 一致；hhi 经 lib/correlationLab.js 在 /correlation 页实际渲染（`plan.hhi`），related 链接正确。备注：`var` 中文「可能的最大损失（分位数口径）」为教科书常见宽松表述、en「loss threshold」更准——因有「分位数口径」限定词，判可接受不改。
+- **债券/贷款/规划**（loan/annuity/goalSolver/npv/bondduration/dcf/fairvalue/realreturn/purchasingPower/inflationGoal/taxdrag/taxLoss/stresstest）：公式全对齐（npvCalc 永续 PV=CF/r + PIR；bond.js 麦凯久期 + 修正久期 MD=D/(1+y)；dcf Gordon TV=FV×(1+g)/(WACC−g)；fairValue 三口径；stressTest 预设含 2008/2020/2022/2018Q4；ear/continuous e^r−1；fire 闭式解 + 4%=25×）。
+- **头寸/资金**（rPosition/rMultiple/positionsize/trailingStop/takeProfit/lotSize/fxPip/fxCross/margininterest/leverage/liquidation/riskBudget/kelly/fractionalkelly/slippage）：takeProfit 分级与引擎 `takeProfitBand` 一致（<1 poor / <2 fair / <3 good / ≥3 excellent ↔「≥2 良好，≥3 优秀」）；trailingStop 保本触发默认 1R + 锁定 R 一致；lotSize 保证金=名义/杠杆一致；leverage 满仓强平≈1/杠杆一致；kelly f*=p−(1−p)/b 与「×(亏/盈)」等价。
+- **期权**（greeks/impliedvol/breakeven/optionPayoff/probprofit/expectedmove）：/options 页实际渲染 Greeks（ΔΓΘVρ）+ IV Rank + POP（optionsStrategies `probOfProfit`）+「**Implied Move · Expected Range**」（spot±spot·iv·√t）——`expectedmove` 定义准确且链接成立（页面用名 Implied Move，首轮 grep 未命中、大小写不敏感重查确认）；optionPayoff BE=行权价±权利金与 optionsPayoff.js 一致。
+- **复利/收益规划**（cagr/rule72/drip/staking/goalSolver/compound 系/montecarlo）：funding 年化默认 1095 期（3×365）一致；drip 第 t 年=P·y·(1+g)^(t−1) 一致；staking 净收益率=apy−通胀一致；rule72 一致。
+- **组合/杠杆 ETF**（portfolioBeta/levereddecay/rebalancingbonus）：leveredEtf 年化 ≈ L·μ−½·L·(L−1)·σ² 逐字一致；rebalance Grinold–Kahn 溢价 w₁w₂·Var(r₁−r₂) 逐字一致；portfolioBeta 残余波动 √(σp²−(βσm)²) 一致。
+- **技术面**（swingPoint/supportLevel/resistanceLevel/breakout/atr/rsi/macd/stochastic/adx/cci/williamsR/supertrend/aroon/mfe）：supportResistance 常量全对——摆动窗口默认 2 且严格极值（平票不产摆动点）、聚类容差 0.75%（质心法）、强度=触碰封顶 5 次→60 分+新近度→40 分、突破缓冲 0.25%+确认窗 3 根、「最近一次穿越获胜」（L128）；八大动量指标默认值全对（RSI Wilder14/70-30/背离、MACD 12/26/9、Stoch 14/3/80-20、ADX Wilder14/25-50、CCI 20/0.015×MD/±100、Williams 14/[−100,0]/−20 与 −80、Supertrend ATR10×mult3 中价±棘轮、Aroon 14/Oscillator=Up−Down/±100）；ATR 真实波幅含跳空 max(H−L,|H−前收|,|L−前收|) 一致；excursion MFE/MAE+捕获率=实际盈亏/MFE 一致。
+
+### 落地（§0{eeee}）
+- lib/glossary.js：7 条 zh/en 定义改写（glossaryQuality 全部约束通过：≥20 字符、无上限、中位数不稀释）。
+- tests/glossarySemantics.test.mjs：守卫 4→**11 例**（新增 7 条各锁 must 要点双语 + mustNot 旧错误措辞防回潮）。
+- 验证：定向 14/14（quality 3 + semantics 11）；全量 **2940/2940**（0 fail）；build EXIT 0；E2E 交由 push 后 CI 复核（辞典文本无 e2e 断言引用，§0{dddd} 已确认）。
