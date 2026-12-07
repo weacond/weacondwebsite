@@ -77,8 +77,15 @@ test("checkDeploy FILES 覆盖全部 supabase migration（防 schema.sql 盲区�
   ]) {
     assert.ok(rels.includes(need), `FILES 漏列 migration: ${need}`);
   }
-  // 列出的每个文件确实存在，否则会被自检误判为阻断
+  // 列出的每个文件确实存在，否则会被自检误判为阻断。
+  // 例外：private/*（ebooks 正文/PDF）被 .gitignore 忽略（private/），CI checkout
+  // 永远没有——checkDeploy 在部署机（持有私有内容）上跑才有意义。故存在性断言
+  // 只对 repo 追踪文件生效；private 条目改为断言「已列出且标记 dir」。
   for (const f of FILES) {
+    if (f.rel.startsWith("private/")) {
+      assert.ok(f.dir === true, `private 条目 ${f.rel} 应标记 dir:true`);
+      continue;
+    }
     assert.ok(fs.existsSync(path.join(ROOT, f.rel)), `FILES 列出的 ${f.rel} 不存在，会被误报为阻断`);
   }
 });
