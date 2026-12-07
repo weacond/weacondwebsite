@@ -40,7 +40,7 @@
 - 类别：`technical` · 关联页：`/pivots`
 - **zh**：日内关键位：P=(高+低+收)/3，R1=2P−低、S1=2P−高，向外推 R2/S2、R3/S3。经典(Floor)、斐波那契、卡马拉三种算法；趋势判定看价格相对 P 的位置。
 - **en**：Intraday key levels: P=(high+low+close)/3, R1=2P−low, S1=2P−high, extended outward to R2/S2 and R3/S3. Three classic variants (Floor, Fibonacci, Camarilla); trend bias comes from price versus P.
-- **校验锚点**：P=(H+L+C)/3；R/S 枢纽位由 P 派生（如 R1=2P−L）——对照 /pivots 引擎。
+- **校验锚点**：P=(H+L+C)/3；R/S 枢纽位由 P 派生（如 R1=2P−L）。对照 `/pivots` 引擎实现。
 - 结果：☐ 准确 ☐ 需修改 → ________________________
 
 ### 2. `fibRetracement` — 斐波那契回撤与扩展（Fibonacci Retracement & Extension）
@@ -48,7 +48,7 @@
 - 类别：`technical` · 关联页：`/fibonacci`
 - **zh**：给定波段高低点：回撤位=回调的潜在支撑/阻力（0.236/0.382/0.5/0.618/0.786/1.0）；扩展位=突破后顺势目标（0.382/0.618/1.0/1.618×波段幅度）。
 - **en**：Given a swing's high/low: retracements mark pullback support/resistance (0.236/0.382/0.5/0.618/0.786/1.0); extensions mark post-breakout targets (0.382/0.618/1.0/1.618 × the swing range).
-- **校验锚点**：回撤位含 0.618（黄金分割）等标准比例——对照 /fib-retracement 引擎。
+- **校验锚点**：回撤位含 0.618（黄金分割）等标准比例。对照 `/fibonacci` 引擎实现。
 - 结果：☐ 准确 ☐ 需修改 → ________________________
 
 ### 3. `bollinger` — 布林带（Bollinger Bands）
@@ -56,7 +56,7 @@
 - 类别：`technical` · 关联页：`/bollinger`
 - **zh**：中轨=SMA(close, N)（默认 20），上下轨=中轨±kσ（默认 2 倍总体标准差）。%B=(价−下轨)/(上轨−下轨) 定位价格；带宽收口（squeeze）预警变盘。
 - **en**：Middle band = SMA(close, N) (default 20); upper/lower = middle ± k·σ (default 2 population std devs). %B = (price−lower)/(upper−lower) locates price; a narrowing bandwidth (squeeze) warns of an impending move.
-- **校验锚点**：SMA20 ± 2σ；%B 度量价格在带内位置——对照 /bollinger 引擎。
+- **校验锚点**：SMA20 ± 2σ；%B 度量价格在带内位置。对照 `/bollinger` 引擎实现。
 - 结果：☐ 准确 ☐ 需修改 → ________________________
 
 ### 4. `maxPain` — 最大痛点 Max Pain（Max Pain）
@@ -64,7 +64,7 @@
 - 类别：`options` · 关联页：`/max-pain`
 - **zh**：使全部未平仓期权买方总内在价值最小的到期结算价——卖方总赔付最少处，常被视为期权到期日股价的「磁心」。
 - **en**：The expiry settlement price that minimizes the total intrinsic value of all open options — where option writers pay out least, often seen as a 'magnet' for the price at expiry.
-- **校验锚点**：最大痛点 = 期权买方总损失最小的行权价——对照 /max-pain 引擎。
+- **校验锚点**：最大痛点 = 期权买方总损失最小的行权价。对照 `/max-pain` 引擎实现。
 - 结果：☐ 准确 ☐ 需修改 → ________________________
 
 ### 5. `xirr` — IRR / XIRR 内部收益率（Internal Rate of Return）
@@ -72,7 +72,7 @@
 - 类别：`returns` · 关联页：`/xirr`
 - **zh**：使现金流净现值 NPV(r)=Σ CFₜ/(1+r)ᵗ=0 的折现率；XIRR 按实际日期天数折现。引擎用二分法在 [−0.9999, 上界] 求根，对投入→回收型序列稳定。
 - **en**：The discount rate that sets NPV(r)=Σ CFₜ/(1+r)ᵗ=0; XIRR discounts by actual day counts. The engine bisects on [−0.9999, upper bound], stable for invest-then-return streams.
-- **校验锚点**：NPV=0 的迭代解（二分/牛顿），求解区间有界（−0.9999 起）——对照 /xirr 引擎。
+- **校验锚点**：NPV=0 的迭代解（二分/牛顿），求解区间有界（−0.9999 起）。对照 `/xirr` 引擎实现。
 - 结果：☐ 准确 ☐ 需修改 → ________________________
 
 ### 6. `averageEntry` — 加仓均价（Average Entry）
@@ -80,7 +80,7 @@
 - 类别：`returns` · 关联页：`/average-entry`
 - **zh**：两笔合并的加权平均成本=(Σ数量×价格)/Σ数量。加仓摊平或抬高成本，决定新的盈亏平衡点与到目标价的距离——最常见的复盘动作。
 - **en**：The weighted-average cost of two merged lots = Σ(qty×price)/Σqty. Adding flattens or raises cost, setting the new breakeven and distance to target — the most common journaling action.
-- **校验锚点**：加权平均持仓成本——对照 /average-entry 引擎。
+- **校验锚点**：加权平均持仓成本。对照 `/average-entry` 引擎实现。
 - 结果：☐ 准确 ☐ 需修改 → ________________________
 
 ### 7. `zscore` — Z 分数（Z-Score）
@@ -88,7 +88,7 @@
 - 类别：`returns` · 关联页：`/z-score`
 - **zh**：z=(x−μ)/σ：数值相对均值有几个标准差。|z| 越大越极端——均值回归信号与异常值检测的通用标尺。
 - **en**：z = (x − μ)/σ: how many standard deviations a value sits from the mean. The larger |z|, the more extreme — a universal yardstick for mean-reversion signals and outlier detection.
-- **校验锚点**：(x−μ)/σ——对照 /zscore 引擎。
+- **校验锚点**：(x−μ)/σ。对照 `/z-score` 引擎实现。
 - 结果：☐ 准确 ☐ 需修改 → ________________________
 
 ### 8. `volDrag` — 波动拖累（Volatility Drag）
@@ -96,7 +96,7 @@
 - 类别：`returns` · 关联页：`/vol-drag`
 - **zh**：算术均值−几何均值：算术收益高估长期复合增长，几何均值 (∏(1+r))^(1/n)−1 才是真实增长率；波动越大拖累越大（近似 σ²/2）。
 - **en**：Arithmetic mean minus geometric mean: arithmetic returns overstate long-run compounding; the geometric mean (∏(1+r))^(1/n)−1 is the true growth rate. Drag grows with variance (≈ σ²/2).
-- **校验锚点**：波动拖累 ≈ σ²/2——对照 /vol-drag 引擎。
+- **校验锚点**：波动拖累 ≈ σ²/2。对照 `/vol-drag` 引擎实现。
 - 结果：☐ 准确 ☐ 需修改 → ________________________
 
 ### 9. `twoBarrier` — 双屏障命中概率（Two-Barrier Hit Probability）
@@ -104,7 +104,7 @@
 - 类别：`returns` · 关联页：`/two-barrier`
 - **zh**：「先触目标还是先触止损」：无漂移时 P(先触目标)=b/(a+b)（a、b 为两屏障距离）；有漂移 λ 时 P=(1−e^{−2λb})/(1−e^{−2λ(a+b)})——赌徒破产模型。
 - **en**：Which barrier is hit first: with zero drift P(target first) = b/(a+b) (a, b = distances); with drift λ, P = (1−e^{−2λb})/(1−e^{−2λ(a+b)}) — the gambler's-ruin model.
-- **校验锚点**：障碍期权触障概率（赌徒破产 b/(a+b) 型公式）——对照 /two-barrier 引擎。
+- **校验锚点**：障碍期权触障概率（赌徒破产 b/(a+b) 型公式）。对照 `/two-barrier` 引擎实现。
 - 结果：☐ 准确 ☐ 需修改 → ________________________
 
 ### 10. `hedgeRatio` — 对冲比率（Hedge Ratio）
@@ -112,7 +112,7 @@
 - 类别：`returns` · 关联页：`/hedge`
 - **zh**：最小方差对冲比率 h*=ρ·σ_a/σ_b：对冲 1 单位 A 所需 B 的数量；完全对冲后残余方差 σ_a²(1−ρ²)——相关性越低对冲越有效。
 - **en**：Minimum-variance hedge ratio h* = ρ·σ_a/σ_b: units of B hedging one unit of A. Residual variance after a full hedge is σ_a²(1−ρ²) — the lower the correlation, the better the hedge.
-- **校验锚点**：h* = ρ·σ_a/σ_b——对照 /hedge-ratio 引擎。
+- **校验锚点**：h* = ρ·σ_a/σ_b。对照 `/hedge` 引擎实现。
 - 结果：☐ 准确 ☐ 需修改 → ________________________
 
 ### 11. `volTarget` — 波动率目标（Volatility Targeting）
@@ -120,7 +120,7 @@
 - 类别：`position` · 关联页：`/voltarget`
 - **zh**：把组合波动控制在目标水平：单资产杠杆=targetVol/assetVol；多资产逆波动权重 wᵢ∝1/σᵢ 再整体缩放到目标——波动升则自动减仓。
 - **en**：Keep portfolio vol at target: single-asset leverage = targetVol/assetVol; multi-asset inverse-vol weights wᵢ∝1/σᵢ scaled to target — positions auto-shrink as vol rises.
-- **校验锚点**：仓位 = 目标波动率 / 当前波动率 缩放——对照 /vol-target 引擎。
+- **校验锚点**：仓位 = 目标波动率 / 当前波动率 缩放。对照 `/voltarget` 引擎实现。
 - 结果：☐ 准确 ☐ 需修改 → ________________________
 
 ### 12. `systemSim` — 交易系统模拟（Trading System Simulation）
@@ -128,7 +128,7 @@
 - 类别：`position` · 关联页：`/system`
 - **zh**：给定胜率/盈亏比/下注比例/交易次数，用确定性 PRNG 模拟 N 笔离散交易的净值路径：最终收益、最大回撤、破产概率、每笔期望——回答「这个优势会爆仓吗」。
 - **en**：Given win rate / payoff R / bet fraction / trade count, a deterministic PRNG simulates N discrete trades' equity path: final return, max drawdown, ruin probability, per-trade expectancy — answering 'will this edge bust me?'
-- **校验锚点**：蒙特卡洛/OU 过程模拟（κ=0.2 等常量与引擎逐字对齐）——对照 /system-sim 引擎。
+- **校验锚点**：蒙特卡洛/OU 过程模拟（κ=0.2 等常量与引擎逐字对齐）。对照 `/system` 引擎实现。
 - 结果：☐ 准确 ☐ 需修改 → ________________________
 
 ### 13. `marketRegime` — 市场状态分类（Market Regime）
@@ -136,7 +136,7 @@
 - 类别：`portfolio` · 关联页：`/regime`
 - **zh**：综合宏观/市场指标判定 Risk-On 还是 Risk-Off：每项指标贡献 [−40,+40] 分项分（如 VIX 低=偏多、信用利差窄=偏多、收益率倒挂=偏空），总分映射状态带。
 - **en**：Classifies Risk-On vs Risk-Off from macro/market inputs: each indicator contributes a [−40,+40] score (low VIX, narrow credit spreads lean risk-on; inverted yield curve leans risk-off); the total maps to regime bands.
-- **校验锚点**：市场状态（牛/熊/震荡）判定规则——对照 /market-regime 引擎。
+- **校验锚点**：市场状态（牛/熊/震荡）判定规则。对照 `/regime` 引擎实现。
 - 结果：☐ 准确 ☐ 需修改 → ________________________
 
 ### 14. `fearGauge` — 恐惧指数（Fear Gauge）
@@ -144,7 +144,7 @@
 - 类别：`portfolio` · 关联页：`/fear`
 - **zh**：VIX 风格的恐惧仪表（教育性合成序列）：均值回归过程（OU 离散化，均值默认 15、回归速度 κ=0.2）——恐慌时飙升、平静时回落，衡量市场情绪极端。
 - **en**：A VIX-style fear gauge (educational synthetic series): a mean-reverting process (discretized OU, mean 15 default, κ=0.2) — spikes in panic, fades in calm, gauging sentiment extremes.
-- **校验锚点**：恐惧贪婪指数：分项分 [−40,+40] 合成——对照 /fear-gauge 引擎。
+- **校验锚点**：恐惧贪婪指数：分项分 [−40,+40] 合成。对照 `/fear` 引擎实现。
 - 结果：☐ 准确 ☐ 需修改 → ________________________
 
 ### 15. `smallCapValue` — 小众股价值框架（Small-Cap Value Framework）
@@ -152,7 +152,7 @@
 - 类别：`portfolio` · 关联页：`/small-cap-value`
 - **zh**：市值小、覆盖稀的股票定价错误更多但噪音大：fairValue 价值锚 + 盈利概率，叠加三类调整——流动性/做空折扣、覆盖度折价、尾部风险折扣，合成可解释估值。
 - **en**：Small, under-covered stocks misprice more but are noisier: a fairValue anchor plus win probability, adjusted for illiquidity/short risk, thin coverage, and tail risk — a transparent, assumption-disclosing valuation.
-- **校验锚点**：小盘股估值口径——对照 /small-cap 引擎。
+- **校验锚点**：小盘股估值口径。对照 `/small-cap-value` 引擎实现。
 - 结果：☐ 准确 ☐ 需修改 → ________________________
 
 ### 16. `jensenAlpha` — Jensen's Alpha（Jensen's Alpha）
@@ -160,7 +160,7 @@
 - 类别：`risk` · 关联页：`/alpha`
 - **zh**：α = Rp − [Rf + β(Rm−Rf)]：实际收益减 CAPM 预期收益——剔除系统性风险后的纯超额收益，>0 为跑赢风险调整预期。
 - **en**：α = Rp − [Rf + β(Rm−Rf)]: actual return minus the CAPM-expected return — pure excess return after stripping systematic risk; α>0 means beating the risk-adjusted expectation.
-- **校验锚点**：α = Rp − [Rf + β(Rm − Rf)]——对照 /jensen-alpha 引擎。
+- **校验锚点**：α = Rp − [Rf + β(Rm − Rf)]。对照 `/alpha` 引擎实现。
 - 结果：☐ 准确 ☐ 需修改 → ________________________
 
 ### 17. `treynor` — Treynor 比率（Treynor Ratio）
@@ -168,7 +168,7 @@
 - 类别：`risk` · 关联页：`/treynor`
 - **zh**：(Rp−Rf)/β：每单位系统性风险（beta）换来的超额收益。与 Sharpe（总风险分母）互补——高度分散组合看 Treynor，集中组合看 Sharpe。
 - **en**：(Rp−Rf)/β: excess return per unit of systematic risk. Complements Sharpe (total-risk denominator) — Treynor suits well-diversified portfolios, Sharpe concentrated ones.
-- **校验锚点**：(Rp − Rf)/β——对照 /treynor 引擎。
+- **校验锚点**：(Rp − Rf)/β。对照 `/treynor` 引擎实现。
 - 结果：☐ 准确 ☐ 需修改 → ________________________
 
 ---
