@@ -19,8 +19,8 @@ const ROOT = path.join(__dirname, "..", "..");
 //   - 禁「平台依赖」只看 import/require 用法，不看裸单词 → 不误伤注释里的 "notion"/"clerk"。
 //   - 不判 wrangler.toml 里的 `.vercel/output/static`：那是 @cloudflare/next-on-pages 的
 //     已知中间产物（先走 Vercel 静态格式、再由 CF 改写），非活跃 Vercel 部署；且已被
-//     .gitignore 忽略、不进 GitHub。故只判「deploy 脚本走 wrangler/next-on-pages，
-//     不跑 vercel deploy」这一精确不变量。
+//     .gitignore 忽略、不进 GitHub。故只判「deploy 脚本走 next-on-pages + wrangler pages deploy（Pages 模式），
+//     不跑 vercel deploy / wrangler deploy（Worker 模式）」这一精确不变量。
 //   - 不触网、不回显密钥、纯 fs + 正则。
 // ============================================================================
 
@@ -90,7 +90,11 @@ test("平台契约②：托管 = Cloudflare Pages（wrangler.toml + deploy 脚�
   const pkg = readPkg();
   const deployScript = (pkg.scripts && pkg.scripts.deploy) || "";
   assert.match(deployScript, /@cloudflare\/next-on-pages/, "deploy 脚本未走 @cloudflare/next-on-pages");
-  assert.match(deployScript, /wrangler\s+deploy/, "deploy 脚本未走 wrangler deploy");
+  assert.match(
+    deployScript,
+    /wrangler\s+pages\s+deploy/,
+    "deploy 脚本未走 wrangler pages deploy（Pages 模式；Worker 模式与 wrangler.toml 的 pages_build_output_dir 互斥）"
+  );
   assert.doesNotMatch(deployScript, /vercel\s+deploy/, "deploy 脚本不应跑 vercel deploy");
   assert.doesNotMatch(read("next.config.js"), /\bvercel\b/i, "next.config.js 仍含 Vercel 信号");
 });
@@ -124,12 +128,20 @@ test("平台契约④：登录/数据 = Supabase（deps 有 supabase，无 clerk
 });
 
 // ---------- 5. 支付 = Stripe ----------
-test("平台契约⑤：支付 = Stripe（deps + checkout/webhook 路由齐全）", () => {
-  const deps = { ...readPkg().dependencies, ...readPkg().devDependencies };
-  assert.ok(deps["@stripe/stripe-js"], "缺 @stripe/stripe-js 依赖");
-  assert.ok(deps["stripe"], "缺 stripe 依赖");
-  for (const f of ["pages/api/checkout.js", "pages/api/checkout/webhook.js"]) {
+test("平台契约⑤：支付 = Stripe（路由 + REST 直连齐全；死包不得回到 deps）", () => {
+  for (const f of ["pages/api/checkout.js", "pages/api/checkout/webhook.js", "lib/stripe.js"]) {
     assert.ok(fs.existsSync(path.join(ROOT, f)), `缺 Stripe 路由: ${f}`);
+  }
+  // 真实集成链路：lib/stripe.js 直连 Stripe REST（api.stripe.com）建 Checkout Session，
+  // 前端走 Session URL 重定向；webhook 用手写 HMAC 验签（红线 A）。
+  const stripe = read("lib/stripe.js");
+  assert.match(stripe, /api\.stripe\.com/, "lib/stripe.js 未直连 Stripe REST（api.stripe.com）");
+  // 死依赖治理：重定向式 Checkout 不需要前端 @stripe/stripe-js；REST 直连不需要 Stripe
+  // Node SDK（lib/stripe.js 头注明载）。历史教训：两包曾躺在 deps 里零 import，契约⑤却
+  // 只断言「存在」——把死重量锁成平台决策。现反向锁死：再引入先回答为什么。
+  const deps = { ...readPkg().dependencies, ...readPkg().devDependencies };
+  for (const k of ["stripe", "@stripe/stripe-js"]) {
+    assert.ok(!deps[k], `deps 重新引入死包 ${k}（重定向 Checkout + REST 直连，见契约⑤注释）`);
   }
 });
 

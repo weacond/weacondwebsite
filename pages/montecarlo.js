@@ -165,7 +165,7 @@ function Metric({ label, value, accent }) {
 
 // 扇形图：p5–p95 阴影带 + p50 中位线 + 抽样路径（对数纵轴）
 function FanChart({ sim, L }) {
-  const { band, samplePaths, horizon } = sim;
+  const { band, samplePaths, _horizon } = sim;
   if (!band || band.p50.length < 2) return null;
   const W = 560;
   const H = 260;

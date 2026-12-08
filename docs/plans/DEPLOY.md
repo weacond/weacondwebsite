@@ -80,12 +80,14 @@ git push origin main            # 触发 .github/workflows/deploy.yml
 
 > ⚠️ **CI 绿 ≠ 功能正常**：写密钥 / 同步 R2 / 冒烟这些运行时步骤都是 `continue-on-error`，CI 显示绿**不代表** Stripe/Supabase/R2 已生效。务必看日志确认「Set Cloudflare runtime secrets」成功 + §6 冒烟各路由 200，并真用测试卡下单一次。
 
-> ⚠️ **部署一律走 CI（`git push` → `deploy.yml` → Cloudflare Pages），不要本地 `npm run deploy`。**
-> 本地 `npm run deploy` 仍是 legacy `@cloudflare/next-on-pages` **v1（1.13.5）的 Worker 路径**
-> （`npx wrangler deploy .next-on-pages/cloudflare-workers`），与 CI 的 **Pages 部署**（`wrangler pages deploy`
-> + `wrangler.toml` 的 `pages_build_output_dir = ".vercel/output/static"`）**不一致**——本地跑它会把站部署成
-> Worker（Pages / Durable Object 语义都不对，正是「DO 可用」误解的温床）。权威部署路径只有 CI；本地要预览只用
-> `npm run build`，部署交给 CI。（彻底对齐需把 `@cloudflare/next-on-pages` 升到 v3+ 并改命令，属较大改动，暂留待办。）
+> ⚠️ **权威部署路径仍是 CI（`git push` → `deploy.yml` → Cloudflare Pages）。**
+> 本地 `npm run deploy` 现已与 CI 同源对齐：**Pages 路径**（`@cloudflare/next-on-pages` 构建 +
+> `wrangler pages deploy .vercel/output/static --project-name weacondwebsite --branch main`，
+> 与 deploy.yml 的部署命令一致；守卫见 `tests/deploy/platformContract.test.mjs` 契约②）。
+> 本地执行需 `CLOUDFLARE_API_TOKEN` + `CLOUDFLARE_ACCOUNT_ID` 环境变量。历史 Worker 路径
+> （`wrangler deploy .next-on-pages/cloudflare-workers`）已废弃——与 `wrangler.toml` 的
+> `pages_build_output_dir` 互斥，会把站部署成 Worker（Pages / Durable Object 语义都不对）。
+> 本地要预览只用 `npm run build`，部署交给 CI。
 
 ## 6. 上线后冒烟测试
 - [ ] `/` `/ebooks` 渲染 25 本 + 套装

@@ -83,7 +83,7 @@ export default function PerformancePage() {
   const L = lang === "en" ? en : zh;
   const [presetId, setPresetId] = useState("edge");
   const [custom, setCustom] = useState("");
-  const [periods, setPeriods] = useState(252);
+  const [periods, _setPeriods] = useState(252);
   const [brokerRaw, setBrokerRaw] = useState("");
   const [dateFmt, setDateFmt] = useState("mdy");
   const [numFmt, setNumFmt] = useState("us");
@@ -179,6 +179,7 @@ export default function PerformancePage() {
               onChange={(e) => setCustom(e.target.value)}
               rows={3}
               placeholder="0.05, -0.02, 0.04, -0.03, 0.06 ..."
+              aria-label={lang === "en" ? "Custom return series" : "自定义收益率序列"}
               className="w-full text-sm font-mono p-3 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-400"
             />
             <p className="text-xs text-slate-400 mt-2">{L.customHint}</p>
@@ -188,8 +189,9 @@ export default function PerformancePage() {
             <h2 className="text-lg font-bold mb-3">{L.importTitle}</h2>
             <p className="text-sm text-slate-500 mb-3">{L.importHint}</p>
             <div className="flex flex-wrap items-center gap-3 mb-2">
-              <label className="text-xs text-slate-500">{L.dateFormat}</label>
+              <label htmlFor="perf-datefmt" className="text-xs text-slate-500">{L.dateFormat}</label>
               <select
+                id="perf-datefmt"
                 value={dateFmt}
                 onChange={(e) => setDateFmt(e.target.value)}
                 className="text-sm border border-slate-200 rounded-lg px-2 py-1 bg-white"
@@ -197,8 +199,9 @@ export default function PerformancePage() {
                 <option value="mdy">MM/DD/YYYY</option>
                 <option value="dmy">DD/MM/YYYY</option>
               </select>
-              <label className="text-xs text-slate-500">{L.numFormat}</label>
+              <label htmlFor="perf-numfmt" className="text-xs text-slate-500">{L.numFormat}</label>
               <select
+                id="perf-numfmt"
                 value={numFmt}
                 onChange={(e) => setNumFmt(e.target.value)}
                 className="text-sm border border-slate-200 rounded-lg px-2 py-1 bg-white"
@@ -212,6 +215,7 @@ export default function PerformancePage() {
               onChange={(e) => setBrokerRaw(e.target.value)}
               rows={6}
               placeholder={L.importPlaceholder}
+              aria-label={lang === "en" ? "Broker data to import" : "待导入的券商数据"}
               className="w-full text-xs font-mono p-3 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-400"
             />
             <div className="flex items-center gap-3 mt-2">

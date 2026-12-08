@@ -16,6 +16,7 @@ import {
   subscribeToPush,
   unsubscribePush,
   getCurrentSubscription,
+  describePushError,
 } from "../lib/push";
 import { useLanguage } from "../contexts/LanguageContext";
 import { useState, useEffect } from "react";
@@ -47,6 +48,8 @@ export default function WatchlistPage() {
   const { list: newsAlertList, add: addNewsAlert, remove: removeNewsAlert } = useNewsAlerts(); // 突发新闻告警（本地持久化 + best-effort 落库；服务端 cron 触发推送）
   // 推送通知状态：checking|unsupported|off|on|busy
   const [pushState, setPushState] = useState("checking");
+  // 诚实 UX：订阅失败不再静默回落 off（旧版用户点「开启」毫无反馈），显示原因文案。
+  const [pushError, setPushError] = useState("");
   const vapidKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY || "";
   useEffect(() => {
     let alive = true;
@@ -69,20 +72,24 @@ export default function WatchlistPage() {
   }, []);
   const enablePush = async () => {
     setPushState("busy");
+    setPushError("");
     try {
       await subscribeToPush(vapidKey);
       setPushState("on");
-    } catch {
+    } catch (e) {
       setPushState("off");
+      setPushError(describePushError(e, lang));
     }
   };
   const disablePush = async () => {
     setPushState("busy");
+    setPushError("");
     try {
       await unsubscribePush();
       setPushState("off");
-    } catch {
+    } catch (e) {
       setPushState("on");
+      setPushError(describePushError(e, lang));
     }
   };
   const sorted = [...list].sort();
@@ -348,6 +355,8 @@ export default function WatchlistPage() {
               )}
             </div>
             {pushState === "on" && <p className="text-xs text-green-600 mt-3">✓ {L.pushOn}</p>}
+            {/* 订阅失败诚实披露（describePushError 映射原因；无失败不渲染） */}
+            {pushError && <p data-testid="push-error" className="text-xs text-amber-600 mt-3">⚠ {pushError}</p>}
           </div>
 
           {/* 告警卡：价格告警 / 突发新闻 切换（本地 + best-effort 落库；触发时推送） */}

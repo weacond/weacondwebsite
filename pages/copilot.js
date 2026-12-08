@@ -64,7 +64,7 @@ export default function CopilotPage() {
   const [engine, setEngine] = useState(null);
   const [loading, setLoading] = useState(false);
   const [status, setStatus] = useState("idle");
-  const [progress, setProgress] = useState(0);
+  const [_progress, setProgress] = useState(0);
   const [errorMsg, setErrorMsg] = useState("");
   const [messages, setMessages] = useState([]);
   const [input, setInput] = useState("");
@@ -283,6 +283,7 @@ export default function CopilotPage() {
               rows={6}
               spellCheck={false}
               placeholder={L.placeholder}
+              aria-label={L.portfolioInput}
               className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm font-mono focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
             />
             <div className="flex flex-wrap gap-2 mt-3">

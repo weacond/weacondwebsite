@@ -43,7 +43,7 @@ export default function AdminPrivacy() {
     } finally {
       setLoading(false);
     }
-  }, [lang, status]);
+  }, [status, L.err]);
 
   useEffect(() => {
     fetchList();

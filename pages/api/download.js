@@ -8,7 +8,7 @@ export default toEdge(handler);
 // 需要 Cookie 中的 Supabase access token 或 query param email
 
 import { resolveEmail } from "../../lib/resolveEmail.js";
-import { getDownloadUrl, isFreeBook } from "../../lib/ebookStore.js";
+import { getDownloadUrl } from "../../lib/ebookStore.js";
 
 // 安全设计集中在 lib/resolveEmail.js：生产用 cookie token 验真实 email，绝不信任 query.email。
 

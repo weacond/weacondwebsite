@@ -11,7 +11,6 @@ import FaqLd from "../components/FaqLd";
 import StructuredData from "../components/StructuredData";
 import { howToLd, breadcrumbLd } from "../lib/jsonLd";
 import FaqSection from "../components/FaqSection";
-import Link from "next/link";
 import { riskBudgetSummary, RISK_BUDGET_PRESETS } from "../lib/riskBudget";
 const zh = {
   title: "风险预算仓位计算器",

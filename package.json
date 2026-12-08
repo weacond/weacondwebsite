@@ -8,11 +8,11 @@
     "generate:sitemap": "node scripts/generateSitemap.mjs",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint",
+    "lint": "next lint --max-warnings 0",
     "test": "node --test tests/*.test.mjs tests/deploy/*.test.mjs",
     "test:e2e": "playwright test",
     "e2e:install": "playwright install chromium",
-    "deploy": "npx @cloudflare/next-on-pages --init && npx wrangler deploy .next-on-pages/cloudflare-workers",
+    "deploy": "npx @cloudflare/next-on-pages && npx wrangler pages deploy .vercel/output/static --project-name weacondwebsite --branch main",
     "check:deploy": "node scripts/checkDeploy.mjs",
     "enable:r2": "node scripts/enableR2.mjs",
     "check:r2": "node scripts/enableR2.mjs --check",
@@ -24,12 +24,10 @@
   },
   "dependencies": {
     "@mlc-ai/web-llm": "^0.2.87",
-    "@stripe/stripe-js": "^3.5.0",
     "@supabase/supabase-js": "^2.57.0",
     "next": "14.2.35",
     "react": "18.2.0",
-    "react-dom": "18.2.0",
-    "stripe": "^14.21.0"
+    "react-dom": "18.2.0"
   },
   "devDependencies": {
     "@cloudflare/next-on-pages": "1.13.5",
@@ -37,11 +35,14 @@
     "@playwright/test": "^1.65.2",
     "acorn": "^8.14.0",
     "autoprefixer": "^10.4.14",
-    "postcss": "^8.4.26",
+    "eslint": "^8.57.1",
+    "eslint-config-next": "^14.2.35",
+    "postcss": "^8.5.23",
     "tailwindcss": "^3.3.3",
     "wrangler": "^3.57.0"
   },
   "overrides": {
-    "esbuild": "0.14.47"
+    "esbuild": "0.14.47",
+    "postcss": "^8.5.23"
   }
 }

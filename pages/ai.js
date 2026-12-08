@@ -6,7 +6,6 @@ import Footer from "../components/Footer";
 import { useLanguage } from "../contexts/LanguageContext";
 import Head from "next/head";
 import SeoHead from "../components/SeoHead.js";
-import { useRouter } from "next/router";
 import { buildStrategyAiQuestion } from "../lib/marketplace.js";
 import {
   loadLocalModel,
@@ -15,7 +14,6 @@ import {
   checkWebGPUSupport,
   getAvailableModels,
   MODEL_METADATA,
-  DEFAULT_MODEL,
 } from "../lib/ai";
 import { recommendLocalModel, buildDeviceProfile, formatRecommendationBadge } from "../lib/modelRecommend.js";
 import { buildGroundedSystemPrompt, appendSources, looksUncertain } from "../lib/aiRag";

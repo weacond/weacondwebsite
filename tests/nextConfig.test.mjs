@@ -59,6 +59,10 @@ test("CSP：只报告模式（零破坏），且覆盖本站 + R2 + 内联 + wor
   );
 });
 
+test("poweredByHeader 关闭（隐藏 X-Powered-By 指纹）", () => {
+  assert.equal(config.poweredByHeader, false);
+});
+
 test("6 个安全头齐备（数量断言，防漏项）", async () => {
   const h = await flatHeaders();
   const expected = [

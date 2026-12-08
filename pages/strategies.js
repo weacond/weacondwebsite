@@ -245,8 +245,9 @@ export default function StrategiesPage() {
               {copied && <span className="text-xs text-emerald-600">{L.auditCopied}</span>}
             </div>
             <p className="text-sm text-slate-500 mb-4">{L.auditDesc}</p>
-            <label className="block text-sm font-medium mb-2">{L.auditPick}</label>
+            <label htmlFor="strategy-pick" className="block text-sm font-medium mb-2">{L.auditPick}</label>
             <select
+              id="strategy-pick"
               value={selIdx}
               onChange={(e) => setSelIdx(Number(e.target.value))}
               className="w-full max-w-xs mb-4 p-2 border border-slate-200 rounded-lg text-sm"
@@ -353,7 +354,7 @@ const TRUST_PILL_META = {
   reject: { icon: "⛔", cls: "bg-red-50 text-red-700 border-red-200", labelKey: "trustReject" },
   insufficient: { icon: "➖", cls: "bg-slate-50 text-slate-600 border-slate-200", labelKey: "trustInsufficient" },
 };
-function TrustPill({ trust, L, lang }) {
+function TrustPill({ trust, L, _lang }) {
   const meta = TRUST_PILL_META[trust.band] || TRUST_PILL_META.insufficient;
   const label = L[meta.labelKey] || trust.band;
   const score = trust.score != null ? ` ${trust.score}/100` : "";

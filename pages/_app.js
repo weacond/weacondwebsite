@@ -10,6 +10,15 @@ import Head from "next/head";
 import { track } from "../lib/analytics";
 import { startWebVitals } from "../lib/webVitals.client";
 import { readConsent, effectiveConsent } from "../lib/cookieConsent";
+import { Inter } from "next/font/google";
+
+// 自托管 Inter（next/font：构建期下载 + 自托管 woff2，运行时零第三方请求；
+// display:swap + 度量调整回退防 CLS）。此前 globals.css / tailwind.config 声明了
+// Inter 但全站从未加载该字体（死引用，用户端实际落 system-ui）；现经 CSS 变量
+// --font-inter 接通。注意：Next 14 禁止在 pages/_document.js 用 next/font，故字体类
+// 挂在本文件 return 的外层 wrapper div 上（globals.css / tailwind.config 以
+// var(--font-inter, system-ui) 引用，变量缺失时安全兜底 system-ui）。
+const inter = Inter({ subsets: ["latin"], display: "swap", variable: "--font-inter" });
 
 export default function App({ Component, pageProps }) {
   const router = useRouter();
@@ -59,6 +68,7 @@ export default function App({ Component, pageProps }) {
 
 
   return (
+    <div className={`${inter.variable} ${inter.className}`}>
     <ThemeProvider>
       <LanguageProvider>
       <AccessibilityShell />
@@ -87,5 +97,6 @@ export default function App({ Component, pageProps }) {
       </ErrorBoundary>
       </LanguageProvider>
     </ThemeProvider>
+    </div>
   );
 }

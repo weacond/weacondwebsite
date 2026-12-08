@@ -45,7 +45,7 @@ export default function LeveragePage() {
       band,
       insight: leverageInsight(leverage, movePct, side),
     };
-  }, [leverage, movePct, side, account, mmPct, maxLossPct]);
+  }, [leverage, movePct, side, account, mmPct, maxLossPct, levValid]);
 
   const applyPreset = (p) => {
     setLeverage(p.leverage);

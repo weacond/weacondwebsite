@@ -6,7 +6,6 @@ import { useLanguage } from "../contexts/LanguageContext";
 import { useState, useEffect } from "react";
 import Head from "next/head";
 import SeoHead from "../components/SeoHead.js";
-import Link from "next/link";
 import { valueAtRisk, expectedShortfall, maxDrawdown, detectTailEvents, excessKurtosis, skewness, ulcerIndex, monteCarloDrawdown } from "../lib/risk.js";
 import { detectBlackSwan } from "../lib/signals.js";
 

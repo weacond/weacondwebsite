@@ -9,7 +9,6 @@ import SeoHead from "../components/SeoHead.js";
 import CalcLd from "../components/CalcLd";
 import StructuredData from "../components/StructuredData";
 import { howToLd, breadcrumbLd } from "../lib/jsonLd";
-import Link from "next/link";
 import { takeProfitSummary, TAKE_PROFIT_PRESETS } from "../lib/takeProfit";
 const zh = {
   title: "止盈目标 / R:R 计算器",

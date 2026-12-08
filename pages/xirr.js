@@ -11,7 +11,7 @@ import CalcLd from "../components/CalcLd";
 import StructuredData from "../components/StructuredData";
 import { howToLd, breadcrumbLd } from "../lib/jsonLd";
 import Link from "next/link";
-import { irr, annualize, validCashflows, cashflowInsight } from "../lib/xirr";
+import { validCashflows, cashflowInsight } from "../lib/xirr";
 
 
 // 预设：负=投入，正=回收

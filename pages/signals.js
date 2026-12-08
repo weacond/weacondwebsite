@@ -40,7 +40,7 @@ const SIGNALS = UNIVERSE.map((u) => ({
 
 // 信号历史（确定性 mock，最近 30 日）+ 命中统计
 const HISTORY = buildSignalHistory(30);
-const HISTORY_SUMMARY = summarizeHistory(HISTORY);
+const _HISTORY_SUMMARY = summarizeHistory(HISTORY);
 
 // /signals 结构化数据 FAQ（诚实、教育性；反幻觉：不编造收益/胜率保证）
 const SIGNALS_FAQ = [

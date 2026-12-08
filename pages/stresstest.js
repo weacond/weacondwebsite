@@ -17,7 +17,7 @@ export default function StressTestPage() {
   const L = lang === "en" ? en : zh;
   const results = stressAll(DEFAULT_PORTFOLIO);
   const tw = totalWeight(DEFAULT_PORTFOLIO);
-  const worstPL = results[0].pl;
+  const _worstPL = results[0].pl;
   // 归一化刻度：以绝对值最大的 |PL| 为满格
   const scale = Math.max(...results.map((r) => Math.abs(r.pl)), 1);
 

@@ -7,7 +7,9 @@
 }
 html,body,#__next { height: 100%; }
 body {
-  font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+  /* --font-inter 由 _document.js 的 next/font 挂在 <body> 上；var() 带 system-ui 兜底，
+     变量缺失时整条声明仍有效（避免 var 未定义导致声明失效落回 Times）。 */
+  font-family: var(--font-inter, system-ui), -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
   background: var(--bg);
   margin: 0;
   -webkit-font-smoothing: antialiased;

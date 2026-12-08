@@ -68,6 +68,29 @@ function main() {
   const hasSw = existsSync(swPath);
   if (!hasSw) problems.push("缺 public/sw.js");
 
+  // sw.js 引用的图标必须真实在场（badge/icon 404 = 静默坏体验）。
+  // 历史教训：sw.js 曾引用不存在的 /icons/icon-72.png（通知 badge 404）。
+  if (hasSw) {
+    const swSrc = readFileSync(swPath, "utf8");
+    const refs = new Set();
+    for (const m of swSrc.matchAll(/["'](\/icons\/[\w.-]+\.png)["']/g)) refs.add(m[1]);
+    for (const r of refs) {
+      if (!existsSync(join(root, "public", r))) problems.push(`sw.js 引用缺失图标: ${r}`);
+    }
+    // 离线无缓存提示页必须是完整双语 HTML 文档（历史教训：曾回裸字符串 "Offline"）。
+    // 锁四件：OFFLINE_HTML 常量在场 + doctype/charset + 双向文案 + 503 接线。
+    if (!/const OFFLINE_HTML = `<!doctype html>/i.test(swSrc)) {
+      problems.push("sw.js 缺 OFFLINE_HTML 双语离线提示页（或 doctype 缺失）");
+    } else {
+      for (const needle of ['charset="utf-8"', "离线 · Offline", "返回首页"]) {
+        if (!swSrc.includes(needle)) problems.push(`sw.js OFFLINE_HTML 缺内容: ${needle}`);
+      }
+      if (!/new Response\(OFFLINE_HTML, \{ status: 503/.test(swSrc)) {
+        problems.push("sw.js OFFLINE_HTML 未接 503 Response（语义诚实：无缓存即 503）");
+      }
+    }
+  }
+
   const check = installabilityCheck({
     manifest,
     iconSizes: [...iconSizes],

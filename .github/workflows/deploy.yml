@@ -23,6 +23,8 @@ jobs:
       - run: npm ci
       - name: Run unit tests
         run: npm test
+      - name: ESLint 门禁（--max-warnings 0 零警告棘轮）
+        run: npm run lint
 
   # Job 1.5: R2 双桶就绪门禁 — 两桶（weacond-public / weacond-private）都就绪才放行部署。
   # 未配 R2 密钥时自动跳过（不阻断）；配好 R2_API_TOKEN + R2_ACCOUNT_ID 后本步变为强制门禁，

@@ -153,7 +153,7 @@ const zh = {
   linkXirr: "IRR",
   linkCompound: "复利",
   bandLabels: { reject: "拒绝", "break-even": "保本", low: "低", moderate: "中", good: "好" },
-  presetLabels: { simple: "简单", even: "均匀", frontLoaded: "前重", backLoaded: "后重", reject: "负 NPV" },
+  presetLabels: { simple: "简单", even: "均匀", front: "前重", back: "后重", reject: "负 NPV" },
 };
 const en = {
   title: "Net Present Value",
@@ -175,5 +175,5 @@ const en = {
   linkXirr: "IRR",
   linkCompound: "Compound",
   bandLabels: { reject: "Reject", "break-even": "Break-even", low: "Low", moderate: "Moderate", good: "Good" },
-  presetLabels: { simple: "Simple", even: "Even", frontLoaded: "Front", backLoaded: "Back", reject: "Neg NPV" },
+  presetLabels: { simple: "Simple", even: "Even", front: "Front", back: "Back", reject: "Neg NPV" },
 };

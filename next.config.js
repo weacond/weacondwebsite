@@ -6,6 +6,8 @@
 
 const nextConfig = {
   reactStrictMode: true,
+  // 隐藏 X-Powered-By: Next.js 指纹（轻微信息泄漏；零功能影响）。
+  poweredByHeader: false,
   // 不用 output: "export"，让 next-on-pages 处理
   images: {
     remotePatterns: [
@@ -13,6 +15,9 @@ const nextConfig = {
       { protocol: "https", hostname: "weacond-public.r2.cloudflarestorage.com" },
     ],
   },
+  // 注意：headers() 仅在 next dev / next start 生效。生产 Cloudflare Pages 上
+  // （@cloudflare/next-on-pages 不应用 headers()）边缘实际生效的事实来源是
+  // public/_headers；两者策略一致性由 tests/nextConfig.test.mjs + tests/_headers.test.mjs 锁死。
   async headers() {
     return [
       {

@@ -114,6 +114,7 @@ export default function RiskPage() {
               onChange={(e) => setCustom(e.target.value)}
               rows={3}
               placeholder="100, 102, 110, 95, 108, 120 ..."
+              aria-label={lang === "en" ? "Custom NAV series" : "自定义净值序列"}
               className="w-full text-sm font-mono p-3 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-400"
             />
             <p className="text-xs text-slate-400 mt-2">{L.customHint}</p>
@@ -252,7 +253,7 @@ function Dashboard({ d, L, num, lang, tier, curve }) {
 }
 
 // 动态取 "var95"/"var99" 文案键
-function varKey(conf, prefix) {
+function varKey(conf, _prefix) {
   return conf === 0.99 ? "var99" : "var95";
 }
 

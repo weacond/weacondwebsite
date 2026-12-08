@@ -4,6 +4,7 @@
 // 隐私优先：默认 analytics 关闭；DNT 开启则即便「接受全部」也强制 opt-out。
 // 决定后派发 window 'weacond:consent' 事件，供埋点/第三方采集器按需 opt-in。
 import { useState, useEffect, useCallback } from "react";
+import Link from "next/link";
 import { useLanguage } from "../contexts/LanguageContext";
 import {
   shouldShowBanner,
@@ -99,12 +100,12 @@ export default function CookieConsent() {
         >
           {t.reject}
         </button>
-        <a
+        <Link
           href="/privacy"
           className="ml-auto self-center text-neutral-400 underline-offset-2 hover:text-white hover:underline"
         >
           {t.privacy}
-        </a>
+        </Link>
       </div>
     </div>
   );

@@ -10,7 +10,7 @@ import CalcLd from "../components/CalcLd";
 import StructuredData from "../components/StructuredData";
 import { howToLd, breadcrumbLd } from "../lib/jsonLd";
 import { rsiSummary, RSI_PRESETS } from "../lib/rsi";
-import { commonValidStart, trimLeadingNulls } from "../lib/indicatorChart.js";
+import { trimLeadingNulls } from "../lib/indicatorChart.js";
 import IndicatorChart from "../components/IndicatorChart";
 const zh = {
   title: "RSI 相对强弱指标计算器",

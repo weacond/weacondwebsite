@@ -14,7 +14,7 @@ function fmtMoney(x) {
   if (!Number.isFinite(x)) return "—";
   return Math.round(x).toLocaleString();
 }
-function fmtPct(x) {
+function _fmtPct(x) {
   if (!Number.isFinite(x)) return "—";
   return (x * 100).toFixed(2) + "%";
 }

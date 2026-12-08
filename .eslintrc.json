@@ -1,0 +1,8 @@
+{
+  "extends": ["next/core-web-vitals"],
+  "rules": {
+    "no-unused-vars": ["warn", { "argsIgnorePattern": "^_", "varsIgnorePattern": "^_" }],
+    "react/no-unescaped-entities": "warn"
+  },
+  "ignorePatterns": ["node_modules/", ".next/", ".vercel/", "test-results/", "playwright-report/"]
+}

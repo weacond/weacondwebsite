@@ -11,7 +11,6 @@ import StructuredData from "../components/StructuredData";
 import { howToLd, breadcrumbLd } from "../lib/jsonLd";
 import FaqLd from "../components/FaqLd";
 import FaqSection from "../components/FaqSection";
-import Link from "next/link";
 import { trailingStopSummary, TRAILING_STOP_PRESETS } from "../lib/trailingStop";
 const zh = {
   title: "移动止损 / 保本止损计算器",

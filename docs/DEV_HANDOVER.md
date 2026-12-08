@@ -3,7 +3,7 @@
 > 目的：把「除本次预上线硬化外的、系统其余部分的状态 + 怎么继续开发」交清楚，给接手者。
 > 配套：`PLAN.md`（主计划/单一事实来源）· `docs/FINAL_LAUNCH_CHECKLIST.md`（上线勾选项）·
 > `docs/LAUNCH_RUNBOOK.md`（部署总账）· `docs/plans/EXECUTION_PLAN.md`（执行映射）· `docs/INDEX.md`（文档索引）。
-> 快照：2026-12-07 · 933 提交 · 3025/3025 测试(Node 24 实测绿，CI 钉 24 复核) · E2E 133/133(98 工具页全量冒烟 + 9 计算器分类抽检§0{cccc}) · 辞典语义复核 105/105 完毕：11 修复+语义守卫 11 例(§0{dddd}+§0{eeee}) · CSP 报告收集端点 `/api/csp-report` + report-uri 接线(§0{ffff}，守卫 11 例 + 泄漏守卫自动枚举 +1) · 行情取数诚信契约：诚实 `live` 标注 + 失败不缓存 + Strict 取数器(§0{gggg}，+19 例) · `/signals` 真实行情接线：DEMO_SIGNALS 退役 + 三态徽章 + 历史 NaN bug 修复 + digest 简报邮件 dataMode 诚实标注(§0{hhhh}，+22 例) · build EXIT 0 · 工作树干净 · CI Deploy 31 连红终结首转全绿(§0{bbbb}) · Lighthouse 5 页 desktop+mobile 双配置全 100 · /backtest 可用性打磨(§ux)：首屏自动跑演示回测(?symbol= 走 REAL、失败静默回落) + 核心 8 项指标常显/其余 25 项折叠 + 切换策略保留市场并即时重跑 + 错误就近显示 + 移动端滚动到结果 · i18n EN 模式泄漏清扫：9 处硬编码中文修复（mcp protocolValue + 面包屑 JSON-LD + ENV `defEn`、ebooks×2、ebooks/[slug]、ErrorBoundary console→英文；keywords 补英文词）+ `scripts/auditHardcodedCjk.mjs` 永久审计工具（盲区豁免规则 + 8 条带理由 ALLOW，终态 CLEAN/EXIT 0，§i18n）。
+> 快照：2026-12-07 · 933 提交 · 3025/3025 测试(Node 24 实测绿，CI 钉 24 复核) · E2E 133/133(98 工具页全量冒烟 + 9 计算器分类抽检§0{cccc}) · 辞典语义复核 105/105 完毕：11 修复+语义守卫 11 例(§0{dddd}+§0{eeee}) · CSP 报告收集端点 `/api/csp-report` + report-uri 接线(§0{ffff}，守卫 11 例 + 泄漏守卫自动枚举 +1) · 行情取数诚信契约：诚实 `live` 标注 + 失败不缓存 + Strict 取数器(§0{gggg}，+19 例) · `/signals` 真实行情接线：DEMO_SIGNALS 退役 + 三态徽章 + 历史 NaN bug 修复 + digest 简报邮件 dataMode 诚实标注(§0{hhhh}，+22 例) · build EXIT 0 · 工作树干净 · CI Deploy 31 连红终结首转全绿(§0{bbbb}) · Lighthouse 5 页 desktop+mobile 双配置全 100 · /backtest 可用性打磨(§ux)：首屏自动跑演示回测(?symbol= 走 REAL、失败静默回落) + 核心 8 项指标常显/其余 25 项折叠 + 切换策略保留市场并即时重跑 + 错误就近显示 + 移动端滚动到结果 · i18n EN 模式泄漏清扫：9 处硬编码中文修复（mcp protocolValue + 面包屑 JSON-LD + ENV `defEn`、ebooks×2、ebooks/[slug]、ErrorBoundary console→英文；keywords 补英文词）+ `scripts/auditHardcodedCjk.mjs` 永久审计工具（盲区豁免规则 + 8 条带理由 ALLOW，终态 CLEAN/EXIT 0，§i18n）· 预上线硬化第二波：边缘 CSP/HSTS 与 next.config 对齐（`public/_headers` 为边缘事实源，tests/_headers.test.mjs 锁死）· deploy 脚本对齐 Pages 路径（wrangler pages deploy，契约守卫同步收紧）· Inter 改 next/font 自托管（死引用清零）· compare e2e 锁自动执行契约（b33d945 后静默红终结）· ESLint 零警告门禁（73→0：54 死导入/变量 + 14 hooks-deps 逐点审 + 3 anon-export + 1 entity + 1 `<a>`→`<Link>`）· Stripe 死依赖移除（契约⑤反锁：REST 直连 + 禁死包回归）· sw 通知 badge 404 修复 + checkPwa 图标引用门禁 · wrangler.toml 头注对齐 Pages · checkPwa/平台契约/lint 契约守卫同步 · 依赖审计分诊第三波：postcss overrides 修生产面唯一可修漏洞（next 内嵌 8.4.31→8.5.34）· `docs/SECURITY_AUDIT.md` 固化 44 条分诊（生产面/next critical 适用性分析/OpenNext 迁移路径/dev 面 42 条归组）· DEV_HANDOVER §6 链接 · 功能守卫第四波：内部链接死链审计（`tests/internalLinks.test.mjs`：147 路由表 × href 字面量全量比对 + 扫描面自检，终态 0 死链）· backtest 首屏自动执行契约 e2e（2 例：无点击即有核心指标 + ?symbol= 带入披露）· 取证排除：strategies/pricing「coming soon」为未配 Stripe 的诚实降级非断功能；dashboard 无 auth 门（空态设计）；/manifest.json 与 /icons/* 均在 public/。· 功能优化第五波：watchlist 推送失败静默 bug 修复（`lib/push.js` 新增纯函数 `describePushError` 映射 permission:denied/未授权/VAPID 缺失/不支持四类原因，zh/en；`enablePush`/`disablePush` catch 不再静默回落，琥珀色披露 `data-testid="push-error"`）+ sw 离线无缓存裸 "Offline" 串改双语带样式提示页（仍 503 诚实语义）+ 守卫：`tests/pushError.test.mjs` 6 例（含未知错误不泄露内部细节）+ `e2e/pages.spec.mjs` 双向诚实锁（失败披露/成功显示已开启，无静默支；headless Chromium 自动 granted 走成功支实测）· First Load JS 离群审计：max /mcp 190kB vs shared 98.8kB，无离群 · push 漏斗取证：watchlist UI 状态机 + env 文档 + launchReadiness + 密钥生成脚本全在场（此前「死代码」疑点为误判，已排除）。· 功能优化第六波（a11y + 短板清零）：全站可访问性审计 `e2e/a11y.spec.mjs`（143 路由全量扫描·禁止抽查；六类高信号：html[lang]/img[alt]/button 与 a 可达名/表单标签/iframe[title]；审计函数先对含违规 data: fixture 自证六类全命中·防假绿；路由数防缩水守卫 ≥125；aria-hidden/hidden/display:none 控件跳过——蜜罐字段零假阳性）· 首扫实锤 8 页违规并全修：npv 预设空按钮真 bug（presetLabels 字典键 frontLoaded/backLoaded 与 NPV_PRESETS id front/back 漂移——kelly 历史同类 bug 复发）+ backtest/performance×3/strategies 无标签 select + copilot/nps/risk/performance×2 无标签 textarea + performance 标签 htmlFor 接线；digest 蜜罐为审计假阳性（checker 修，页面零改动）· kelly 同类 bug 体检：id 与字典一致（干净）· 守卫：`tests/presetLabelsCoverage.test.mjs` 4 例（npv+kelly 字典×id 跨文件覆盖·防静默空扫）· 短板清零三件：跨文件错误约定契约 `tests/pushErrorContract.test.mjs` 4 例（lib/push.js 全 throw 点必命中 describePushError 特定分支·fail-closed）+ 推送 denied 确定性 stub e2e（与 VAPID env 无关）+ checkPwa OFFLINE_HTML 四件守卫（常量/doctype+charset/双向文案/503 接线）· 终态：3049/3049 测试 · E2E 282/282 · lint 0 · build EXIT 0 · PWA ✓ · CJK CLEAN 178 files。
 
 ---
 
@@ -61,7 +61,9 @@
 - **CSP 用 Report-Only**：零破坏；报告端点 `/api/csp-report` 已落地（§0{ffff}：`report-uri` 接线、
   双格式解析 `lib/cspReport.js`、落日志 `evt=csp_violation`）；升级路径 = 观察一段线上报告 → 翻
   `Content-Security-Policy`（同步 `tests/nextConfig.test.mjs`）。
-- **HSTS `max-age` 保守**（~1 月）：先小后大，避免锁死 HTTP 入口。
+- **HSTS 1 年 + includeSubDomains**（不加 preload）：`next.config.js`（dev/start 事实源）与
+  `public/_headers`（边缘事实源）一致；preload 属 Google HSTS 预加载清单，由运营方按需提交；
+  若 Cloudflare 边缘已设 HSTS，二者取并集不冲突。
 - **法域默认 Singapore / SIAC**（`lib/legalContent.js`，env 可覆盖）：注册主体若在其他法域，设
   `NEXT_PUBLIC_GOVERNING_LAW`/`NEXT_PUBLIC_JURISDICTION`/`NEXT_PUBLIC_CONTACT_EMAIL` 覆盖。
 
@@ -70,6 +72,9 @@
 npm install && cp .env.example .env.local   # 本地起步
 npm run dev                                  # 开发
 npm run test                                 # node --test（tests/*.test.mjs + tests/deploy/*.test.mjs）
+npm run lint                                 # ESLint 零警告棘轮（next lint --max-warnings 0；CI deploy.yml test job 同步门禁）
+# 依赖安全分诊见 docs/SECURITY_AUDIT.md：生产面 postcss 已 overrides 修；next critical 为聚合公告
+# （适用性分析 + OpenNext 迁移路径在文档）；dev 面 42 条全 dev-time/上游 NO-FIX，CI audit job 非阻断。
 npm run build                                # prebuild 会先 checkLeak（防密钥泄漏）+ generateSitemap
 npm run check:deploy                         # 密钥/集成/SQL/文件 自检（🔴=阻断）
 npm run check:r2 / enable:r2                 # R2 双桶就绪校验 / 创建

@@ -6,6 +6,8 @@ const CACHE_NAME = "weacond-v1";
 const SIGNAL_CACHE = "weacond-signals-v1";
 const SIGNAL_TTL_MS = 60 * 1000;
 const ASSETS_TO_CACHE = ["/", "/ebooks", "/pricing", "/about", "/terms", "/privacy"];
+// 离线且无缓存的双语提示页（带样式；仍 503：语义诚实=确实无该页缓存）。
+const OFFLINE_HTML = `<!doctype html><html lang="zh"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Weacond · Offline 离线</title><body style="font-family:system-ui,sans-serif;display:flex;min-height:100vh;align-items:center;justify-content:center;background:#f8fafc;color:#0f172a;margin:0"><div style="max-width:24rem;text-align:center;padding:1rem"><h1 style="font-size:1.25rem;margin:0 0 .5rem">离线 · Offline</h1><p style="font-size:.875rem;color:#475569;margin:0 0 1rem">当前网络不可用，且该页无缓存。已缓存页面（首页/电子书/定价/关于等）仍可打开。<br/>Network unavailable and no cached copy for this page. Cached pages (home, ebooks, pricing, about…) still work.</p><a href="/" style="font-size:.875rem;color:#4f46e5">返回首页 · Back home</a></div></body></html>`;
 // 行情/信号接口（断网也要有「最后已知值」而非报错）；与 lib/pwa.js isMarketData 一致。
 function isMarketData(reqUrl) {
   return reqUrl.includes("/api/marketdata") || reqUrl.includes("/api/signals");
@@ -68,7 +70,9 @@ self.addEventListener("fetch", (event) => {
           caches.open(CACHE_NAME).then((cache) => cache.put(event.request, res.clone()));
           return res;
         })
-        .catch(() => cached || new Response("Offline", { status: 503 }));
+        .catch(() => cached || new Response(OFFLINE_HTML, { status: 503, headers: { "content-type": "text/html; charset=utf-8" } }));
+      // 离线且无缓存：不再回裸字符串 "Offline" —— 给带样式的双语提示页（仍 503，语义诚实：
+      // 确实没有该页缓存）。已缓存 app-shell 页面不受影响。
       return cached || fetchPromise;
     })
   );
@@ -87,7 +91,9 @@ self.addEventListener("push", (event) => {
     self.registration.showNotification(title, {
       body: payload.body || "你设置的条件已触发",
       icon: payload.icon || "/icons/icon-192.png",
-      badge: payload.badge || "/icons/icon-72.png",
+      // badge 复用 192：仓库无 72px 资产（旧引用 /icons/icon-72.png 不存在 → 通知 badge 404）。
+      // 引用存在性由 scripts/checkPwa.mjs 门禁（sw.js 引用的 /icons/*.png 必须真实在场）。
+      badge: payload.badge || "/icons/icon-192.png",
       tag: payload.tag || "weacond-alert",
       data: payload.url ? { url: payload.url } : {},
     })

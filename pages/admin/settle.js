@@ -54,7 +54,7 @@ export default function AdminSettle() {
       setBusy("");
       setLoading(false);
     }
-  }, [lang, cycle]);
+  }, [cycle, L.err]);
 
   useEffect(() => {
     loadLedger();

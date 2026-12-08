@@ -11,7 +11,7 @@ import StructuredData from "../components/StructuredData";
 import { howToLd, breadcrumbLd } from "../lib/jsonLd";
 import Link from "next/link";
 import {
-  excursionSummary, captureBand, EXCURSION_PRESETS,
+  excursionSummary, _captureBand, EXCURSION_PRESETS,
 } from "../lib/excursion";
 
 

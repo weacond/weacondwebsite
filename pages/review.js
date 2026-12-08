@@ -14,7 +14,7 @@ import {
   buildFullDeck, loadProgress, serializeProgress, mergeDeckProgress,
   sessionQueue, applyGrade, sessionSummary, cardRelated, reorderAfterGrade, cardCluster, clusterColorIndex,
   recordPractice, practiceStreak, activityWindow, goalProgress,
-  PROGRESS_KEY, DEFAULT_SESSION_LIMIT, DEFAULT_DAILY_GOAL,
+  PROGRESS_KEY, DEFAULT_SESSION_LIMIT, _DEFAULT_DAILY_GOAL,
 } from "../lib/reviewDeck";
 
 export default function ReviewPage() {
@@ -44,6 +44,9 @@ export default function ReviewPage() {
     setLoaded(true);
   }, []);
 
+  // loaded/reviewed 是故意触发器：每次评分后刷新 now（streak/activity 需要新时间基准）；
+  // memo 体不引用它们，规则报 unnecessary——有意保留。
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   const now = useMemo(() => Date.now(), [loaded, reviewed]); // 每次评分后刷新「现在」
   const summary = useMemo(() => sessionSummary(cards, now), [cards, now]);
   const streak = useMemo(() => practiceStreak(history, now), [history, now]);

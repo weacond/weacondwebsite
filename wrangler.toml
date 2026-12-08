@@ -1,6 +1,8 @@
-# Cloudflare Worker 配置（通过 @cloudflare/next-on-pages 生成）
-# 实际部署文件在 .next-on-pages/cloudflare-workers/
-# 此文件为参考，主要配置在 deploy.yml 中
+# Cloudflare Pages 项目配置（@cloudflare/next-on-pages 产出静态产物 + Pages Functions）
+# 部署命令：npm run deploy / .github/workflows/deploy.yml
+#   → wrangler pages deploy .vercel/output/static（非独立 wrangler deploy Worker，二者互斥）
+# 下方 compatibility_date / compatibility_flags 同样作用于 Pages Functions。
+# Pages 项目名以 --project-name weacondwebsite 为准；wrangler.toml 的 name 仅作遗留参考。
 
 name = "weacond"
 # 注意：compatibility_date 在下方统一定义为 2025-01-01（配合 nodejs_compat_v2）

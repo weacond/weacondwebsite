@@ -186,6 +186,9 @@ export default function MacroPage() {
     }
   };
 
+  // 挂载一次拉 FRED/收益率曲线；loadFred/loadYieldCurve 每渲染重建，
+  // 入依赖会每渲染重拉（死循环）——有意 mount-once。
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => { loadFred(); loadYieldCurve(); }, []);
 
   // FRED 系列辅助：取最近值 + 近 3 月变化（趋势箭头）；数据不足返回 null → 演示兜底

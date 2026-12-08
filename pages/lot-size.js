@@ -9,7 +9,6 @@ import SeoHead from "../components/SeoHead.js";
 import CalcLd from "../components/CalcLd";
 import StructuredData from "../components/StructuredData";
 import { howToLd, breadcrumbLd } from "../lib/jsonLd";
-import Link from "next/link";
 import { lotSizeSummary, LOT_SIZE_PRESETS } from "../lib/lotSize";
 const zh = {
   title: "手数 / 合约乘数计算器",

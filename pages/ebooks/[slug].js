@@ -1,7 +1,5 @@
 import Navbar from "../../components/Navbar";
-import Link from "next/link";
 import Head from "next/head";
-import { useRouter } from "next/router";
 import { useLanguage } from "../../contexts/LanguageContext";
 import { useEffect, useState } from "react";
 import { fetchEbookIndex, normalizeBook, markdownToBlocks, resolvePath } from "../../lib/r2";
@@ -122,7 +120,7 @@ export default function EbookPage({ meta = {}, previewBlocksZh = [], previewBloc
     setLoadingFull(false);
   };
 
-  const toc = previewBlocks.filter((b) => b.type === "h2").map((b, idx) => ({ text: b.text, level: 2 }));
+  const toc = previewBlocks.filter((b) => b.type === "h2").map((b, _idx) => ({ text: b.text, level: 2 }));
   const canReadFull = isFree || purchased;
 
   const renderBlock = (block, idx) => {

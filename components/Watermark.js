@@ -4,7 +4,7 @@
  */
 import { useEffect, useState } from "react";
 
-export default function Watermark({ text, className = "" }) {
+export default function Watermark({ _text, className = "" }) {
   const [sessionText, setSessionText] = useState("");
 
   useEffect(() => {

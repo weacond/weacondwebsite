@@ -76,7 +76,7 @@ export default function OptionsPage() {
   const t = expiryDays / 365;
   const chain = useMemo(
     () => computeOptionChain({ symbol, spot, iv, r, t }),
-    [symbol, spot, iv, r, expiryDays]
+    [symbol, spot, iv, r, t]
   );
 
   // ATM：|moneyness| 最小的一档

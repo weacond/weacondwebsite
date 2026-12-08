@@ -9,7 +9,7 @@ import Head from "next/head";
 import SeoHead from "../components/SeoHead.js";
 import Link from "next/link";
 import { useRouter } from "next/router";
-import { STRATEGY_REGISTRY, histogram, rsi, macd, stochastic, supertrend, cci, roc, adx, mfi, cmf, signalConsensus, optimizeStrategy, backtestFingerprint, verifyFingerprint } from "../lib/backtest";
+import { STRATEGY_REGISTRY, histogram, rsi, macd, stochastic, supertrend, cci, roc, adx, mfi, cmf, signalConsensus, optimizeStrategy } from "../lib/backtest";
 import { PRESET_MARKETS, generateMockCandles, runFullBacktest } from "../lib/marketdata";
 import { riskProfileFromEquity, kellyFraction, fractionalKelly, riskBudget, probabilityOfRuin, maxDrawdownStats } from "../lib/risk.js";
 import { assessWinRate } from "../lib/winRateStats.js";
@@ -438,7 +438,7 @@ export default function BacktestPage() {
             {/* 市场+参数 */}
             <div className="bg-white rounded-xl p-6 shadow-sm border border-slate-100 md:col-span-1">
               <h3 className="font-semibold mb-4 text-sm uppercase tracking-wider text-slate-400">{L.market}</h3>
-              <select value={preset} onChange={(e) => setPreset(e.target.value)} className="w-full px-3 py-2 border rounded-lg text-sm mb-4">
+              <select value={preset} onChange={(e) => setPreset(e.target.value)} aria-label={lang === "en" ? "Market preset" : "市场预设"} className="w-full px-3 py-2 border rounded-lg text-sm mb-4">
                 <option value="REAL">{lang === "en" ? "Real data (Alpha Vantage)" : "真实行情（Alpha Vantage）"}</option>
                 {Object.entries(PRESET_MARKETS).map(([k, v]) => (<option key={k} value={k}>{v.label}</option>))}
               </select>

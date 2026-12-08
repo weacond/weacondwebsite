@@ -28,8 +28,8 @@ export default function VolDragPage() {
     [returnsStr],
   );
 
-  const res = useMemo(() => dragSummary(returns, initial), [returnsStr, initial]);
-  const band = useMemo(() => dragBand(returns), [returnsStr]);
+  const res = useMemo(() => dragSummary(returns, initial), [returns, initial]);
+  const band = useMemo(() => dragBand(returns), [returns]);
 
   const applyPreset = (p) => {
     setReturnsStr(p.returns.join(", "));

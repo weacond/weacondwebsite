@@ -80,7 +80,7 @@ export default function PricingPage() {
             <div className="grid md:grid-cols-2 gap-4 text-sm text-slate-600">
               <div>💳 <strong>{L.payCredit}</strong> — Visa/MC/Amex</div>
               <div>🏦 <strong>{L.payBank}</strong> — {L.payBankNote}</div>
-              <div>📱 <strong>Touch 'n Go</strong></div>
+              <div>📱 <strong>Touch &apos;n Go</strong></div>
               <div>🌐 <strong>PayPal</strong></div>
               <div>₿ <strong>USDT</strong>{L.payUsdtSoon}</div>
               <div>📧 <strong>{L.payInvoice}</strong></div>

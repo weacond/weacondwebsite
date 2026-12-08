@@ -47,7 +47,7 @@ export default function LoginPage() {
     }
 
     try {
-      const { data, error: supaErr } = await client.auth.signInWithPassword({
+      const { _data, error: supaErr } = await client.auth.signInWithPassword({
         email,
         password,
       });
@@ -82,7 +82,7 @@ export default function LoginPage() {
     }
 
     try {
-      const { data, error: supaErr } = await client.auth.signUp({
+      const { _data, error: supaErr } = await client.auth.signUp({
         email,
         password,
         options: {

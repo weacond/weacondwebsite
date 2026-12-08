@@ -37,8 +37,9 @@
 2. `cp .env.example .env.local`
 3. Fill in R2 / Supabase / Stripe config
 4. `npm run dev`
-5. `STATIC_EXPORT=true npm run build`
-6. `npm run deploy`
+5. `npm run build`（prebuild 先跑 checkLeak 拦密钥泄漏 + generateSitemap）
+6. `npm run lint`（ESLint 零警告棘轮 `--max-warnings 0`；CI deploy.yml test job 同步门禁）
+7. `npm run deploy`
 
 ## Data Flow
 

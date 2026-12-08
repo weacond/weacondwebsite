@@ -100,6 +100,9 @@ export default function VerifyPage() {
     if (!norm.valid) { setResult({ status: "invalid", reason: norm.reason }); return; }
     setResult(verifyLedgerEntry(norm.entry));
     setDeepLinkFresh(true);
+  // 深链校验只以实际消费的 router.query.payload 为键；加整个 router.query
+  // 会因身份不稳在 effect 链里重复校验；L 文案语言切换无需重校验。
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [router.isReady, router.query.payload]);
 
   const handleVerify = () => {

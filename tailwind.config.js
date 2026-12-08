@@ -15,7 +15,7 @@ module.exports = {
         accent: '#7C3AED'
       },
       fontFamily: {
-        sans: ['Inter', 'system-ui', 'sans-serif']
+        sans: ['var(--font-inter, system-ui)', 'system-ui', 'sans-serif']
       },
       animation: {
         fadeIn: 'fadeIn 600ms ease-out forwards'

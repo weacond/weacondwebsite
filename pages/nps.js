@@ -98,6 +98,7 @@ export default function NpsPage() {
                 value={reason}
                 onChange={(e) => setReason(e.target.value)}
                 placeholder={L.reasonPlaceholder}
+                aria-label={lang === "en" ? "Reason for score" : "打分理由"}
                 rows={3}
                 maxLength={500}
                 className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-200 mb-4 resize-none"

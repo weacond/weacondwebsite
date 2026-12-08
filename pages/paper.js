@@ -69,6 +69,8 @@ export default function PaperPage() {
   };
 
   // 落地即盯市：进入 /paper 自动用最新价更新持仓，浮动盈亏即时真实化
+  // 进入页面即盯市一次；refreshPrices 每渲染重建，入依赖会每次渲染重复 fetch——有意 mount-once。
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => { refreshPrices(); }, []);
 
   // 观察列表实时/演示价（无 key 时演示兜底）
@@ -106,6 +108,9 @@ export default function PaperPage() {
 
   useEffect(() => {
     if (tab === "watchlist" && Object.keys(wlPrices).length === 0) loadWatchlist();
+    // 仅首次进 tab 且无价时拉；loadWatchlist 每渲染重建，入依赖会在加载完成前
+    // 重复并发 fetch（空判断挡不住在途请求）——有意。
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tab]);
 
   // 交易绩效分析：从已平仓交易算胜率 / 利润因子 / 平均盈亏 / 期望值 / 最佳最差
