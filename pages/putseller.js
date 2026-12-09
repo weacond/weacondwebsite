@@ -132,7 +132,7 @@ export default function PutSellingPage() {
               name: t.title,
               description: t.description,
               brand: { "@type": "Brand", name: "Weacond" },
-            }),
+            }).replace(/</g, "\\u003c"),
           }}
         />
       </Head>

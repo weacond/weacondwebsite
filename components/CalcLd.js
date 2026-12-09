@@ -24,7 +24,8 @@ export default function CalcLd({ slug }) {
     <Head>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(ld) }}
+        // 转义 '<' 防 </script> 闭合注入——与 lib/jsonLd toScript/StructuredData 同模式
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(ld).replace(/</g, "\\u003c") }}
       />
     </Head>
   );
