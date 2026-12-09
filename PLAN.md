@@ -108,7 +108,7 @@
 | API Sandbox / 开发者门户 | 卖“确定性”给 B 端 | Pages `/api` | 需新写（Phase 2–3） | 需 **API 使用条款**（已在 ToS §5）+ 速率限制 |
 | 策略市场 / 创作者分成 | 上架/审核/结算 | Supabase + R2 | 需新写（Phase 3） | **创作者合同模板**（原创性/风险披露/分成） |
 | 复制交易 / 代下单 | 自动执行 | 券商 API | **Phase 4，且必须先做牌照评估** | **Route C：需金融牌照 + KYC/AML**，暂不做 |
-| 突发消息/宏观简报 | 抓取+推送 | Web Push / 邮件 | `NEXT_PUBLIC_USE_WEB_PUSH`（已留接口） | 内容免责声明 + 不得构成投资建议 |
+| 突发消息/宏观简报 | 抓取+推送 | Web Push / 邮件 | ✅ 代码已落地（波九）：新闻线 `/api/cron/news-alerts` + 宏观线 `lib/macroBriefing.js`/`lib/macroBriefingData.js` + `/api/cron/macro-briefing` + `.github/workflows/cron-macro-briefing.yml`；余下 = 配 VAPID/数据密钥 + 取消 workflow schedule 注释（见 `.env.example` 宏观简报段） | 内容免责声明 + 不得构成投资建议（简报恒带 disclaimer，推送正文恒带短免责声明——测试锁死） |
 
 ---
 

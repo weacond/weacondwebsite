@@ -46,7 +46,7 @@
 ## 4. 接口面（~40 个 `/api/*`，`pages/api/`）
 - **后台（fail-closed）**：`admin/{audit,review,settle,privacy,tickets}`
 - **收款/订阅**：`checkout`、`checkout/webhook`、`manage-subscription`、`subscription-status`、`purchases`
-- **告警/cron**：`alerts`、`cron/alerts`、`cron/alerts/health`、`cron/news-alerts`、`push`、`news-alerts`、`news-headlines`
+- **告警/cron**：`alerts`、`cron/alerts`、`cron/alerts/health`、`cron/news-alerts`、`cron/macro-briefing`（波九·宏观简报每日推送）、`push`、`news-alerts`、`news-headlines`
 - **内容/电子书**：`download`、`ebook-content`、`signals`、`marketdata`
 - **市场/分润**：`marketplace`、`strategies`、`strategies/[id]`、`strategies/[id]/purchase`、`strategies/owned`
 - **用户/反馈**：`auth`、`nps`、`digest`、`send-digest`、`privacy-request`、`support`
