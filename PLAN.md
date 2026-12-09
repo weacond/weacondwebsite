@@ -386,3 +386,41 @@ certified history / attested ledger」可信模型，是蓝图「不可证伪的
    lint EXIT 0 · build EXIT 0。
 7. **后续**：Phase C 公开账本页直接复用本模块（建链→发布 head 锚点→页面重验 + 断点展示）；
    锚点的「对外发布渠道」（git 提交/博客/推文）随 Phase B 数据管道确定。
+
+## 附录 J — Phase B 数据层落地（2026-12-10）：schema + 结算管道 + 数据源选型
+
+**交付**（详见 `docs/PHASEB_PLAN.md`）：
+1. `supabase/signal_ledger.sql`：`signal_ledger`（append-only 账本：条目侧 18 列与
+   `LEDGER_ROW_COLUMNS` 一一对应；`issued_at` 存 text 保 round-trip 逐字符保真；**发行不可变
+   trigger**——update 只许动 outcome/outcome_invalid/settled_at/settle_meta/updated_at；
+   RLS 公开读 + 零 anon 写策略）+ `ledger_chain_anchors`（链头锚点登记：head 64-hex +
+   channel 枚举 + anchor_ref 外链，Phase C 发布渠道的数据面）。
+2. `lib/ledgerStore.js`（纯函数优先 + client 注入 + fail-closed）：`entryToRow`/`rowToEntry`
+   （复用 normalizeSignalEntry 单一事实源，PG numeric 字符串容错）、`scoreOutcome`
+   （判定顺序 already_settled > stop > target > horizon > open；**亏损优先**：倒挂阈值双触记
+   stop；坏价/坏时刻一律显式 reason，绝不猜）、`planSettlement`（批量分桶 settled/open/
+   noPrice/invalid/error 互斥）、`loadOpenEntries`/`writeOutcome`（no_client 降级；回写载荷列
+   = trigger 白名单）。
+3. `pages/api/cron/settle-ledger.js`：结算 cron（edge + toEdge + cronGuard；恒 200 不 500；
+   未配密钥 inert 降级）。取价只用 `fetchRealCandlesStrict`（AV → yfinance 兜底，**绝不用
+   mock 价结算**；取不到价进 no_price 桶顺延）；settle_meta 按符号落真实来源 + priceMode:"strict"。
+4. **数据源选型结论**（2026-12 调研，PHASEB_PLAN §1）：结算只需标的现价 → **零新增成本**
+   （AV 免费层 25 req/day 够用）；期权链 API（Massive/原 Polygon $29+m、EODHD $39.99、
+   Intrinio $150+）推迟到 Phase C 需要合约级展示时再决策；实时报价永远不买。
+
+**测试与变异审查**：
+- `tests/ledgerStore.test.mjs` **34/34** + `tests/signalLedgerSchema.test.mjs` **11/11**
+  （SQL↔代码**双向**列比对；trigger 白名单逐列覆盖检查——新增列漏锁即红）。
+- 三轮变异全部被捕获：① issued_at text→timestamptz（红）② trigger 摘掉 direction 锁（红）
+  ③ 删 already_settled 幂等保护（红）；还原后 45/45 复绿、MUTANT 零残留。
+  教训：变异 ③ 的 `git checkout` 还原对**未跟踪新文件**静默失效（MUTANT 一度残留）——
+  新文件变异审查必须用编辑器显式还原并 grep 复核。
+- fixture 语义纠错：BASE 曾按「short-premium 口径」（target<stop）配 long 方向条目，
+  暴露测试自身 fixture 错误——权利金语义以 gradeSignal 的 dir 口径为准（long premium：
+  stop 在下/target 在上；short premium 镜像）。
+
+**验证**：`npm test` **3255/3255**（0 fail 0 skipped；基线 3210 + 本波 45）· `npm run lint`
+EXIT 0 · `next build` EXIT 0（`/api/cron/settle-ledger` 进 edge 出包）。
+
+**门禁（用户决策）**：Supabase 密钥 + SQL 执行；cron 部署（LEDGER_SETTLE_CRON_SECRET）；
+集成验收「发行→结算→汇总」。Phase C 页面复用 buildChain/verifyChain + anchors 表。

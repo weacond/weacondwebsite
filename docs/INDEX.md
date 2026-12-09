@@ -1,6 +1,6 @@
 # 文档索引（Docs Index）
 
-> 全局主计划以根目录 `PLAN.md` 为唯一事实来源；本索引汇总其余文档。最后更新：2026-12-10（信号账本防篡改哈希链 `lib/ledgerChain.js` 落地，PLAN.md 附录 I；第四轮市场调研 `docs/MARKET_RESEARCH_2026-12.md`：AI 代理分发新支柱 + llms.txt，附录 H）。
+> 全局主计划以根目录 `PLAN.md` 为唯一事实来源；本索引汇总其余文档。最后更新：2026-12-10（Phase B 数据层落地：`supabase/signal_ledger.sql` + `lib/ledgerStore.js` + 结算 cron + 数据源选型 `docs/PHASEB_PLAN.md`，PLAN.md 附录 J；此前：信号账本防篡改哈希链 `lib/ledgerChain.js`，附录 I；第四轮市场调研 `docs/MARKET_RESEARCH_2026-12.md`，附录 H）。
 
 ## 速览 / 总入口（30 分钟，先读这份）
 - [docs/PROJECT_BRIEF.md](PROJECT_BRIEF.md) — **工程师级速览 / 总入口**：产品 → 架构 → 代码布局 → 子系统 →
@@ -19,6 +19,8 @@
 - [docs/launch-checklist.md](launch-checklist.md) — 价格告警 + Web Push 上线进度清单（专题，非总清单）。
 - [docs/FUTURE_DIRECTION.md](FUTURE_DIRECTION.md) — **定位转向与开发书（2026-12-09）**：「可验证的期权收入平台」定位 +
   市场调研证据 + Phase A–G 路线图（含验收标准）+ 砍掉清单 + KPI。**决定下一波方向前先看这份。**
+- [docs/PHASEB_PLAN.md](PHASEB_PLAN.md) — **Phase B 数据层方案（2026-12-10）**：期权/行情数据源选型对比（2026-12 调研，
+  结论 = 零新增成本）+ 发行→结算→链→锚点管道架构 + schema 摘要 + 诚实不变量 + 门禁清单。**动数据层前先看这份。**
 
 ## 规划子手册（docs/plans/）
 以下文件由 `PLAN.md` 合并取代，保留作细节参考；**冲突时以 `PLAN.md` 为准**。
