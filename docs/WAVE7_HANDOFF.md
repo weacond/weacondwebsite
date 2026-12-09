@@ -1,5 +1,20 @@
 # 波七交接文档（i18n EN 运行时 CJK 泄漏审计）— 2026-12-09 第二批交接
 
+> **✅ 2026-12-09 第三批已完结（本归档仅作过程备忘，新工作请读 DEV_HANDOVER.md）**
+> 下表「剩余 7 路由」已全部修复：i18nEn **145/145**、全量 e2e **427/427 ×2**、
+> `e2e/i18nEn.spec.mjs` 已入库（commit `70fef18`，18 files +496/−145）。
+> 修法落地：/backtest（PRESET labelEn + dsr/pwf lang 透传 + 渲染期取 *En）、
+> /csp-wheel（cspYield/wheelAsymmetry/rollTiming lang 尾参）、/launchcheck
+> （READINESS_CHECKS 22 项+legal 增 labelEn/whereEn/hintEn，assessReadiness 透传）、
+> /mcp（tools.js 12 工具 titleEn/descriptionEn + listToolDefs 条件透传）、
+> /signals（SIGNALS 移入 useMemo([lang, techResults])，computeSignalScore 传 lang）、
+> /signals/[ticker]（rationaleEn/disclaimerEn 渲染）、/support-resistance（lang 尾参）。
+> **新教训**：/macro 泄漏是 mount fetch 陈旧闭包把 zh 烘焙进 state——单跑 e2e 假绿
+> （300ms 快照早于 fetch 完成），全量并发才捕获。修法是 note state 只存原始事实、
+> 文案渲染期按 lang 计算；**验证 i18n 修复必须跑全量套件，勿信单跑绿**。
+> 环境备忘（仍有效）：提交严禁 heredoc（会卡终端），消息写 /tmp/msg.txt → `git commit -F`；
+> 2026-12-09 起 git 身份已配置（Kendrick + GitHub noreply），新提交作者不再是主机名邮箱。
+
 > 用途：供**新会话**无缝续接波七剩余工作。上一会话因 oMLX 上下文墙中断（已调 96K，10 模型全部 98304 验证过）。
 
 ## 当前基线（全部验证过，已提交）
