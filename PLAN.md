@@ -457,3 +457,35 @@ IDENTICAL、MUTANT 零残留。教训：等价变异体要先判「是否改变�
 **剩余（硬门禁，用户决策）**：Supabase 密钥 + SQL 执行；cron 部署（LEDGER_SETTLE_CRON_SECRET）；
 集成验收「POST 发行 → cron 结算 → GET 汇总」。下一步链式项：Phase C 公开账本页（复用
 buildChain/verifyChain/verifyChainLinks + anchors 表 + GET 数据面）。
+
+## 附录 L：波十七 — Phase C 公开账本页（数据面端点 + /track-record）（2026-12-10）
+
+附录 K「下一步链式项」的同日执行：Phase C 代码层落地（不新增阶段）。
+
+1. **数据面**：`pages/api/public/ledger.js`（GET only，edge runtime）——anon client（RLS 公开读，
+   绝不 service_role 上公开路径）；IP 限流（`PUBLIC_LEDGER_RATE_LIMIT_PER_MIN` 默认 60/min）；
+   seq 升序 ≤1000 条；响应 `{ entries（rowToEntry 归一 + gradeSignal 评级）, summary, chain,
+   anchor（最新一条）, verification（verifyChain 三态）, invalidRows }`；未配 Supabase → 200
+   `dev:true` 冷启动（genesis 链头 + undetermined——「账本年龄 0 天」即叙事，绝不谎称有数据）；
+   查询 error/throw → 502 `db_error`（errorEnvelope，恒不 500、细节不外泄）。坏行不入链但计数可见。
+2. **页面**：`pages/track-record.js`——含亏损列表、R 倍数/收益率（returnPct 百分数口径，无二次缩放）、
+   demo 标注、指纹截断 + `/verify` 重验入口、链头锚点展示、**浏览器独立重验**（页面不信 API 的
+   verification——用 ledgerChain 纯函数从 entries 重算 head 再与锚点比对，三态诚实呈现）。
+   注册 `CORE_ROUTES`（priority 0.7/weekly）+ sitemap 重生成（128 条 URL）。
+3. **测试**：`tests/publicLedgerApi.test.mjs`（8 例：405/冷启动/正常读+链头确定性/坏行计数/
+   锚点 verified 与 mismatch/无锚点 undetermined/502 双路径/本地重验一致）+
+   `tests/trackRecordPage.guard.test.mjs`（5 例：buildChain/verifyChain 真实调用、数据源消费、
+   冷启动叙事与 /verify 入口双语、无 console、CORE_ROUTES+sitemap 实存、zh/en 键对称）。
+
+**变异审查（4 变异，全红）**：① 冷启动 `dev:true→false` → 红 ✓ ② 删 `invalidRows++` → 红 ✓
+③ 移除 `ledgerRes.error` 守卫 → 红 ✓ ④ 页面改信 API verification（删本地 verifyChain 调用）→ 红 ✓；
+还原后 13/13 复绿、diff IDENTICAL、MUTANT 零残留。无等价变异体（本波 4/4 全捕获）。
+
+**验证（真实 EXIT，非管道尾）**：`npm test` **3292/3292**（0 fail 0 skipped；= 3278 上波基线 +
+本波 13 + apiErrorLeak 守卫按路由文件生成对新端点 +1——差 1 同波十六口径，非回归）·
+`npm run lint` EXIT 0 · `next build` EXIT 0（`/track-record` 静态出包 6 kB；
+`/api/public/ledger` edge 88.9 kB）。
+
+**剩余（硬门禁，用户决策）**：Supabase 密钥 + SQL 执行（含 anchors 表写入渠道）；集成验收
+「发行 → 锚点 → 公开页 verified」。未做（如实披露）：校准图、dataMode 图例、verifyChainLinks
+逐条断点展示——账本非空后有意义时再补。

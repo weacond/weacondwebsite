@@ -101,14 +101,19 @@
 - **依赖**：⚠️ 用户 Supabase 密钥（既有门禁）+ cron 部署；期权数据源决策已给出默认路线（零成本），
   合约级展示需求出现时再确认 Massive Starter（§7 风险 2 半解除）。
 
-### Phase C — 公开账本页
-- `/verify` 扩展或新 `/track-record`：公开列表**含亏损**、R 倍数、校准图、dataMode 标注、指纹验证入口。
-- **防篡改地基已就绪**：`lib/ledgerChain.js`（波十四）——建链 `buildChain` → 发布 head 锚点 →
-  页面重验 `verifyChain` + 断点展示 `verifyChainLinks`；本模块把 Koryu/ChainRated 式哈希链
-  模型落到本站账本（PLAN.md 附录 I）。Phase C 页面直接复用，无需重造。
-- **验收**：账本为空时冷启动诚实文案（「账本年龄 0 天」本身就是叙事）；build 绿；公开页 head
-  锚点与 `verifyChain` 重验一致。
-- **依赖**：Phase B。
+### Phase C — 公开账本页 🟡 数据面 + 页面代码层落地（2026-12-10，波十七），待密钥门禁
+- **已落地（代码层）**：`/api/public/ledger`（公开只读端点：anon RLS 读、IP 限流、未配 → 200
+  `dev:true` 冷启动降级、查询失败 → 502 db_error 不泄漏细节）+ `/track-record` 公开账本页
+  （含亏损列表、R 倍数/收益率、demo 标注、指纹截断 + `/verify` 重验入口、链头锚点展示、
+  **浏览器独立重验**——页面用 `lib/ledgerChain` 纯函数重算 head 再比对，不信任 API 响应；
+  三态 verified/mismatch/undetermined 诚实呈现，无锚点绝不谎称 verified）。
+- `/verify` 保持单条粘贴重验宿主不变；账本页另立 `/track-record`（已注册 CORE_ROUTES + sitemap）。
+- **防篡改地基复用**：`lib/ledgerChain.js`（波十四）buildChain/verifyChain——本波页面直接消费，零重造。
+- **未做（如实披露）**：校准图、dataMode 图例、逐条 chainHash 断点展示（verifyChainLinks 路径）
+  未上页——账本非空且 anchors 表有数据后再补，冷启动期无意义。
+- **验收**：账本为空时冷启动诚实文案（「账本年龄 0 天」本身就是叙事）✅；build 绿 ✅；
+  公开页 head 锚点与 `verifyChain` 重验一致 ✅（守卫测试锁定）；集成验收待 Supabase 密钥。
+- **依赖**：Phase B（密钥门禁）。
 
 ### Phase D — 诚实契约页（可与 B/C 并行）✅ 波十三落地（2026-12-09）
 - 把 complianceCopy 守卫规则产品化为公开页：「本站文案经机器审查，禁止以下承诺型表述」。
