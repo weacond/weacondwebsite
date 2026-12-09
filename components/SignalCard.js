@@ -43,7 +43,7 @@ export default function SignalCard({ signal }) {
   // 可解释性：reason（DEMO）或 rationale（computeSignalScore 的字典）
   let reason = s.reason;
   if (!reason && s.rationale && typeof s.rationale === "object") {
-    reason = Object.values(s.rationale).filter(Boolean).join("；");
+    reason = Object.values(s.rationale).filter(Boolean).join(lang === "en" ? "; " : "；");
   }
 
   const scoreColor =

@@ -30,6 +30,7 @@ export default function SupportResistancePage() {
     tolerancePct: Number(tolerancePct),
     bufferPct: Number(bufferPct),
     confirmBars: Number(confirmBars),
+    lang, // lib 读 o.lang：EN 模式输出英文 assumptions（缺省 zh，向后兼容）
   });
 
   const stateMeta = {

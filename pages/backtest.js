@@ -440,7 +440,7 @@ export default function BacktestPage() {
               <h3 className="font-semibold mb-4 text-sm uppercase tracking-wider text-slate-400">{L.market}</h3>
               <select value={preset} onChange={(e) => setPreset(e.target.value)} aria-label={lang === "en" ? "Market preset" : "市场预设"} className="w-full px-3 py-2 border rounded-lg text-sm mb-4">
                 <option value="REAL">{lang === "en" ? "Real data (Alpha Vantage)" : "真实行情（Alpha Vantage）"}</option>
-                {Object.entries(PRESET_MARKETS).map(([k, v]) => (<option key={k} value={k}>{v.label}</option>))}
+                {Object.entries(PRESET_MARKETS).map(([k, v]) => (<option key={k} value={k}>{lang === "en" ? (v.labelEn || v.label) : v.label}</option>))}
               </select>
               {preset === "REAL" && (
                 <div className="mb-4">
@@ -621,7 +621,7 @@ export default function BacktestPage() {
                 <span>{L.startDate}: {result.candles.startDate}</span>
                 <span>{L.endDate}: {result.candles.endDate}</span>
                 <span>{L.candles}: {result.candles.count}</span>
-                <span>{L.strategy}: {result.strategyName}</span>
+                <span>{L.strategy}: {lang === "en" ? (result.strategyNameEn || result.strategyName) : result.strategyName}</span>
                 <span className="inline-flex items-center gap-1">
                   <span className="inline-block w-3 h-0.5 bg-red-400"></span>
                   {L.drawdownOverlay}
@@ -1051,7 +1051,7 @@ export default function BacktestPage() {
                 const a = ec[i - 1]?.value, b = ec[i]?.value;
                 if (Number.isFinite(a) && Number.isFinite(b) && a > 0) per.push(b / a - 1);
               }
-              const dsr = deflatedSharpeSummary({ returns: per, nTrials: dsrTrials });
+              const dsr = deflatedSharpeSummary({ returns: per, nTrials: dsrTrials }, lang);
               if (!dsr.valid) return null;
               const vColor = dsr.verdict === "significant" ? "text-green-600"
                 : dsr.verdict === "marginal" ? "text-orange-500"
@@ -1139,7 +1139,7 @@ export default function BacktestPage() {
                 const a = ec[i - 1]?.value, b = ec[i]?.value;
                 if (Number.isFinite(a) && Number.isFinite(b) && a > 0) per.push(b / a - 1);
               }
-              const pwf = purgedWalkForward({ returns: per, folds: pwfFolds, purge: 1, embargo: 1 });
+              const pwf = purgedWalkForward({ returns: per, folds: pwfFolds, purge: 1, embargo: 1 }, lang);
               if (!pwf.valid) return null;
               const vColor = pwf.verdict === "consistent" ? "text-green-600"
                 : pwf.verdict === "fragile" ? "text-red-600"
@@ -1331,7 +1331,7 @@ export default function BacktestPage() {
                 <b>{result.dataSource === "live"
                   ? (lang === "en" ? "Data source: LIVE (Alpha Vantage)" : "数据来源：实时行情（Alpha Vantage）")
                   : (lang === "en" ? "Data source: DEMO / illustrative" : "数据来源：演示 / 示意数据")}</b>
-                · {result.marketLabel}
+                · {lang === "en" ? (result.marketLabelEn || result.marketLabel) : result.marketLabel}
               </p>
               <p>{L.commission}: {(config.commission * 100).toFixed(3)}% | {L.slippage}: {(config.slippage * 100).toFixed(3)}% | {L.capital}: ${config.initialCapital.toLocaleString()}</p>
               <p className="mt-2 text-xs text-amber-600 italic">{L.disclaimer}</p>

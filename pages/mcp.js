@@ -177,9 +177,12 @@ export default function McpPage() {
   const [copied, setCopied] = useState("");
   const [query, setQuery] = useState("");
   const q = query.trim().toLowerCase();
+  // EN 模式搜索/渲染优先英文字段（titleEn/descriptionEn；缺失回退中文——兼容旧注册表条目）
+  const tTitle = (t) => (lang === "en" ? t.titleEn || t.title : t.title);
+  const tDesc = (t) => (lang === "en" ? t.descriptionEn || t.description : t.description);
   const shown = q
     ? tools.filter((t) =>
-        [t.name, t.category, t.title, t.description].some((f) =>
+        [t.name, t.category, tTitle(t), tDesc(t)].some((f) =>
           String(f).toLowerCase().includes(q)
         )
       )
@@ -286,12 +289,12 @@ export default function McpPage() {
                     <code className="font-mono text-sm font-semibold text-indigo-600">
                       {t.name}
                     </code>
-                    <span className="text-xs text-slate-400">{t.title}</span>
+                    <span className="text-xs text-slate-400">{tTitle(t)}</span>
                     <span className="ml-auto text-[10px] uppercase tracking-wide text-slate-300">
                       {t.category}
                     </span>
                   </div>
-                  <p className="text-xs text-slate-500 mt-1 leading-relaxed">{t.description}</p>
+                  <p className="text-xs text-slate-500 mt-1 leading-relaxed">{tDesc(t)}</p>
                   {mcpPageHref(t.name) ? (
                     <Link
                       href={mcpPageHref(t.name)}

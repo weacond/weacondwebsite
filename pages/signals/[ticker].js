@@ -29,8 +29,15 @@ export default function TickerSignalPage({ signal }) {
   const { lang } = useLanguage();
   const L = lang === "en" ? en : zh;
   const pct = (n) => `${Math.round(Number(n) * 100)}%`;
+  // EN 模式用 rationaleEn（buildTickerLanding 构建期烘焙的英文 rationale）；ZH 保持原 JSON 呈现不变。
   const rationale =
-    typeof signal.rationale === "string" ? signal.rationale : JSON.stringify(signal.rationale);
+    lang === "en"
+      ? typeof signal.rationaleEn === "string"
+        ? signal.rationaleEn
+        : Object.values(signal.rationaleEn || signal.rationale || {}).join("; ")
+      : typeof signal.rationale === "string"
+        ? signal.rationale
+        : JSON.stringify(signal.rationale);
   // §0{oo}：SSG 可索引落地页——补 canonical/OG/robots（社交爬虫不执行 JS，OG 必须在初始 HTML）；
   // desc 单一事实源（meta description 与 og:description 共用，防口径漂移）
   const desc =
@@ -108,7 +115,7 @@ export default function TickerSignalPage({ signal }) {
             <p className="text-sm text-slate-500 mt-2">{rationale}</p>
           </div>
 
-          <p className="text-xs text-slate-400 mt-6 leading-relaxed">{signal.disclaimer}</p>
+          <p className="text-xs text-slate-400 mt-6 leading-relaxed">{lang === "en" ? (signal.disclaimerEn || signal.disclaimer) : signal.disclaimer}</p>
           <Link
             href="/pricing"
             className="inline-block mt-4 text-sm text-indigo-600 hover:underline"

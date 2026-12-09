@@ -81,14 +81,14 @@ export default function MacroPage() {
   const [vix, setVix] = useState(DEMO_INDICATORS.vix);
   const [dataSource, setDataSource] = useState("demo");
   const [loadingVix, setLoadingVix] = useState(false);
-  const [vixNote, setVixNote] = useState("");
+  const [vixNote, setVixNote] = useState(null); // 原始事实 {kind,…}；文案渲染期按当前 lang 计算（防 mount 闭包烘焙 zh）
   const [vixSeries, setVixSeries] = useState([]);
   const [fred, setFred] = useState(null);
   const [fredLive, setFredLive] = useState(null);
-  const [fredNote, setFredNote] = useState("");
+  const [fredGot, setFredGot] = useState(null); // FRED 取到的系列数（null=无备注）；文案渲染期按 lang 计算
   const [yieldCurve, setYieldCurve] = useState(DEMO_YIELD_CURVE);
   const [yieldLive, setYieldLive] = useState(null);
-  const [yieldNote, setYieldNote] = useState("");
+  const [yieldNote, setYieldNote] = useState(null); // 原始事实 {kind,…}；文案渲染期按当前 lang 计算（防 mount 闭包烘焙 zh）
 
   // 用当前 VIX（演示或真实）重新评估宏观状态；其余指标暂用演示占位
   const MACRO = assessMacroState({ ...DEMO_INDICATORS, vix });
@@ -97,24 +97,59 @@ export default function MacroPage() {
   const priceRegime = marketRegime(DEMO_MARKET_RETURNS, { vix, periods: 252 });
   const priceRegimeLabel = PRICE_REGIME_LABELS[priceRegime.regime] || PRICE_REGIME_LABELS.range;
 
+  // 备注文案渲染期计算（state 只存原始事实）——mount 时 fetch 闭包捕获的 lang 可能是过期的 zh，
+  // 把语言烘焙进 state 会在 EN 模式泄漏中文（/macro e2e 实锤）；渲染期计算则跟随语言切换自动纠正。
+  const vixNoteText = !vixNote
+    ? ""
+    : vixNote.kind === "live"
+      ? (lang === "en" ? `VIX ${vixNote.close} (live, ${vixNote.date})` : `VIX ${vixNote.close}（实时 · ${vixNote.date}）`)
+      : vixNote.kind === "demo"
+        ? (lang === "en" ? "No API key configured — showing demo VIX" : "未配置 API key — 显示演示 VIX")
+        : vixNote.kind === "http"
+          ? (lang === "en" ? `Market API returned ${vixNote.status}` : `行情接口返回 ${vixNote.status}`)
+          : vixNote.kind === "noData"
+            ? (lang === "en" ? "No VIX data returned" : "未获取到 VIX 数据")
+            : (lang === "en" ? "Failed to load VIX" : "VIX 加载失败");
+  const fredNoteText =
+    fredGot == null
+      ? ""
+      : fredGot === 0
+        ? (lang === "en"
+            ? "FRED macro data unavailable (set FREDSERIESKEY / ALPHA_VANTAGE_API_KEY to enable)."
+            : "FRED 宏观数据暂不可用（配置 FREDSERIESKEY / ALPHA_VANTAGE_API_KEY 后可启用）。")
+        : (lang === "en"
+            ? `Live FRED macro data: ${fredGot}/4 series.`
+            : `FRED 实时宏观数据：已获取 ${fredGot}/4 系列。`);
+  const yieldNoteText = !yieldNote
+    ? ""
+    : yieldNote.kind === "live"
+      ? (lang === "en" ? `Live treasury yields · ${yieldNote.date}` : `实时国债收益率 · ${yieldNote.date}`)
+      : yieldNote.kind === "demo"
+        ? (lang === "en" ? "Demo yields — no FRED key configured" : "演示收益率 — 未配置 FRED key")
+        : yieldNote.kind === "nodata"
+          ? (lang === "en" ? "No FRED treasury data returned" : "FRED 未返回国债数据")
+          : yieldNote.kind === "http"
+            ? `${yieldNote.status}`
+            : (lang === "en" ? "Failed to load yield curve" : "收益率曲线加载失败");
+
   // 拉取真实 VIX（Alpha Vantage）；无 key 时接口返回演示数据并标 live:false，此处诚实标注
   const loadRealVix = async () => {
-    setLoadingVix(true); setVixNote("");
+    setLoadingVix(true); setVixNote(null);
     try {
       const res = await fetch("/api/marketdata?symbol=VIX&interval=Daily&months=3");
-      if (!res.ok) throw new Error(`${lang === "en" ? "Market API returned" : "行情接口返回"} ${res.status}`);
+      if (!res.ok) { setVixNote({ kind: "http", status: res.status }); return; }
       const data = await res.json();
       const candles = data.candles || [];
       const last = candles[candles.length - 1];
-      if (!last || !last.close) throw new Error(lang === "en" ? "No VIX data returned" : "未获取到 VIX 数据");
+      if (!last || !last.close) { setVixNote({ kind: "noData" }); return; }
       setVixSeries(candles.map((c) => ({ date: c.date, close: Number(c.close) })));
       setVix(Number(last.close));
       setDataSource(data.live ? "live" : "demo");
       setVixNote(data.live
-        ? (lang === "en" ? `VIX ${last.close} (live, ${last.date?.slice(0, 10)})` : `VIX ${last.close}（实时 · ${last.date?.slice(0, 10)}）`)
-        : (lang === "en" ? "No API key configured — showing demo VIX" : "未配置 API key — 显示演示 VIX"));
-    } catch (e) {
-      setVixNote(e.message || "Failed to load VIX");
+        ? { kind: "live", close: last.close, date: last.date?.slice(0, 10) || "" }
+        : { kind: "demo" });
+    } catch {
+      setVixNote({ kind: "network" });
     } finally {
       setLoadingVix(false);
     }
@@ -129,20 +164,11 @@ export default function MacroPage() {
       const series = data.series || {};
       setFred(series);
       setFredLive(!!data.live);
-      const got = Object.keys(series).length;
-      setFredNote(
-        got === 0
-          ? (lang === "en"
-              ? "FRED macro data unavailable (set FREDSERIESKEY / ALPHA_VANTAGE_API_KEY to enable)."
-              : "FRED 宏观数据暂不可用（配置 FREDSERIESKEY / ALPHA_VANTAGE_API_KEY 后可启用）。")
-          : (lang === "en"
-              ? `Live FRED macro data: ${got}/4 series.`
-              : `FRED 实时宏观数据：已获取 ${got}/4 系列。`)
-      );
+      setFredGot(Object.keys(series).length); // 只存事实（系列数）；备注文案渲染期按当前 lang 计算
     } catch {
       setFred(null);
       setFredLive(null);
-      setFredNote("");
+      setFredGot(null);
     }
   };
 
@@ -150,7 +176,7 @@ export default function MacroPage() {
   const loadYieldCurve = async () => {
     try {
       const res = await fetch("/api/marketdata?fred=DGS1MO,DGS3MO,DGS6MO,DGS2,DGS5,DGS10");
-      if (!res.ok) throw new Error(`${res.status}`);
+      if (!res.ok) { setYieldNote({ kind: "http", status: res.status }); return; }
       const data = await res.json();
       const series = data.series || {};
       const terms = [
@@ -173,16 +199,14 @@ export default function MacroPage() {
         setYieldCurve(curve);
         setYieldLive(!!data.live);
         setYieldNote(data.live
-          ? (lang === "en" ? `Live treasury yields · ${curve[curve.length - 1].date?.slice(0, 10) || ""}` : `实时国债收益率 · ${curve[curve.length - 1].date?.slice(0, 10) || ""}`)
-          : (lang === "en" ? "Demo yields — no FRED key configured" : "演示收益率 — 未配置 FRED key"));
+          ? { kind: "live", date: curve[curve.length - 1].date?.slice(0, 10) || "" }
+          : { kind: "demo" });
       } else {
         setYieldLive(data.live ? false : null);
-        setYieldNote(data.live
-          ? (lang === "en" ? "No FRED treasury data returned" : "FRED 未返回国债数据")
-          : (lang === "en" ? "Demo yields — no FRED key configured" : "演示收益率 — 未配置 FRED key"));
+        setYieldNote(data.live ? { kind: "nodata" } : { kind: "demo" });
       }
-    } catch (e) {
-      setYieldNote(e.message || "Failed to load yield curve");
+    } catch {
+      setYieldNote({ kind: "network" });
     }
   };
 
@@ -285,11 +309,11 @@ export default function MacroPage() {
               </div>
             ))}
           </div>
-          {vixNote && (
-            <p className={`text-xs mb-8 ${dataSource === "live" ? "text-green-600" : "text-amber-600"}`}>{vixNote}</p>
+          {vixNoteText && (
+            <p className={`text-xs mb-8 ${dataSource === "live" ? "text-green-600" : "text-amber-600"}`}>{vixNoteText}</p>
           )}
-          {fredNote && (
-            <p className={`text-xs mb-8 ${fredLive ? "text-green-600" : "text-amber-600"}`}>{fredNote}</p>
+          {fredNoteText && (
+            <p className={`text-xs mb-8 ${fredLive ? "text-green-600" : "text-amber-600"}`}>{fredNoteText}</p>
           )}
 
           {/* VIX 走势迷你图 */}
@@ -319,7 +343,7 @@ export default function MacroPage() {
                 </span>
               </div>
               <YieldCurveSvg data={yieldCurve} />
-              {yieldNote && <p className="text-xs text-slate-400 mt-2">{yieldNote}</p>}
+              {yieldNoteText && <p className="text-xs text-slate-400 mt-2">{yieldNoteText}</p>}
             </div>
           )}
 

@@ -26,9 +26,9 @@ export default function CspWheelPage() {
   const [intrinsic, setIntrinsic] = useState("0");
   const [origPremium, setOrigPremium] = useState("3");
 
-  const y = cspYield({ spot: Number(spot), strike: Number(strike), premium: Number(premium), dte: Number(dte), iv: Number(iv) });
-  const w = wheelAsymmetry({ spot: Number(spot), putStrike: Number(strike), putPremium: Number(premium), callStrike: Number(callStrike), callPremium: Number(callPremium), putDte: Number(dte), callDte: Number(dte) });
-  const r = rollTiming({ premium: Number(premium), intrinsic: Number(intrinsic), dte: Number(dte), origPremium: Number(origPremium) });
+  const y = cspYield({ spot: Number(spot), strike: Number(strike), premium: Number(premium), dte: Number(dte), iv: Number(iv) }, lang);
+  const w = wheelAsymmetry({ spot: Number(spot), putStrike: Number(strike), putPremium: Number(premium), callStrike: Number(callStrike), callPremium: Number(callPremium), putDte: Number(dte), callDte: Number(dte) }, lang);
+  const r = rollTiming({ premium: Number(premium), intrinsic: Number(intrinsic), dte: Number(dte), origPremium: Number(origPremium) }, lang);
   const sevColor = { none: "text-green-700", mild: "text-slate-600", moderate: "text-amber-700", severe: "text-red-700" };
   const rollColor = { hold: "text-green-700", watch: "text-amber-700", now: "text-red-700" };
 

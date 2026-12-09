@@ -12,7 +12,7 @@ import { useLanguage } from "../contexts/LanguageContext";
 import Head from "next/head";
 import SeoHead from "../components/SeoHead.js";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import StaleBadge from "../components/StaleBadge";
 
 
@@ -26,17 +26,8 @@ const UNIVERSE = [
   { ticker: "TSLA", name: "Tesla", fairValueScore: 0.4, technicalScore: 0.35, ivRank: 82, thetaScore: 0.85 },
 ];
 
-// 用信号引擎计算（三引擎加权 → 综合分 + 方向 + 风险 + 可解释性），按 score 降序
-const SIGNALS = UNIVERSE.map((u) => ({
-  ticker: u.ticker,
-  name: u.name,
-  ivRank: u.ivRank,
-  source: "Weacond Engine v0.1",
-  ...computeSignalScore(
-    { fundamental: 0.35, technical: 0.3, volatility: 0.35 },
-    { fairValueScore: u.fairValueScore, technicalScore: u.technicalScore, ivRank: u.ivRank, thetaScore: u.thetaScore }
-  ),
-})).sort((a, b) => b.score - a.score);
+// 信号列表计算已移入组件 useMemo([lang, techResults])：rationale 跟随语言切换重算
+// （EN 模式输出英文 rationale；techResults=null 时保留演示分，语义与原模块级 SIGNALS 常量一致）。
 
 // 信号历史（确定性 mock，最近 30 日）+ 命中统计
 const HISTORY = buildSignalHistory(30);
@@ -61,7 +52,7 @@ const SIGNALS_FAQ = [
 export default function SignalsPage() {
   const { lang } = useLanguage();
   const L = lang === "en" ? en : zh;
-  const [signals, setSignals] = useState(SIGNALS);
+  const [techResults, setTechResults] = useState(null); // 真实行情重算结果（null=保留演示分）
   // 三态数据模式（§0{hhhh}）：demo=全估算；partial=部分标的真实行情重算；live=全量。
   // 与 /api/signals 的 dataMode 三态对齐——绝不拿「部分真实」冒充全量 live。
   const [dataMode, setDataMode] = useState("demo");
@@ -113,14 +104,7 @@ export default function SignalsPage() {
         setStaleAt(null);
         return;
       } // 全部失败 → 保留估算
-      const rebuilt = UNIVERSE.map((u) => {
-        const s = computeSignalScore(
-          { fundamental: 0.35, technical: 0.3, volatility: 0.35 },
-          { fairValueScore: u.fairValueScore, technicalScore: techMap[u.ticker] ?? 0.5, ivRank: u.ivRank, thetaScore: u.thetaScore }
-        );
-        return { ticker: u.ticker, name: u.name, ivRank: u.ivRank, source: "Weacond Engine v0.1", ...s };
-      }).sort((a, b) => b.score - a.score);
-      setSignals(rebuilt);
+      setTechResults(results);
       // 三态徽章（对齐 /api/signals 的 dataMode 三态）：全成功=live；部分=partial（如实
       // 标注几标的用了真实行情）；全失败=demo。诚实到字段级——基本面/期权恒为估算。
       const n = UNIVERSE.length;
@@ -133,6 +117,23 @@ export default function SignalsPage() {
     loadTech();
     return () => { cancelled = true; };
   }, []);
+
+  // 信号列表 = UNIVERSE × (techResults | 演示分) × lang —— rationale 跟随语言切换重算（EN 输出英文）
+  const signals = useMemo(() => {
+    const techMap = techResults
+      ? Object.fromEntries(techResults.filter(Boolean).map((r) => [r.ticker, r.technicalScore]))
+      : null;
+    const hasTech = techMap && Object.keys(techMap).length > 0;
+    return UNIVERSE.map((u) => {
+      const technicalScore = hasTech ? (techMap[u.ticker] ?? 0.5) : u.technicalScore;
+      const s = computeSignalScore(
+        { fundamental: 0.35, technical: 0.3, volatility: 0.35 },
+        { fairValueScore: u.fairValueScore, technicalScore, ivRank: u.ivRank, thetaScore: u.thetaScore },
+        lang
+      );
+      return { ticker: u.ticker, name: u.name, ivRank: u.ivRank, source: "Weacond Engine v0.1", ...s };
+    }).sort((a, b) => b.score - a.score);
+  }, [lang, techResults]);
 
   return (
     <div className="min-h-screen bg-slate-50 font-sans text-slate-900">
