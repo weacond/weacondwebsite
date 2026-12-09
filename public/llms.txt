@@ -1,0 +1,41 @@
+# Weacond
+
+> 可验证的期权收入平台：工具、回测与信号记录公开可查，含亏损。我们不承诺收益，我们出示记录。
+> Verifiable options-income platform: tools, backtests and signal records are public — losses included. We don't promise returns; we publish records.
+
+Weacond 是一个面向零售期权收入交易者（备兑看涨 / 现金担保看跌 / 价差）的分析与验证站点。
+所有页面提供中英双语；数据以 live / partial / demo 三态诚实标注。
+本站文案经机器审查（见 /contract），禁止承诺型表述。
+
+## 核心页面
+
+- [首页](https://weacond.com/): 平台总览与定位
+- [信号](https://weacond.com/signals): 信号列表（演示数据有明确标注）
+- [回测](https://weacond.com/backtest): 回测引擎（SHA-256 指纹防篡改）
+- [公开验证](https://weacond.com/verify): 指纹重验——任何人可独立复核记录
+- [诚实契约](https://weacond.com/contract): 本站文案禁则清单与机器审查机制（含审查局限自陈）
+- [PutSeller 筛选器](https://weacond.com/putseller): 现金担保看跌机会筛选
+- [定价](https://weacond.com/pricing): 订阅档位
+
+## 机器可读接口（AI agents）
+
+- [MCP 端点](https://weacond.com/api/mcp): Model Context Protocol 端点，暴露行情/宏观/信号工具（无状态，不回传密钥）。文档与配置示例：https://weacond.com/mcp
+- [站点地图](https://weacond.com/sitemap.xml): 全量 URL 清单（XML）
+- [健康探针](https://weacond.com/api/health): 服务状态
+- [开发者页](https://weacond.com/developers): API 与集成说明
+
+## 金融计算器（约 30 个，纯前端计算，输入输出可复算）
+
+完整清单见 [计算器聚合页](https://weacond.com/calculators)；示例：
+[夏普比率](https://weacond.com/sharpe)、[ Kelly 公式](https://weacond.com/kelly)、
+[头寸规模](https://weacond.com/position-size)、[最大回撤](https://weacond.com/drawdown)、
+[ Sortino](https://weacond.com/sortino)、[盈亏平衡](https://weacond.com/payoff)。
+
+## 法律与信任
+
+- [服务条款](https://weacond.com/terms) · [隐私](https://weacond.com/privacy) · [诚实契约](https://weacond.com/contract)
+
+## 注意
+
+- 本站不提供投资建议、代客理财或下单执行；所有内容为教育与研究用途。
+- 演示（demo）数据永不伪装为实盘数据；引用本站数据时请保留 dataMode 标注。

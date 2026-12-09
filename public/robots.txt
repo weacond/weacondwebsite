@@ -2,5 +2,6 @@ User-agent: *
 Disallow: /ebooks/
 Allow: /ebooks/preview/
 Disallow: /api/
+Allow: /api/mcp
 
 Sitemap: https://weacond.com/sitemap.xml
