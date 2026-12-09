@@ -274,3 +274,23 @@ Wave 11 完成后经三轮市场调研确定方向转向：从「AI+量化+教�
 2. **§7 Step 6「B 端 API」降为最后（Phase G）**：没有验证账本的 API 卖不动；账本成熟是 API 可售的前提。
 3. **砍掉清单**（不再投入，已有代码保留不删）：筛选器军备竞赛 / 电子书作为收入线 /
    指标数量作为卖点 / 策略市场（暂停）/ 企业版（暂停）。
+
+## 附录 E：波十三增量 — Phase D 诚实契约页（2026-12-09）
+
+FUTURE_DIRECTION Phase D 落地（无阻塞项，与 B/C 并行线）：
+
+1. **规则单一事实源**：`lib/complianceRules.js`（新建）——合规禁则表 COMPLIANCE_RULES
+   （7 条，含 banned/honest 双语文案字段）+ 扫描器 scanSourceLines + 豁免机制
+   （NEGATION/isExempt/COMMENT_LINE/okIf）全部抽出；`tests/complianceCopy.guard.test.mjs`
+   重构为 import 同一份实现，行为不变。
+2. **自我豁免窄道**：规则文件内 COMPLIANCE-RULES-BEGIN/END 标记区的禁词字面量是审查
+   对象本身（meta 内容），豁免仅限该文件该标记区；守卫测试三测双侧锁死（区内豁免/
+   他文件伪装不豁免/区外照常抓）。
+3. **公开页 `/contract`**（`pages/contract.js`）：从 lib 渲染禁则清单（禁止说 → 诚实
+   替代）、机器审查机制、诚实边界自陈（行级启发式局限/豁免机制/审查半径之外），
+   双语 + SeoHead + FaqLd + 面包屑。页面源码不含任何禁词字面量与手抄规则。
+4. **守卫**：`tests/contractPage.guard.test.mjs`（4 测）锁单一事实源、全量渲染无截断、
+   CORE_ROUTES/sitemap.xml/Footer 注册、内链真实、局限自陈在场。
+5. **注册**：`lib/sitemap.js` CORE_ROUTES += /contract（public/sitemap.xml 已再生成，
+   127 条 URL）；Footer 法律列 += 诚实契约入口。
+6. **验证**：npm test 3175/3175 · lint EXIT 0 · next build EXIT 0（/contract 静态预渲染）。

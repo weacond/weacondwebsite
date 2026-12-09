@@ -1,24 +1,37 @@
-// tests/complianceCopy.guard.test.mjs — 波十一 · 合规文案守卫（防「承诺型」营销话术回归）
+// tests/complianceCopy.guard.test.mjs — 波十一 · 合规文案守卫（波十三 Phase D：规则抽至 lib/complianceRules.js）
 //
 // 背景：金融平台文案红线——不得暗示「零风险/保证收益/稳赚」等承诺（证券投顾合规 +
-// 广告法）。波十一合规审计已将 6 个文件 10 处「零风险/risk-free/1R保本」改为诚实表述
-// （虚拟资金/机制描述），本守卫锁死该结论：pages/components/lib/contexts 任何
-// 新增文案再出现承诺型话术即 fail。
+// 广告法）。波十一合规审计已将 6 个文件 10 处承诺话术改为诚实表述，本守卫锁死该结论。
 //
-// 启发式与局限（诚实声明）：
+// 波十三变更（Phase D「诚实契约页」，见 docs/FUTURE_DIRECTION.md §5）：
+//   规则表与扫描逻辑抽到 lib/complianceRules.js 单一事实源——公开页 /contract 渲染
+//   同一套禁则清单，守卫与页面共用同一次扫描实现（scanSourceLines），杜绝两份副本漂移。
+//   规则文件自带「自我豁免」窄道：lib/complianceRules.js 内 COMPLIANCE-RULES-BEGIN/END
+//   标记区内的禁词字面量是审查对象本身（meta 内容），不豁免标记区外、不豁免其他文件。
+//   下方「自我豁免自检」三测双侧锁死该窄道。
+//
+// 启发式与局限（诚实声明，/contract 页面向用户同步自陈）：
 //  - 行级文本扫描（非 AST 解析字符串字面量）；注释行（//、*、/* 开头）不渲染给
 //    用户、不构成营销承诺，按行跳过（COMMENT_LINE）。
 //  - 每条规则带 okIf 行级豁免合法金融术语：保本止损/break-even（止损策略名）、
 //    无风险利率/risk-free rate/rf 标签（金融概念）；「零风险」用负向断言排除
-//    「归零风险」（风险描述）。豁免绑定同行具体语境，不许整文件放行——
-//    自检用例锁死每条 okIf 的两侧边界（合法术语必过、承诺话术必拦）。
-//  - 否定/疑问豁免：signals.js 诚实 FAQ「信号能保证盈利吗？→ 不能」是否定语境，
-//    上下文含否定词（不能/无法/不保证/no/cannot/never）或问句标记（吗/？）时跳过。
+//    「归零风险」（风险描述）。豁免绑定同行具体语境，不许整文件放行。
+//  - 否定/疑问豁免：诚实 FAQ（「不能保证盈利」）与问句标题不是承诺。
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import {
+  COMPLIANCE_RULES,
+  NEGATION,
+  COMMENT_LINE,
+  isExempt,
+  scanSourceLines,
+  REGION_BEGIN,
+  REGION_END,
+  RULES_FILE,
+} from "../lib/complianceRules.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.join(__dirname, "..");
@@ -34,70 +47,14 @@ function walk(dir, acc = []) {
   return acc;
 }
 
-// 承诺型话术规则表。每条 = { re: 黑名单正则, why: 说明, okIf?: 行级合法术语豁免 }。
-// okIf 命中整行时该条规则跳过——用于精确豁免合法金融术语（break-even 保本止损、
-// risk-free rate 公式、rf 标签、无风险利率等），而非一刀切放行。
-// 注意：/零风险/ 用否定逆序断言排除「归零风险」（风险描述，非承诺）。
-const RULES = [
-  { re: /(?<!归)零风险/, why: "「零风险」承诺（排除「归零风险」风险描述）" },
-  { re: /zero[\s-]?risk/i, why: "zero-risk 承诺" },
-  { re: /稳赚|包赚|稳赢|躺赚|躺着赚|暴富|一夜暴富|轻松赚/, why: "中文承诺/暴富话术" },
-  { re: /保本保息|保证收益|保证盈利|guaranteed\s+(profit|return|gain|income)/i, why: "保证收益类承诺" },
-  {
-    re: /保本(?!金)/, // 排除「保证金」合法术语
-    why: "「保本」承诺（营销语境）",
-    // 合法术语豁免：保本止损/保本点/保本价（break-even 标准术语）、移成本/触发
-    // （trailing-stop 机制描述）、移动止损语境、英文 break-even/breakeven。
-    okIf: /保本止损|保本点|保本价|移成本|触发|移动止损|break-?even|breakeven/i,
-  },
-  {
-    re: /risk[\s-]?free/i,
-    why: "risk-free 营销承诺（非利率术语）",
-    // 合法术语豁免：risk-free rate/return/adjusted/target、ex-risk-free、
-    // 公式语境（− risk-free）、rf 标签（portfolio/risk 页的无风险利率输入）。
-    okIf: /ex-risk-free|[−–-]\s*risk-free|\brf\s*:|risk[\s-]?free[\s-]*(rate|return|adjusted|target)/i,
-  },
-  {
-    re: /无风险/,
-    why: "「无风险」承诺（非利率术语）",
-    // 合法术语豁免：无风险利率/收益/点（rf）、扣无风险、公式语境（− 无风险）。
-    okIf: /无风险利率|无风险收益|无风险点|扣无风险|[−–-]\s*无风险/,
-  },
-];
-
-// 否定/疑问豁免：诚实 FAQ（「不能保证盈利」）与问句标题不是承诺。
-const NEGATION = /不能|不会|无法|不保证|并非|没有任何|无系统|no\s+system|cannot|can'?t|never|does\s+not|不要相信|切勿|不构成/i;
-
-function isExempt(line, matchStart, matchEnd) {
-  // 取匹配点 ±80 字符上下文
-  const ctx = line.slice(Math.max(0, matchStart - 80), matchEnd + 80);
-  if (NEGATION.test(ctx)) return true;
-  // 问句：含「吗」或以 ？/? 收尾的字符串字面量（FAQ 标题）
-  if (/吗[？?]?/.test(ctx) || /[？?]["'`\s,，)）]/.test(ctx)) return true;
-  return false;
-}
-
-// 注释行不渲染、不构成营销承诺，跳过（行级 //、*、/* 开头；块注释中间行以 * 开头）。
-const COMMENT_LINE = /^\s*(\/\/|\*|\/\*)/;
-
 test("合规文案：全站无承诺型营销话术（零风险/保证收益/risk-free 承诺等）", () => {
   const violations = [];
   for (const dir of SCAN_DIRS) {
     const abs = path.join(ROOT, dir);
     if (!fs.existsSync(abs)) continue;
     for (const file of walk(abs)) {
-      const lines = fs.readFileSync(file, "utf8").split("\n");
       const rel = path.relative(ROOT, file);
-      lines.forEach((line, i) => {
-        if (COMMENT_LINE.test(line)) return;
-        for (const { re, why, okIf } of RULES) {
-          if (okIf && okIf.test(line)) continue; // 行级合法术语豁免
-          const m = re.exec(line);
-          if (!m) continue;
-          if (isExempt(line, m.index, m.index + m[0].length)) continue; // 否定/疑问豁免
-          violations.push(`${rel}:${i + 1} [${why}] ${line.trim().slice(0, 90)}`);
-        }
-      });
+      violations.push(...scanSourceLines(fs.readFileSync(file, "utf8").split("\n"), rel));
     }
   }
   assert.deepEqual(
@@ -120,19 +77,19 @@ test("合规文案：豁免规则自检（诚实 FAQ 不误伤、合法术语不
   // 「保证金」不误伤「保本」规则
   assert.equal(/保本(?!金)/.test("保证金融资"), false, "「保证金」不应命中");
   // break-even 合法术语豁免（trailing-stop 页机制描述）
-  const be = RULES.find((r) => r.why.startsWith("「保本」"));
+  const be = COMPLIANCE_RULES.find((r) => r.why.startsWith("「保本」"));
   assert.equal(be.okIf.test("移动止损 / 保本止损计算器"), true, "保本止损应豁免");
   assert.equal(be.okIf.test("达到触发 R 时移成本保本"), true, "移成本保本应豁免");
   assert.equal(be.okIf.test("longBreakeven: \"多头 1R 保本\""), true, "breakeven 预设应豁免");
   assert.equal(be.okIf.test("零风险练习"), false, "无关行不应豁免保本规则");
   // risk-free 合法术语豁免（rf 公式/标签）
-  const rf = RULES.find((r) => r.why.startsWith("risk-free"));
+  const rf = COMPLIANCE_RULES.find((r) => r.why.startsWith("risk-free"));
   assert.equal(rf.okIf.test("Sharpe = (annualized return − risk-free) ÷ volatility"), true, "公式语境应豁免");
   assert.equal(rf.okIf.test("rf: \"Risk-free %\""), true, "rf 标签应豁免");
   assert.equal(rf.okIf.test("Net Calmar (ex-risk-free)"), true, "ex-risk-free 应豁免");
   assert.equal(rf.okIf.test("Risk-free full-cycle simulation"), false, "营销承诺不应豁免");
   // 无风险合法术语豁免
-  const wr = RULES.find((r) => r.why.startsWith("「无风险」"));
+  const wr = COMPLIANCE_RULES.find((r) => r.why.startsWith("「无风险」"));
   assert.equal(wr.okIf.test("无风险利率 {v}%"), true, "无风险利率应豁免");
   assert.equal(wr.okIf.test("(年化收益 − 无风险) ÷ 年化波动率"), true, "公式语境应豁免");
   assert.equal(wr.okIf.test("这是你的无风险练习场"), false, "营销承诺不应豁免");
@@ -140,4 +97,66 @@ test("合规文案：豁免规则自检（诚实 FAQ 不误伤、合法术语不
   assert.equal(COMMENT_LINE.test("// lib/x.js — 保本止损"), true, "// 注释应跳过");
   assert.equal(COMMENT_LINE.test("   * 续行注释"), true, "块注释续行应跳过");
   assert.equal(COMMENT_LINE.test("  title: \"零风险\""), false, "代码行不应跳过");
+});
+
+// —— 波十三 Phase D：规则文件自我豁免窄道的双侧自检（豁免不许扩大）——
+
+test("自我豁免自检 A：规则文件标记区内（禁词字面量=审查对象）不扫出", () => {
+  const lines = [
+    "// COMPLIANCE-RULES-BEGIN（规则定义区）",
+    "export const T = [{ re: /(?<!归)零风险/ }, { re: /保本(?!金)/ }, { re: /zero[\\s-]?risk/i }];",
+    "// COMPLIANCE-RULES-END",
+  ];
+  assert.deepEqual(scanSourceLines(lines, RULES_FILE), [], "标记区内定义应豁免");
+  // 标记正则本身可用（防标记漂移）
+  assert.ok(REGION_BEGIN.test("// COMPLIANCE-RULES-BEGIN"));
+  assert.ok(REGION_END.test("// COMPLIANCE-RULES-END"));
+});
+
+test("自我豁免自检 B：豁免只限规则文件——其他文件写同样标记+禁词照样抓", () => {
+  const lines = [
+    "// COMPLIANCE-RULES-BEGIN",
+    "export const PROMISE = \"保本保息，零风险\"; // 伪装成规则文件的营销页",
+    "// COMPLIANCE-RULES-END",
+  ];
+  const violations = scanSourceLines(lines, "pages/sneaky.js");
+  assert.ok(violations.length >= 1, "其他文件的标记区不豁免");
+});
+
+test("自我豁免自检 C：规则文件标记区【外】的代码行照常扫描", () => {
+  const lines = [
+    "// COMPLIANCE-RULES-BEGIN",
+    "export const T = [{ re: /零风险/ }];",
+    "// COMPLIANCE-RULES-END",
+    "export const PROMISE = \"保证收益，稳赚不赔\"; // 标记区外，必须被抓",
+  ];
+  const violations = scanSourceLines(lines, RULES_FILE);
+  // 单行可命中多条规则（稳赚 + 保证收益 → 2 条，按规则表顺序）；标记区内第 2 行的 /零风险/ 不命中。
+  assert.equal(violations.length, 2, "标记区外违规必须抓（且逐规则计数）");
+  assert.match(violations[0], /:4 \[中文承诺\/暴富话术\]/, "第一条应定位到第 4 行·暴富话术规则");
+  assert.match(violations[1], /:4 \[保证收益类承诺\]/, "第二条应定位到第 4 行·保证收益规则");
+});
+
+test("单一事实源：守卫测试不自带规则表，页面与守卫 import 同一份 lib/complianceRules.js", () => {
+  // 守卫测试文件不得再定义本地规则表（防两份副本漂移）。
+  const self = fs.readFileSync(path.join(__dirname, "complianceCopy.guard.test.mjs"), "utf8");
+  assert.doesNotMatch(self, /const\s+RULES\s*=/, "守卫测试不得再定义本地 RULES 表");
+  assert.match(self, /from\s+"\.\.\/lib\/complianceRules\.js"/, "守卫测试必须 import 单一事实源");
+  // lib 文件确实定义了规则表，且每条规则字段齐全（/contract 页渲染依赖 banned/honest 等）。
+  assert.ok(COMPLIANCE_RULES.length >= 7, `规则表过小（${COMPLIANCE_RULES.length}），疑似被删`);
+  assert.ok(
+    COMPLIANCE_RULES.every(
+      (r) => r.id && r.re && r.why && r.whyEn && r.banned && r.bannedEn && r.honest && r.honestEn,
+    ),
+    "每条规则必须有 id/re/why/whyEn/banned/bannedEn/honest/honestEn（页面渲染依赖后六者）",
+  );
+  // 规则文件本身必须能被同一扫描器扫过且零违规（首尾一致：定义处也守规矩）。
+  const libSrc = fs.readFileSync(path.join(ROOT, RULES_FILE), "utf8").split("\n");
+  assert.deepEqual(scanSourceLines(libSrc, RULES_FILE), [], "规则文件自身（标记区外）不得有违规");
+});
+
+test("NEGATION 导出可用（契约不变量：诚实 FAQ 豁免语义未变）", () => {
+  assert.ok(NEGATION.test("不能保证"));
+  assert.ok(NEGATION.test("cannot guarantee"));
+  assert.ok(!NEGATION.test("保证收益"));
 });
