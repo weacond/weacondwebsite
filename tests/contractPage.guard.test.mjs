@@ -8,7 +8,8 @@
 //   ② 全量渲染：lib 里每条规则（含新增）都出现在页面渲染路径上（map 全表渲染，
 //      无 filter/slice 截断——源码层断言无 .filter(/.slice( 作用于规则表）。
 //   ③ 注册与链接真实：/contract 在 CORE_ROUTES（sitemap 同源）+ public/sitemap.xml
-//      已再生成 + Footer 有入口链接 + 页面内链（/terms /privacy /verify）指向真实页面。
+//      已再生成 + Footer 有入口链接 + 页面内链（/terms /privacy /verify）指向真实页面
+//      + 信任页反向链接闭环（verify pill / terms 合规章节 / privacy 相关行 → /contract）。
 // 半径=pages/contract.js + lib/complianceRules.js + lib/sitemap.js + components/Footer.js
 // + public/sitemap.xml；源码层子串断言，抗格式漂移、不触网。
 import { test } from "node:test";
@@ -18,6 +19,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { COMPLIANCE_RULES, RULES_FILE } from "../lib/complianceRules.js";
 import { CORE_ROUTES } from "../lib/sitemap.js";
+import { TERMS_SECTIONS } from "../lib/legalContent.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.join(__dirname, "..");
@@ -77,6 +79,18 @@ test("注册与链接：CORE_ROUTES + sitemap.xml + Footer 入口 + 页面内链
   assert.match(src, /breadcrumbLd\(/, "必须有面包屑结构化数据");
   assert.match(src, /const zh = \{/, "必须有 zh 文案块");
   assert.match(src, /const en = \{/, "必须有 en 文案块");
+  // ⑥ 反向链接闭环（波十三加固）：/contract 的外链（terms/privacy/verify）必须有来路，
+  //    否则信任页构成单向链。锁三处来路 + verify 双语字典键对称。
+  const verifySrc = read("pages/verify.js");
+  assert.match(verifySrc, /href="\/contract"/, "verify.js 必须有 /contract 反向链接");
+  assert.match(verifySrc, /linkContract:\s*"诚实契约"/, "verify.js zh 字典缺 linkContract");
+  assert.match(verifySrc, /linkContract:\s*"Honesty Contract"/, "verify.js en 字典缺 linkContract");
+  const compliance = TERMS_SECTIONS.find((s) => s.id === "compliance");
+  assert.ok(compliance && compliance.link && compliance.link.href === "/contract",
+    "terms 合规章节必须数据驱动地链向 /contract（由 terms.js 渲染 s.link）");
+  const privacySrc = read("pages/privacy.js");
+  assert.match(privacySrc, /href="\/contract"/, "privacy.js 必须有 /contract 互链");
+  assert.match(privacySrc, /href="\/terms"/, "privacy.js 相关行须同时链向 /terms");
 });
 
 test("诚实边界自陈：页面必须公开机器审查的局限（不许只说好话）", () => {

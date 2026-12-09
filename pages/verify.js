@@ -345,6 +345,7 @@ export default function VerifyPage() {
           <div className="mt-8 flex flex-wrap gap-2 text-sm">
             <Link href="/backtest" className="px-3 py-1.5 rounded-full bg-white border border-slate-200 hover:border-indigo-300 text-slate-700 hover:text-indigo-600">← {L.linkBacktest}</Link>
             <Link href="/strategies" className="px-3 py-1.5 rounded-full bg-white border border-slate-200 hover:border-indigo-300 text-slate-700 hover:text-indigo-600">← {L.linkStrategies}</Link>
+            <Link href="/contract" className="px-3 py-1.5 rounded-full bg-white border border-slate-200 hover:border-indigo-300 text-slate-700 hover:text-indigo-600">← {L.linkContract}</Link>
           </div>
         </div>
       </section>
@@ -407,6 +408,7 @@ const zh = {
   ],
   linkBacktest: "回测引擎",
   linkStrategies: "策略市场",
+  linkContract: "诚实契约",
   statusVerified: "已验证 ✓",
   statusMismatch: "不一致 ✗",
   statusUndetermined: "无法判定",
@@ -469,6 +471,7 @@ const en = {
   ],
   linkBacktest: "Backtest engine",
   linkStrategies: "Strategy market",
+  linkContract: "Honesty Contract",
   statusVerified: "Verified ✓",
   statusMismatch: "Mismatch ✗",
   statusUndetermined: "Undetermined",

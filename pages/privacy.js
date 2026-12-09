@@ -1,4 +1,5 @@
 import Navbar from "../components/Navbar";
+import Link from "next/link";
 import Footer from "../components/Footer";
 import Head from "next/head";
 import SeoHead from "../components/SeoHead.js";
@@ -40,6 +41,13 @@ export default function PrivacyPage() {
               <p className="mb-4">{dsrText(lang).intro}</p>
               <DataSubjectRequestForm lang={lang} />
             </section>
+
+            {/* 相关页面：与条款 / 诚实契约互链，法律信任页闭环（波十三加固） */}
+            <div className="pt-2 text-sm text-slate-500 flex flex-wrap gap-x-4 gap-y-1">
+              <span>{lang === "en" ? "Related:" : "相关页面："}</span>
+              <Link href="/terms" className="text-indigo-600 underline">{lang === "en" ? "Terms of Service" : "服务条款"}</Link>
+              <Link href="/contract" className="text-indigo-600 underline">{lang === "en" ? "Honesty Contract" : "诚实契约"}</Link>
+            </div>
           </div>
         </div>
       </section>

@@ -44,6 +44,8 @@ export const SMOKE_ROUTES = [
   { path: "/ebooks", expect: 200, group: "page", note: "电子书" },
   { path: "/terms", expect: 200, group: "page", note: "条款（法域声明）" },
   { path: "/privacy", expect: 200, group: "page", note: "隐私（法域 / DSR）" },
+  { path: "/contract", expect: 200, group: "page", note: "诚实契约（文案机器审查公开页，波十三）" },
+  { path: "/verify", expect: 200, group: "page", note: "公开验证台账（指纹重验）" },
   { path: "/support", expect: 200, group: "page", note: "客服工单（未配库时演示降级）" },
   { path: "/api/health", expect: 200, group: "api", note: "健康探针（恒 200）" },
   { path: "/api/launch-check", expect: 200, group: "api", note: "上线就绪报告（恒 200，绝不回密钥）" },
