@@ -75,7 +75,7 @@ export default function SupportResistancePage() {
                 onChange={(e) => setMarket(e.target.value)}
                 className="mt-1 w-full border border-slate-200 rounded-lg px-3 py-2 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none"
               >
-                {MARKET_KEYS.map((k) => <option key={k} value={k}>{PRESET_MARKETS[k].label}</option>)}
+                {MARKET_KEYS.map((k) => <option key={k} value={k}>{lang === "en" ? (PRESET_MARKETS[k].labelEn || PRESET_MARKETS[k].label) : PRESET_MARKETS[k].label}</option>)}
               </select>
             </label>
             <div className="grid grid-cols-2 md:grid-cols-4 gap-3">

@@ -86,10 +86,11 @@ export default function CopilotPage() {
   // 设备感知默认模型（镜像 /ai，手册「不同硬件配置的本地模型推荐」）：用户未手选时按设备画像预置；
   // 绝不覆盖手选；不支持 WebGPU → 保持 null 走云端；ultra-light 的 0.5B 不在 UI 简写表 → 回退最小档。
   useEffect(() => {
-    if (selectedModel) return; // 已手选 → 不覆盖
     const profile = buildDeviceProfile(typeof navigator !== "undefined" ? navigator : {});
     const rec = recommendLocalModel(profile);
-    setRecBadge(formatRecommendationBadge(rec, lang)); // 透明：为何推荐 + 隐私（数据不出设备）
+    // wave7：徽章随 lang 切换必须刷新——早退曾在 selectedModel 已预置时把徽章冻结在旧语言（EN 模式 CJK 泄漏根因）
+    setRecBadge(formatRecommendationBadge(rec, lang));
+    if (selectedModel) return; // 已手选 → 不覆盖模型预置
     if (rec.mode !== "local" || !rec.modelId) return; // 不支持本地 → 仅展示说明，不预置模型
     if (MODELS.some((m) => m.id === rec.modelId)) {
       setSelectedModel(rec.modelId);

@@ -188,7 +188,7 @@ export default function PutSellingPage() {
                     <tr key={r.ticker} className="hover:bg-slate-50 transition-colors">
                       <td className="px-4 py-3">
                         <div className="font-semibold text-slate-800">{r.ticker}</div>
-                        <div className="text-xs text-slate-400">{r.name}</div>
+                        <div className="text-xs text-slate-400">{lang === "en" ? (r.nameEn || r.name) : r.name}</div>
                       </td>
                       <td className="px-4 py-3 text-right tabular-nums">{fmt(r.spot)}</td>
                       <td className="px-4 py-3 text-right tabular-nums">{fmt(r.strike)}</td>

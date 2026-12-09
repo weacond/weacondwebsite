@@ -30,7 +30,7 @@ const CMP_METRICS = [
   { key: "omegaRatio", label: "欧米伽", labelEn: "Omega", fmt: (v) => v.toFixed(2), higher: true },
   { key: "tailRatio", label: "尾部比率", labelEn: "Tail Ratio", fmt: (v) => v.toFixed(2), higher: true },
   { key: "sterlingRatio", label: "斯特林", labelEn: "Sterling", fmt: (v) => v.toFixed(2), higher: true },
-  { key: "maxDrawdownDuration", label: "回撤周期", labelEn: "DD Duration", fmt: (v) => `${v} 根`, higher: false },
+  { key: "maxDrawdownDuration", label: "回撤周期", labelEn: "DD Duration", fmt: (v) => `${v} 根`, fmtEn: (v) => `${v} bars`, higher: false },
   { key: "downsideDeviation", label: "下行波动", labelEn: "Downside σ", fmt: (v) => `${(v * 100).toFixed(2)}%`, higher: false },
   { key: "probRuin", label: "破产概率", labelEn: "Prob. Ruin", fmt: (v) => `${(v * 100).toFixed(1)}%`, higher: false },
   { key: "calmar", label: "卡玛", labelEn: "Calmar", fmt: (v) => v.toFixed(2), higher: true },
@@ -47,7 +47,7 @@ const CMP_METRICS = [
   { key: "treynor", label: "特雷诺", labelEn: "Treynor", fmt: (v) => v.toFixed(2), higher: true },
   { key: "expectancy", label: "每笔期望", labelEn: "Expectancy", fmt: (v) => `${v > 0 ? "+" : ""}${v.toFixed(0)}`, higher: true, core: true },
   { key: "avgDrawdown", label: "平均回撤", labelEn: "Avg DD", fmt: (v) => `-${v.toFixed(2)}%`, higher: false },
-  { key: "longestUnderwater", label: "最长水下", labelEn: "Underwater", fmt: (v) => `${v} 根`, higher: false },
+  { key: "longestUnderwater", label: "最长水下", labelEn: "Underwater", fmt: (v) => `${v} 根`, fmtEn: (v) => `${v} bars`, higher: false },
   { key: "underwaterPct", label: "水下占比", labelEn: "% Underwater", fmt: (v) => `${v.toFixed(1)}%`, higher: false },
 ];
 
@@ -117,7 +117,7 @@ export default function ComparePage() {
           {results.map((r) => {
             const v = r.result?.metrics?.[m.key];
             const isBest = bestKey === r.key && typeof v === "number";
-            const cell = r.result?.error ? "—" : typeof v === "number" ? m.fmt(v) : "—";
+            const cell = r.result?.error ? "—" : typeof v === "number" ? (lang === "en" && m.fmtEn ? m.fmtEn : m.fmt)(v) : "—";
             return (
               <td key={r.key} className={`px-4 py-3 font-mono ${isBest ? "text-green-600 font-bold" : "text-slate-700"}`}>
                 {cell}
@@ -167,7 +167,7 @@ export default function ComparePage() {
               <label htmlFor="compare-market" className="block text-xs text-slate-500 mb-1">{L.market}</label>
               <select id="compare-market" value={preset} onChange={(e) => setPreset(e.target.value)} className="px-3 py-2 border rounded-lg text-sm">
                 {Object.entries(PRESET_MARKETS).map(([k, v]) => (
-                  <option key={k} value={k}>{v.label}</option>
+                  <option key={k} value={k}>{lang === "en" ? (v.labelEn || v.label) : v.label}</option>
                 ))}
               </select>
             </div>

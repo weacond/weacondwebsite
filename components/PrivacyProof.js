@@ -30,7 +30,7 @@ export default function PrivacyProof({ lang = "en" }) {
         </span>
       </div>
 
-      <p className="mb-2">{local.statement}</p>
+      <p className="mb-2">{zh ? local.statement : local.statementEn}</p>
 
       <ul className="list-disc pl-5 space-y-1 mb-3">
         {m.claims.map((c, i) => (
@@ -41,7 +41,7 @@ export default function PrivacyProof({ lang = "en" }) {
       <p className="text-xs text-emerald-700/90 opacity-90">
         {zh
           ? `降级路径（仅本地不可用时）：${cloud.statement}`
-          : `Fallback (only when local is unavailable): ${cloud.statement}`}
+          : `Fallback (only when local is unavailable): ${cloud.statementEn}`}
       </p>
       <p className="text-[11px] text-emerald-700/70 mt-1 font-mono">
         {zh

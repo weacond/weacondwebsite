@@ -164,7 +164,7 @@ export default function SystemPage() {
                     </div>
                   </div>
                 </div>
-                <p className="text-sm text-slate-500 mt-4 text-center">{simInsight(r)}</p>
+                <p className="text-sm text-slate-500 mt-4 text-center">{simInsight(r, lang)}</p>
               </div>
             </>
           )}

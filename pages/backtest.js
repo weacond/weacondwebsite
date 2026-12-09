@@ -39,11 +39,11 @@ const METRIC_KEYS = [
   { key: "omegaRatio", label: "欧米伽", labelEn: "Omega", fmt: (v) => v.toFixed(2), good: (v) => v > 1 },
   { key: "tailRatio", label: "尾部比率", labelEn: "Tail Ratio", fmt: (v) => v.toFixed(2), good: (v) => v > 1 },
   { key: "sterlingRatio", label: "斯特林", labelEn: "Sterling", fmt: (v) => v.toFixed(2), good: (v) => v > 1 },
-  { key: "maxDrawdownDuration", label: "回撤周期", labelEn: "DD Duration", fmt: (v) => `${v} 根`, good: () => true },
-  { key: "longestUnderwater", label: "最长水下期", labelEn: "Longest UW", fmt: (v) => `${Number(v) || 0} 根`, good: () => true },
-  { key: "recoveryPeriods", label: "恢复周期", labelEn: "Recovery", fmt: (v) => (v == null ? "—" : `${v} 根`), good: () => true },
-  { key: "maxLosingStreak", label: "最长连亏", labelEn: "Max Loss Streak", fmt: (v) => `${v} 笔`, good: (v) => v <= 3 },
-  { key: "maxWinStreak", label: "最长连盈", labelEn: "Max Win Streak", fmt: (v) => `${v} 笔`, good: () => true },
+  { key: "maxDrawdownDuration", label: "回撤周期", labelEn: "DD Duration", fmt: (v) => `${v} 根`, fmtEn: (v) => `${v} bars`, good: () => true },
+  { key: "longestUnderwater", label: "最长水下期", labelEn: "Longest UW", fmt: (v) => `${Number(v) || 0} 根`, fmtEn: (v) => `${Number(v) || 0} bars`, good: () => true },
+  { key: "recoveryPeriods", label: "恢复周期", labelEn: "Recovery", fmt: (v) => (v == null ? "—" : `${v} 根`), fmtEn: (v) => (v == null ? "—" : `${v} bars`), good: () => true },
+  { key: "maxLosingStreak", label: "最长连亏", labelEn: "Max Loss Streak", fmt: (v) => `${v} 笔`, fmtEn: (v) => `${v} trades`, good: (v) => v <= 3 },
+  { key: "maxWinStreak", label: "最长连盈", labelEn: "Max Win Streak", fmt: (v) => `${v} 笔`, fmtEn: (v) => `${v} trades`, good: () => true },
   { key: "var95", label: "VaR(95%)", labelEn: "VaR 95%", fmt: (v) => `${(Math.abs(v) * 100).toFixed(2)}%`, good: (v) => Math.abs(v) < 0.03 },
   { key: "cvar95", label: "条件VaR(ES)", labelEn: "Expected Shortfall", fmt: (v) => `${(Math.abs(v) * 100).toFixed(2)}%`, good: (v) => Math.abs(v) < 0.03 },
   { key: "avgDrawdown", label: "平均回撤", labelEn: "Avg DD", fmt: (v) => `-${v.toFixed(1)}%`, good: () => true },
@@ -225,7 +225,7 @@ export default function BacktestPage() {
         };
       });
       setComparison(rows);
-      setCompareInfo({ dataSource, count: candles.length, label: PRESET_MARKETS[preset]?.label || "Real data" });
+      setCompareInfo({ dataSource, count: candles.length, label: (lang === "en" && PRESET_MARKETS[preset]?.labelEn) || PRESET_MARKETS[preset]?.label || "Real data" });
     } catch (e) {
       setError(e.message || (lang === "en" ? "Comparison failed" : "对比失败"));
     } finally {
@@ -337,7 +337,7 @@ export default function BacktestPage() {
     <div key={m.key} className="bg-slate-50 rounded-lg p-3">
       <div className="text-xs text-slate-400">{lang === "en" ? m.labelEn : m.label}</div>
       <div className={`font-bold text-lg mt-0.5 ${m.good(metrics[m.key]) ? "text-green-600" : "text-red-500"}`}>
-        {m.fmt(metrics[m.key])}
+        {(lang === "en" && m.fmtEn ? m.fmtEn : m.fmt)(metrics[m.key])}
       </div>
     </div>
   );

@@ -353,9 +353,9 @@ export default function MacroPage() {
               <tbody>
                 {MACRO.suggestions.map((s, i) => (
                   <tr key={i} className="border-b last:border-0">
-                    <td className="py-2 font-medium">{s.asset}</td>
+                    <td className="py-2 font-medium">{lang === "en" ? (s.assetEn || s.asset) : s.asset}</td>
                     <td className="py-2 text-indigo-600 font-semibold">{s.allocation}</td>
-                    <td className="py-2 text-slate-500">{s.reason}</td>
+                    <td className="py-2 text-slate-500">{lang === "en" ? (s.reasonEn || s.reason) : s.reason}</td>
                   </tr>
                 ))}
               </tbody>

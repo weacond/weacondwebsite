@@ -61,7 +61,7 @@ export default function MonteCarloPage() {
               ))}
             </div>
             <p className="text-sm text-slate-500 mt-3">{lang === "en" ? sim.preset.descEn : sim.preset.desc}</p>
-            <p className="text-xs text-slate-400 mt-1">μ {sim.mu}% / σ {sim.sigma}%（日度）</p>
+            <p className="text-xs text-slate-400 mt-1">μ {sim.mu}% / σ {sim.sigma}%{lang === "en" ? " (daily)" : "（日度）"}</p>
 
             <div className="grid grid-cols-3 gap-3 mt-4">
               <label className="text-sm">

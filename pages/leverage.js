@@ -43,9 +43,9 @@ export default function LeveragePage() {
       maxLoss: maxLossForMove(leverage, Math.abs(movePct)),
       adverseMove: adverseMoveForMaxLoss(leverage, maxLossPct),
       band,
-      insight: leverageInsight(leverage, movePct, side),
+      insight: leverageInsight(leverage, movePct, side, lang),
     };
-  }, [leverage, movePct, side, account, mmPct, maxLossPct, levValid]);
+  }, [leverage, movePct, side, account, mmPct, maxLossPct, levValid, lang]);
 
   const applyPreset = (p) => {
     setLeverage(p.leverage);

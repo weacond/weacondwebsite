@@ -30,8 +30,8 @@ export default function XirrPage() {
   const valid = validCashflows(cf);
   const info = useMemo(() => {
     if (!validCashflows(cf)) return null;
-    return cashflowInsight(cf);
-  }, [cf]);
+    return cashflowInsight(cf, lang);
+  }, [cf, lang]);
 
   const applyPreset = (p) => setCf([...p.values]);
   const setCell = (i, v) => {

@@ -107,7 +107,7 @@ export default function HedgePage() {
                     <div className="text-lg font-bold text-slate-800">{(r.wB * 100).toFixed(0)}%</div>
                   </div>
                 </div>
-                <p className="text-sm text-slate-500 mt-4">{hedgeInsight(r, rho)}</p>
+                <p className="text-sm text-slate-500 mt-4">{hedgeInsight(r, rho, lang)}</p>
               </div>
 
               <div className="bg-white rounded-xl p-5 shadow-sm border border-slate-100 mb-6">

@@ -40,3 +40,9 @@ test("lint 契约③：eslint devDeps 在场 + CI deploy.yml 有 lint 门禁步�
   const ci = read(".github/workflows/deploy.yml");
   assert.match(ci, /npm run lint/, "deploy.yml 缺 npm run lint 门禁步骤");
 });
+
+test("lint 契约④：no-undef=error（用了但未声明 bug 类门禁；实锤案例 /ai router 回归）", () => {
+  const cfg = JSON.parse(read(".eslintrc.json"));
+  assert.equal(cfg.rules["no-undef"], "error", "no-undef 未设为 error（lint 波 codemod 误删 useRouter 声明时零拦截）");
+  assert.ok(cfg.env && cfg.env.browser && cfg.env.node, "env 缺 browser/node（no-undef 会误报 process 等）");
+});

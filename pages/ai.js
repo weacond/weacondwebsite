@@ -5,6 +5,7 @@ import Navbar from "../components/Navbar";
 import Footer from "../components/Footer";
 import { useLanguage } from "../contexts/LanguageContext";
 import Head from "next/head";
+import { useRouter } from "next/router";
 import SeoHead from "../components/SeoHead.js";
 import { buildStrategyAiQuestion } from "../lib/marketplace.js";
 import {
@@ -45,6 +46,7 @@ const MODELS = Object.entries(MODEL_METADATA).map(([id, m]) => ({
   size: m.size,
   ctx: m.context,
   best: m.best,
+  bestEn: m.bestEn,
   license: m.license,
 }));
 
@@ -57,6 +59,7 @@ const SUGGESTIONS = [
 
 export default function AIPage() {
   const { lang } = useLanguage();
+  const router = useRouter(); // deep-link ?strategy= 取数依赖 router.isReady/query（lint 波 codemod 误删致 /ai 整页 ReferenceError，波七修复）
   const L = lang === "en" ? en : zh;
   const [selectedModel, setSelectedModel] = useState(null);
   const [recBadge, setRecBadge] = useState(""); // 设备推荐「为何/隐私」透明说明（手动选模型时清除）
@@ -90,10 +93,11 @@ export default function AIPage() {
   // 用户尚未手选时，按设备画像预置推荐模型；绝不覆盖手动选择；不支持 WebGPU → 保持 null 走云端兜底。
   // ultra-light 档的 DEFAULT_MODEL(0.5B) 不在 UI 简写表 MODELS → 回退 UI 最小档，保证下拉/展示能命中。
   useEffect(() => {
-    if (selectedModel) return; // 已手选 → 不覆盖
     const profile = buildDeviceProfile(typeof navigator !== "undefined" ? navigator : {});
     const rec = recommendLocalModel(profile);
-    setRecBadge(formatRecommendationBadge(rec, lang)); // 透明：为何推荐 + 隐私（数据不出设备）
+    // wave7：徽章随 lang 切换必须刷新——早退曾在 selectedModel 已预置时把徽章冻结在旧语言（EN 模式 CJK 泄漏根因）
+    setRecBadge(formatRecommendationBadge(rec, lang));
+    if (selectedModel) return; // 已手选 → 不覆盖模型预置
     if (rec.mode !== "local" || !rec.modelId) return; // 不支持本地 → 仅展示说明，不预置模型
     if (MODELS.some((m) => m.id === rec.modelId)) {
       setSelectedModel(rec.modelId);
@@ -278,7 +282,7 @@ export default function AIPage() {
                   <button key={m.id} onClick={() => loadModel(m.id)} disabled={loading}
                     className={`text-left p-4 rounded-lg border transition-all ${selectedModel === m.id ? "border-indigo-500 bg-indigo-50" : "border-slate-200 hover:border-indigo-200"}`}>
                     <div className="font-semibold">{m.name}</div>
-                    <div className="text-xs text-slate-400 mt-1">{m.size} | {m.ctx} ctx | {m.best} | {m.license}</div>
+                    <div className="text-xs text-slate-400 mt-1">{m.size} | {m.ctx} ctx | {lang === "en" ? (m.bestEn || m.best) : m.best} | {m.license}</div>
                     {loading && selectedModel === m.id && (
                       <div className="mt-2">
                         <div className="text-xs text-indigo-600">{L.loadingModel} {progress}%</div>

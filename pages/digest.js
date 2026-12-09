@@ -33,14 +33,14 @@ export default function DigestPage() {
       .then((r) => (r.ok ? r.json() : null))
       .then((j) => {
         if (!cancelled && j && Array.isArray(j.signals) && j.signals.length) {
-          setLive(buildDigestFromSignals(j, { date: today() }));
+          setLive(buildDigestFromSignals(j, { date: today(), lang }));
         }
       })
       .catch(() => {});
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [lang]);
   const d = live || demo;
   const email = useMemo(() => buildDigestEmail(d, { lang }), [d, lang]);
 
@@ -107,7 +107,7 @@ export default function DigestPage() {
       <section className="pt-24 pb-16 px-4">
         <div className="max-w-3xl mx-auto">
           <div className="flex items-center justify-between mb-2">
-            <h1 className="text-3xl font-bold">{d.headline}</h1>
+            <h1 className="text-3xl font-bold">{lang === "en" && d.headlineEn ? d.headlineEn : d.headline}</h1>
             <button
               onClick={copyText}
               className="text-xs px-3 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-100"
@@ -178,12 +178,12 @@ export default function DigestPage() {
             <div className="mt-6 rounded-xl p-4 border border-amber-200 bg-amber-50">
               <div className="font-semibold mb-1">⚠️ {L.riskOfDay}</div>
               <p className="text-sm text-slate-600">
-                {d.riskOfTheDay.ticker} · IV Rank {d.riskOfTheDay.ivRank} · {d.riskOfTheDay.riskLevel}
+                {d.riskOfTheDay.ticker} · IV Rank {d.riskOfTheDay.ivRank}{lang === "en" ? "" : ` · ${d.riskOfTheDay.riskLevel}`}
               </p>
             </div>
           )}
 
-          <p className="text-xs text-slate-400 mt-6 leading-relaxed">{d.disclaimer}</p>
+          <p className="text-xs text-slate-400 mt-6 leading-relaxed">{lang === "en" ? (d.disclaimerEn || L.disclaimer) : d.disclaimer}</p>
           <Link href="/signals" className="text-sm text-indigo-600 hover:underline mt-4 inline-block">
             {L.cta}
           </Link>

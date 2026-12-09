@@ -419,7 +419,7 @@ export default function Navbar() {
             {t.login}
           </Link>
           <label className="sr-only" htmlFor="lang-select">{t.language}</label>
-          <select id="lang-select" aria-label={t.switchLang} value={lang}
+          <select id="lang-select" data-lang-switcher="true" aria-label={t.switchLang} value={lang}
             onChange={(e) => setLang(e.target.value)}
             className="border border-slate-200 rounded-lg px-2 py-1 text-sm text-slate-600 focus:outline-none focus:ring-2 focus:ring-indigo-500">
             <option value="zh">中文</option>

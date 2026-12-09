@@ -174,7 +174,7 @@ export default function OptionsPage() {
           <VolSmile spot={spot} baseIV={iv} L={L} />
 
           {/* 策略组合实验区 */}
-          <StrategyLab spot={spot} iv={iv} r={r} t={t} L={L} />
+          <StrategyLab spot={spot} iv={iv} r={r} t={t} L={L} lang={lang} />
 
           {/* 波动率定位（IV Rank） */}
           <VolPositioning iv={iv} L={L} />
@@ -258,7 +258,7 @@ function OptionTable({ side, rows, atmStrike, L }) {
 }
 
 // 策略组合实验区：选模板 + 调行权价 → 实时算净权利金/最大盈亏/盈亏平衡/盈亏曲线
-function StrategyLab({ spot, iv, r, t, L }) {
+function StrategyLab({ spot, iv, r, t, L, lang }) {
   const [templateId, setTemplateId] = useState("bull_call_spread");
   const [k1, setK1] = useState(Math.round(spot * 0.95) || 95);
   const [k2, setK2] = useState(Math.round(spot * 1.05) || 105);
@@ -297,7 +297,7 @@ function StrategyLab({ spot, iv, r, t, L }) {
           <select value={templateId} onChange={(e) => setTemplateId(e.target.value)}
             className="w-full border border-slate-200 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500">
             {templates.map((tp) => (
-              <option key={tp.id} value={tp.id}>{tp.name}</option>
+              <option key={tp.id} value={tp.id}>{lang === "en" ? (tp.nameEn || tp.name) : tp.name}</option>
             ))}
           </select>
         </label>

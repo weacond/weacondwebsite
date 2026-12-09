@@ -5,13 +5,7 @@
 // 六类高信号低误报：html[lang] / img[alt] / button 可达名 / a 可达名 / 表单控件标签 / iframe[title]。
 // 快照语义：load + 300ms（hydration 早期）；晚渲染控件不在本审计承诺面内（组件级 a11y 由 Lighthouse 覆盖）。
 import { test, expect } from "@playwright/test";
-import fs from "node:fs";
-import path from "node:path";
-import { fileURLToPath } from "node:url";
-import { BOOK_CATALOG } from "../lib/stripe.js";
-import { DEFAULT_UNIVERSE } from "../lib/signalApi.js";
-
-const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
+import { routeList } from "./routeInventory.mjs";
 
 // 注入页面上下文的审计函数（Playwright 序列化约束：纯函数、无外部闭包引用）
 function a11yAudit() {
@@ -58,34 +52,6 @@ function a11yAudit() {
     if (exposed(fr) && !(fr.getAttribute("title") || "").trim()) v.push("iframe:title-missing");
   }
   return v;
-}
-
-// 路由枚举：扫 pages/（跳过 api/ 与 _app/_document/404/500）；动态段取具体样例（单一事实源 lib）
-function routeList() {
-  const out = [];
-  const walk = (dir, base) => {
-    for (const ent of fs.readdirSync(dir, { withFileTypes: true })) {
-      const p = path.join(dir, ent.name);
-      if (ent.isDirectory()) {
-        if (ent.name === "api") continue;
-        walk(p, `${base}/${ent.name}`);
-      } else if (ent.name.endsWith(".js")) {
-        const name = ent.name.replace(/\.js$/, "");
-        if (["_app", "_document", "404", "500"].includes(name)) continue;
-        if (name === "index") out.push(base === "" ? "/" : base);
-        else out.push(`${base}/${name}`);
-      }
-    }
-  };
-  walk(path.join(ROOT, "pages"), "");
-  const stratSrc = fs.readFileSync(path.join(ROOT, "pages/strategies.js"), "utf8");
-  const stratId = (stratSrc.match(/\/strategies\/([A-Za-z0-9_-]+)/) || [])[1] || "momentum";
-  const SAMPLES = {
-    "/ebooks/[slug]": `/ebooks/${BOOK_CATALOG[0].slug}`,
-    "/signals/[ticker]": `/signals/${DEFAULT_UNIVERSE[0].ticker}`,
-    "/strategies/[id]": `/strategies/${stratId}`,
-  };
-  return [...new Set(out.map((r) => SAMPLES[r] || r))].sort();
 }
 
 const ROUTES = routeList();

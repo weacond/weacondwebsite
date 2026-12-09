@@ -144,7 +144,7 @@ export default function CorrelationPage() {
                             key={j}
                             className="p-1 text-center font-mono w-14 h-10"
                             style={{ background: bg, color: fg }}
-                            title={`${plan.assets[i].name} × ${plan.assets[j].name}: ρ=${rho}`}
+                            title={`${lang === "en" ? (plan.assets[i].nameEn || plan.assets[i].name) : plan.assets[i].name} × ${lang === "en" ? (plan.assets[j].nameEn || plan.assets[j].name) : plan.assets[j].name}: ρ=${rho}`}
                           >
                             {rho.toFixed(2)}
                           </td>

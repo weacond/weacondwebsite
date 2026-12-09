@@ -97,7 +97,7 @@ export default function VolTargetPage() {
                   <span className="font-semibold">{Math.round(res.position).toLocaleString()}</span>
                 </div>
                 <p className="text-sm text-slate-500">
-                  {volTargetInsight(res, targetVol / 100, assetVol / 100)}
+                  {volTargetInsight(res, targetVol / 100, assetVol / 100, lang)}
                 </p>
               </div>
 

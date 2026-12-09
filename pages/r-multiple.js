@@ -37,8 +37,8 @@ export default function RMultiplePage() {
   const res = useMemo(() => {
     if (!valid) return null;
     const r = rMultiple(entry, stop, price, side);
-    return { r, grade: rGrade(r), insight: rMultipleInsight(entry, stop, price, side) };
-  }, [entry, stop, price, side, valid]);
+    return { r, grade: rGrade(r), insight: rMultipleInsight(entry, stop, price, side, lang) };
+  }, [entry, stop, price, side, valid, lang]);
 
   const expRes = useMemo(() => {
     const w = winRate / 100;

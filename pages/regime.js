@@ -107,7 +107,7 @@ export default function RegimePage() {
                   const pct = (c.value + 40) / 80 * 100;
                   return (
                     <div key={c.key} className="flex items-center gap-2 text-xs">
-                      <span className="w-28 text-slate-500">{c.label}</span>
+                      <span className="w-28 text-slate-500">{lang === "en" ? (c.labelEn || c.label) : c.label}</span>
                       <div className="flex-1 h-2 bg-slate-100 rounded-full relative">
                         <div className="absolute h-2 rounded-full" style={{
                           left: c.value >= 0 ? "50%" : `${pct}%`,
