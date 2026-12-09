@@ -294,3 +294,95 @@ FUTURE_DIRECTION Phase D 落地（无阻塞项，与 B/C 并行线）：
 5. **注册**：`lib/sitemap.js` CORE_ROUTES += /contract（public/sitemap.xml 已再生成，
    127 条 URL）；Footer 法律列 += 诚实契约入口。
 6. **验证**：npm test 3175/3175 · lint EXIT 0 · next build EXIT 0（/contract 静态预渲染）。
+
+## 附录 F：波十三加固批 — FaqLd 全站修复 + 渲染层冒烟 + 信任页闭环（2026-12-10）
+
+附录 E 同日续作（不新增阶段，加固 Phase D 落地的验证深度与链接闭环）：
+
+1. **FaqLd 全站 bug 修复**：旧实现把 `dangerouslySetInnerHTML` 直接传给 `<Head>`
+   组件（React 组件不消费该 prop），FAQPage JSON-LD 全站静默丢失——contract/verify
+   等 10+ 个用 FaqLd 的页面预渲染 HTML 中 FAQ 结构化数据为零（实测确认）。改为
+   StructuredData 同款正确模式（Head 内真实 `<script>` 子节点），修复后 FAQPage
+   序列化进静态 HTML（Google 静态抓取可见，不再依赖客户端注水）。源码层防回归锁：
+   contractRender.smoke「FaqLd 修复锁」（无条件跑）。
+2. **渲染层冒烟**（`tests/contractRender.smoke.test.mjs`，4 测）：读 `.next` 预渲染
+   产物断言 7 条规则全量入 HTML、禁语字面量只以 line-through 审查样本形态出现
+   （精确 span 匹配——禁语会在依据文字中被多次引用，首现+窗口定位不可靠）、
+   FAQPage/Question 入 HTML、结构件齐全。产物缺失/旧于源码时显式 skip（打印原因，
+   非静默）；FaqLd 锁不依赖产物恒跑。
+3. **信任页闭环**：/verify 交叉链接区 += /contract pill（zh/en 字典键对称）；
+   /terms 的 legalContent `compliance` 章节 += 数据驱动链接；/privacy 页底 +=
+   「相关页面」互链行（/terms + /contract）。contractPage.guard 测试③扩展 ⑥ 断言
+   （三处来路 + verify 双字典键 + terms 章节 link）。
+4. **R2 构建噪声清零**：`fetchEbookIndex` 失败原每调用点打一条 error（构建 27 条）；
+   模块级去重实测无效（Next 按页独立打包，标志跨 bundle 不共享，只能 27→16），
+   改为完全静默降级——返回 [] 契约不变，调用方（pages/ebooks.js）保留单条
+   fallback 日志作为唯一降级信号。构建日志噪声 27→0。
+5. **冒烟清单**：`SMOKE_ROUTES` += /contract、/verify（均静态页恒 200；/verify
+   本就在 CORE_ROUTES/sitemap.xml，属补冒烟清单遗漏，非新注册）。
+6. **验证**：npm test 3179/3179（0 skipped——渲染冒烟真实执行）· lint EXIT 0 ·
+   next build EXIT 0（R2 噪声 0 条，FAQPage 入 contract/verify 静态 HTML）。
+
+## 附录 G：波十三加固批 II — JSON-LD 全站覆盖守卫（2026-12-10）
+
+附录 F 同日续作（FaqLd 修复的系统化收口）：
+
+1. **全站确认**：24 个 `<FaqLd>` 页面的预渲染 HTML 全部含 FAQPage（修复无漏网）。
+2. **`tests/jsonLdCoverage.render.test.mjs`**（2 测）：① 泛化覆盖——遍历 pages/
+   动态发现 FaqLd 页面并断言其 HTML 含 FAQPage+Question（新页面漏注/回归即现形，
+   不再是手工 grep）；② 转义一致性锁——CalcLd/putseller 的 ld+json 序列化必须
+   '<' 转义 + 全站扫描未来新增裸 JSON.stringify→ld+json 调用点。
+3. **转义补洞**：`components/CalcLd.js`、`pages/putseller.js` 两处裸 stringify 补
+   `.replace(/</g,"\\u003c")`（防 `</script>` 闭合注入；weacond-vs/mcp 经 toScript
+   已转义，_app 防闪烁脚本为常量字符串，均无需改）。
+4. **变异测试**：篡改 verify.html（FAQPage→FAQZZZ）→ 守卫如实变红；重建 → 变绿。
+   首轮变异 FAQPagex 因子串包含未触发——测量本身经一轮 debug 后才可信。
+5. **验证**：npm test **3181/3181**（0 skipped）· lint EXIT 0 · build EXIT 0。
+
+## 附录 H：第四轮市场调研与 AI 代理分发支柱（2026-12-10）
+
+依据 `docs/MARKET_RESEARCH_2026-12.md`（四线并行检索：竞品/验证类玩家/AI 代理生态/需求侧）。
+定位句与三支柱不变，增量如下：
+
+1. **新支柱④「AI 代理优先分发」**：MCP 工具一年 5k→177k（AISI）、券商 MCP 开战
+   （Robinhood/IBKR/Webull 等）、Yahoo AI 引用流量单月翻倍（BrightEdge）、AI 中介搜索
+   利好小站（HKU/SSRN）。落地第一项：`public/llms.txt`（站点 AI 自述入口）+
+   `public/robots.txt` 对 `/api/mcp` 开 Allow 例外 + `tests/llmsTxt.guard.test.mjs`
+   （4 测：关键入口在场/站内链接无死链/robots 例外顺序/文案过 COMPLIANCE_RULES 禁语审查）。
+2. **账本紧迫性上调**：验证类玩家跨垂直复制（ChainRated/Trading365/Koryu/Kinfo/Collective2），
+   期权垂直空交集仍在但窗口收窄——Phase B（Supabase+期权数据源）仍是唯一硬门禁且更急。
+3. **定价参考**：Trading365「免费层延迟 6h / 会员即时」→ PutSeller 免费层可考虑延迟账本快照。
+4. **新内容角度**：「DIY 期权收入 vs 备兑 ETF」（$192.2B ETF 赛道 + 散户期权份额 33% 新高
+   + 2026-06 保证金新规；protail 人群）——纯内容无门禁，可立即做。
+5. 后续无门禁动作：MCP 端点注册公开目录（Smithery/mcp.so/awesome-mcp）；账本机器可读 API 随 Phase C。
+
+## 附录 I：信号账本防篡改哈希链（2026-12-10，波十四）
+
+网站核心 =「公开可验证的信号账本」。Phase A（`lib/signalLedger.js`）解决单条记录的
+归一/结算/指纹；本波补上**账本级防篡改**——`lib/ledgerChain.js` 把整本账链接成哈希链，
+落地调研（`docs/MARKET_RESEARCH_2026-12.md` §2）里 Koryu/ChainRated 的「hash chain
+certified history / attested ledger」可信模型，是蓝图「不可证伪的权威」与 Phase C 公开
+账本页的核心地基。
+
+1. **链结构**：`chainHash_i = SHA256({v, prev: chainHash_{i-1}, fp, at, seq})`；创世哈希
+   `CHAIN_GENESIS` 确定性派生自版本戳 `CHAIN_VERSION`（跨运行可复现、自带规则版本语义）。
+   `seq` 入链 → 重排同值条目也逃不过；输入顺序 = 记录顺序，重排即篡改。
+2. **诚实不变量**（测试逐条守卫）：① 链提交到「发行快照指纹」，outcome 是事后结算不入链
+   ——**补结算绝不崩链**（有专测）；② 坏条目 → `incomplete` + `head=null`，绝不用占位哈希
+   假装续链；③ 无锚点 → `undetermined`（无锚点无法证明整本账未被整体替换，绝不谎称 verified）；
+   ④ demo 条目照常入链（链承诺记录序列完整性，剔除 demo 会制造链缺口）。
+3. **API**：`buildChain(entries)` / `verifyChain(entries, reportedHead)`（三态 + 逐条指纹自洽
+   计数）/ `verifyChainLinks(storedLinks, reportedHead)`（逐条断点定位 `brokenAt`）/
+   `chainHashFor` / `chainLinkPayload`（透明审计）。复用 `lib/backtest.js` 指纹与
+   `publicLedger.LEDGER_STATUS`，单一事实源。纯函数、SSR/Edge 安全、零外部依赖。
+4. **变异验证（怀疑测量本身）**：① `headMatches` 恒真变异 → 6 测红；② 去掉 `prev` 链式依赖
+   变异 → 「修改**中间**条目」测红（该测专门守卫 prev 的独特价值——改尾条目无 prev 也能
+   靠内容变检测，改中间条目必须靠 prev 传递）。两轮变异先红后绿，证明测试真有效。
+5. **结构守卫抓出真 bug**：新测试文件曾因 genesis 测试缺 `});` 被 `testFileStructure.guard`
+   的 acorn AST 扫描判为「嵌套 test 吞并」（Node 24 本地全绿假象 / Node 20 cancelledByParent
+   教训）——补闭合 + 删文件尾孤立 `});` 后守卫转绿。守卫机制本身经实战验证有效。
+6. **验证**：`tests/ledgerChain.test.mjs` **24/24**（篡改检测：改内容/改中间/删/重排/插/
+   追加/补结算/坏条目/存储链接断点）· 结构守卫 1/1 · `npm test` **3209/3209**（0 skipped）·
+   lint EXIT 0 · build EXIT 0。
+7. **后续**：Phase C 公开账本页直接复用本模块（建链→发布 head 锚点→页面重验 + 断点展示）；
+   锚点的「对外发布渠道」（git 提交/博客/推文）随 Phase B 数据管道确定。

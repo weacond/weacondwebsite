@@ -1,6 +1,6 @@
 # 文档索引（Docs Index）
 
-> 全局主计划以根目录 `PLAN.md` 为唯一事实来源；本索引汇总其余文档。最后更新：2026-12-09（波十三：Phase D 诚实契约页落地，`/contract` 上线）。
+> 全局主计划以根目录 `PLAN.md` 为唯一事实来源；本索引汇总其余文档。最后更新：2026-12-10（信号账本防篡改哈希链 `lib/ledgerChain.js` 落地，PLAN.md 附录 I；第四轮市场调研 `docs/MARKET_RESEARCH_2026-12.md`：AI 代理分发新支柱 + llms.txt，附录 H）。
 
 ## 速览 / 总入口（30 分钟，先读这份）
 - [docs/PROJECT_BRIEF.md](PROJECT_BRIEF.md) — **工程师级速览 / 总入口**：产品 → 架构 → 代码布局 → 子系统 →

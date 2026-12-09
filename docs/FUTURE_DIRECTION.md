@@ -98,7 +98,11 @@
 
 ### Phase C — 公开账本页
 - `/verify` 扩展或新 `/track-record`：公开列表**含亏损**、R 倍数、校准图、dataMode 标注、指纹验证入口。
-- **验收**：账本为空时冷启动诚实文案（「账本年龄 0 天」本身就是叙事）；build 绿。
+- **防篡改地基已就绪**：`lib/ledgerChain.js`（波十四）——建链 `buildChain` → 发布 head 锚点 →
+  页面重验 `verifyChain` + 断点展示 `verifyChainLinks`；本模块把 Koryu/ChainRated 式哈希链
+  模型落到本站账本（PLAN.md 附录 I）。Phase C 页面直接复用，无需重造。
+- **验收**：账本为空时冷启动诚实文案（「账本年龄 0 天」本身就是叙事）；build 绿；公开页 head
+  锚点与 `verifyChain` 重验一致。
 - **依赖**：Phase B。
 
 ### Phase D — 诚实契约页（可与 B/C 并行）✅ 波十三落地（2026-12-09）
@@ -152,3 +156,6 @@
 - `PLAN.md` = SoT；本文的优先级增补已登记为 **PLAN.md 附录 D**。
 - `docs/PROJECT_BRIEF.md` / `docs/DEV_HANDOVER.md` = 工程快照；Phase A 落地后按其刷新惯例更新。
 - 各 wave 继续遵守 `docs/WAVE{n}_HANDOFF.md` 交接惯例；后续 wave 以本文为方向依据。
+- **增补调研**：`docs/MARKET_RESEARCH_2026-12.md`（2026-12-10 第四轮）——定位句与三支柱不变，
+  新增支柱④「AI 代理优先分发」、账本紧迫性上调、Trading365 延迟 freemium 定价参考、
+  「DIY vs 备兑 ETF」内容角度；优先级增补登记为 PLAN.md 附录 H。
