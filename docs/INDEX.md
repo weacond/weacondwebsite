@@ -17,6 +17,8 @@
 - [docs/FINAL_LAUNCH_CHECKLIST.md](FINAL_LAUNCH_CHECKLIST.md) — **最终上线清单（可勾选）**：BLOCKER / 推荐 / 可选 /
   CI Secrets / cron / 真机，严重度取自 `lib/launchReadiness.js`。
 - [docs/launch-checklist.md](launch-checklist.md) — 价格告警 + Web Push 上线进度清单（专题，非总清单）。
+- [docs/FUTURE_DIRECTION.md](FUTURE_DIRECTION.md) — **定位转向与开发书（2026-12-09）**：「可验证的期权收入平台」定位 +
+  市场调研证据 + Phase A–G 路线图（含验收标准）+ 砍掉清单 + KPI。**决定下一波方向前先看这份。**
 
 ## 规划子手册（docs/plans/）
 以下文件由 `PLAN.md` 合并取代，保留作细节参考；**冲突时以 `PLAN.md` 为准**。

@@ -260,3 +260,17 @@
 > ② 新增 `pages/auth/callback.js` 闭环 OAuth（supabase 自动换 session，未配则回登录页，
 > 8s 兜底）；③ CMF 作为**可选第 5 票**纳入 `signalConsensus`/`signalConsensusSeries`
 > （`opts.cmf`，默认 4 票行为完全不变，零回归）。测试 **406/406** 全绿，`next build` 退出 0。
+---
+
+## 附录 D：定位转向（2026-12-09 · 详见 docs/FUTURE_DIRECTION.md）
+
+Wave 11 完成后经三轮市场调研确定方向转向：从「AI+量化+教育三合一」转向
+**「可验证的期权收入平台」**——每条荐势都带公开、防篡改、包含亏损的绩效记录。
+定位依据、市场证据、砍掉清单、KPI 见 `docs/FUTURE_DIRECTION.md`；
+**本文件仍是唯一事实来源**，本附录只调整优先级：
+
+1. **公开账本线提为第一优先**：Phase A 信号账本地基（`lib/signalLedger.js`，本批已落地）→
+   Phase B 发行/结算管道（受 Supabase 密钥 + 期权数据源决策门禁）→ Phase C 公开账本页。
+2. **§7 Step 6「B 端 API」降为最后（Phase G）**：没有验证账本的 API 卖不动；账本成熟是 API 可售的前提。
+3. **砍掉清单**（不再投入，已有代码保留不删）：筛选器军备竞赛 / 电子书作为收入线 /
+   指标数量作为卖点 / 策略市场（暂停）/ 企业版（暂停）。
