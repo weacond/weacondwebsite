@@ -16,7 +16,13 @@
 - `supabase/signal_ledger.sql`：signal_ledger（append-only + 发行不可变 trigger + RLS 公开读）+ ledger_chain_anchors（链头锚点登记）。
 - `lib/ledgerStore.js`：entryToRow/rowToEntry（round-trip 保真）、scoreOutcome（结算打分纯函数）、planSettlement（批量规划）、loadOpenEntries/writeOutcome（client 注入、fail-closed）。
 - `pages/api/cron/settle-ledger.js`：结算 cron（恒 200 不 500；未配密钥 inert 降级；严格行情价，绝不 mock 结算）。
+- `pages/api/admin/issue-signal.js`（波十六）：发行端点——admin 鉴权 + 服务端指纹 + 同指纹查重（409）+
+  outcome 拒收（发行永远 open）；**触发方式定案 = admin 手动发行**（anchors 的 manual 渠道口径一致；
+  市场策略自动同步为后续增量）。GET 列账本 + summarize 汇总（Phase C 数据面同构）。
 - `tests/ledgerStore.test.mjs`（34 例）+ `tests/signalLedgerSchema.test.mjs`（11 例，SQL↔代码双向列比对 + trigger 白名单覆盖检查）。三轮变异审查全部被捕获。
+- `tests/adminIssueSignal.test.mjs`（14 例）+ `tests/cronSettleLedger.test.mjs`（8 例）（波十六）：
+  路由层契约守卫（405/401/422/409/502/inert/坏行计数/恒 200）；变异审查（null id 不剔除 /
+  指纹覆盖行禁用 / outcome 守卫移除）全部被捕获。
 
 ## 1. 期权/行情数据源选型（2026-12 调研）
 
@@ -41,8 +47,11 @@
 ## 2. 管道架构（发行 → 结算 → 链 → 锚点）
 
 ```
-发行（admin/API，service_role）
-  └─ entryToRow(裸条目) → insert signal_ledger（seq identity 分配；发行列自此不可变）
+发行（pages/api/admin/issue-signal.js，service_role；**波十六定案 = admin 手动发行**——
+  市场策略自动同步为后续增量，anchors 渠道枚举保留 manual 语义）
+  ├─ 鉴权（ADMIN_EMAILS 白名单，fail-closed）+ IP 限流 + outcome 拒收（发行永远 open）
+  ├─ 指纹服务端计算（客户端 fingerprint/id 一律不采信）→ entryToRow → 同指纹查重（已存在 → 409）
+  └─ insert signal_ledger（null id 剔除 → DB gen_random_uuid 分配；seq identity；发行列自此不可变）
 结算（cron/settle-ledger，service_role）
   ├─ loadOpenEntries：outcome is null，按 seq 升序（= 链序）
   ├─ fetchLatestClose：AV → yfinance，全败 = no_price（绝不 mock 结算）
@@ -70,17 +79,27 @@
 3. **幂等**：already_settled 双保险（load 过滤 + score 拒重）；writeOutcome 载荷列 = trigger 白名单（守卫测试锁死）。
 4. **fail-closed**：no_client / bad_id / bad_outcome / bad_price / bad_asof 全部显式 reason，绝不猜、绝不抛。
 5. **结算可溯源**：settle_meta = { source: alphaVantage|yfinance, priceMode: "strict" } 随回写落库。
+6. **EOD 口径结算局限（披露，波十六补记）**：cron 每日跑一次 → 两次运行之间的**日内触点可能漏判**；
+   exitPrice = cron 运行时刻的收盘价，**不是真实触点价**。方向上是保守的（触点发生后最近一轮 EOD
+   才结算，价差在 settle_meta 的 asOf 里如实可见），绝不回填粉饰。若未来需要盘中口径 → 按 §1
+   决策规则 2 升级调度频率/数据源，而非改判定语义。
+7. **发行永远 open**：发行端点拒收 outcome（422 outcome_not_allowed）；结算结果只由结算 cron 后补。
+   发行快照不可变是哈希链 stability 的前提——任何「预结算发行」在门口就被拒绝。
 
 ## 5. 验收与门禁
 
 **已达成（本波）**：
 - [x] `tests/ledgerStore.test.mjs` 34/34、`tests/signalLedgerSchema.test.mjs` 11/11；三轮变异审查（issued_at 类型漂移 / trigger 漏锁 / 删幂等保护）全部被捕获，还原后 45/45 复绿。
 - [x] 全量 `npm test` / lint / `next build` 绿（见 PLAN.md 附录 J 验证记录）。
+- [x] 波十六路由层守卫：`tests/adminIssueSignal.test.mjs` 14/14 + `tests/cronSettleLedger.test.mjs` 8/8；
+  变异审查（null id 不剔除 / 指纹覆盖行禁用 / outcome 守卫移除）全部被捕获，还原后复绿。
+  注：settle 路由的**取价路径**不在路由测试内（fetchRealCandlesStrict 触真实网络）——打分/规划
+  由 ledgerStore 纯函数测试全覆盖，路由测试只覆盖守卫与降级路径（边界已在此披露）。
 
 **硬门禁（用户决策，代码层无法替代）**：
 - [ ] Supabase 项目 + `NEXT_PUBLIC_SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_ANON_KEY` / `SUPABASE_SERVICE_ROLE_KEY`；SQL 在 SQL Editor 执行。
 - [ ] 数据源确认：默认走 §1 决策规则 1（零新增成本）；若直接上合约级展示则确认 Massive Starter $29/mo。
 - [ ] cron 部署：`LEDGER_SETTLE_CRON_SECRET`（或复用 ALERTS_CRON_SECRET）+ 调度器指向 `/api/cron/settle-ledger`。
-- [ ] 集成验收（配密钥后）：发行 1 条 → cron 结算 → 汇总查询走通；未配置时页面诚实降级。
+- [ ] 集成验收（配密钥后）：`POST /api/admin/issue-signal` 发行 1 条 → cron 结算 → `GET /api/admin/issue-signal` 汇总查询走通；未配置时页面诚实降级。
 
 **Phase C 依赖**：账本页直接复用 buildChain/verifyChain/verifyChainLinks + anchors 表；demo 条目的公开页语义（全链 vs 子集+链证明）待 Phase C 决策。

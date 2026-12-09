@@ -90,11 +90,12 @@
 - **验收**：新增测试全绿；全量 `npm test` 无回归；lint EXIT 0；`next build` EXIT 0。
 - **依赖**：无（纯函数、零外部依赖、不接任何页面）。
 
-### Phase B — 发行与结算管道（数据层）🔧 代码层就绪（2026-12-10），待密钥门禁
+### Phase B — 发行与结算管道（数据层）🔧 代码层就绪（2026-12-10，波十六补发行端点），待密钥门禁
 - 荐势**发行时**写入 Supabase `signal_ledger` 表（append-only + 发行不可变 trigger；RLS：公开读、service 写）；
   结算 cron（`/api/cron/settle-ledger`）按行情打分（resolvedBy: target/stop/horizon/**manual**——
   代码事实源 lib/signalLedger.js RESOLVED_BY，无 flip），回写 outcome。
-- **已交付**：`supabase/signal_ledger.sql` + `lib/ledgerStore.js` + 结算 cron + 守卫测试 45 例；
+- **已交付**：`supabase/signal_ledger.sql` + `lib/ledgerStore.js` + 发行端点
+  （`/api/admin/issue-signal`，admin 手动发行定案）+ 结算 cron + 守卫测试 45 + 22 例；
   数据源选型结论 = 零新增成本（AV 免费层股价源，见 `docs/PHASEB_PLAN.md` §1）。
 - **验收**：配置密钥后集成测试可走通「发行 → 结算 → 汇总查询」；未配置时诚实降级（页面不崩、标注 demo）。
 - **依赖**：⚠️ 用户 Supabase 密钥（既有门禁）+ cron 部署；期权数据源决策已给出默认路线（零成本），

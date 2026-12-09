@@ -424,3 +424,36 @@ EXIT 0 · `next build` EXIT 0（`/api/cron/settle-ledger` 进 edge 出包）。
 
 **门禁（用户决策）**：Supabase 密钥 + SQL 执行；cron 部署（LEDGER_SETTLE_CRON_SECRET）；
 集成验收「发行→结算→汇总」。Phase C 页面复用 buildChain/verifyChain + anchors 表。
+
+## 附录 K：波十六 — 信号发行端点 + 路由层守卫（2026-12-10）
+
+**交付**：
+1. `pages/api/admin/issue-signal.js`：发行端点（Phase B 写路径补齐）。**触发方式定案 =
+   admin 手动发行**（与 ledger_chain_anchors 的 manual 渠道口径一致；市场策略自动同步为后续
+   增量）。守护顺序：405 → 429（ADMIN_ISSUE_RATE_LIMIT_PER_MIN，默认 10/min）→ 401
+   （ADMIN_EMAILS 白名单 fail-closed）→ 422（outcome 拒收 / bad_entry）→ 409（同指纹查重，
+   查重不可用则放行续发——append-only 里重复可见）→ 200 dry-run（未配密钥，applied:false
+   绝不谎报成功）→ insert → 502（写失败）。指纹/id 由服务端定（客户端传入一律不采信；
+   insert 载荷剔除 null id，防显式 NULL 撞 gen_random_uuid 默认值）。GET = 列账本
+   （seq 倒序 ≤500）+ rowToEntry 归一 + 坏行计数 + summarizeSignalLedger 汇总（Phase C 数据面同构）。
+2. `tests/adminIssueSignal.test.mjs` **14 例** + `tests/cronSettleLedger.test.mjs` **8 例**：
+   路由层契约守卫（上波自曝短板 #2 补齐）。边界披露：settle 路由的**取价路径**不入路由测试
+   （fetchRealCandlesStrict 触真实网络）——打分/规划由 ledgerStore 纯函数测试全覆盖，路由测试
+   只测守卫与降级（405/401/422/409/502/inert/坏行/恒 200）。
+3. 文档：PHASEB_PLAN §0 交付清单 / §2 发行管道细化 / §4 新增不变量 **#6 EOD 结算局限**
+   （上波自曝短板 #3 补记：日内触点漏判 + exitPrice=cron 时刻收盘价而非真实触点价，方向保守、
+   不回填粉饰）与 **#7 发行永远 open** / §5 验收更新；FUTURE_DIRECTION Phase B 状态行。
+
+**变异审查（4 变异）**：① null id 不剔除 → 红 ✓ ② 删「客户端指纹 delete」行 → **0 红 =
+等价变异体**（后续 `input.fingerprint = fingerprint` 无条件覆盖才是真防线——如实披露，不硬算
+捕获）②b 禁用指纹覆盖行 → 红 ✓×2 ③ 移除 outcome 守卫 → 红 ✓；还原后 14/14 复绿、diff
+IDENTICAL、MUTANT 零残留。教训：等价变异体要先判「是否改变行为」再评估测试职责。
+
+**验证（真实 EXIT，非管道尾）**：`npm test` **3278/3278**（0 fail 0 skipped；= 3255 基线 +
+本波路由测试 22 + apiErrorLeak 守卫**按路由文件逐个生成 test** 对新端点 +1——差 1 已查明，
+非回归）· `npm run lint` EXIT 0 · `next build` EXIT 0（`/api/admin/issue-signal` 进 edge 出包
+88.9 kB）。
+
+**剩余（硬门禁，用户决策）**：Supabase 密钥 + SQL 执行；cron 部署（LEDGER_SETTLE_CRON_SECRET）；
+集成验收「POST 发行 → cron 结算 → GET 汇总」。下一步链式项：Phase C 公开账本页（复用
+buildChain/verifyChain/verifyChainLinks + anchors 表 + GET 数据面）。
