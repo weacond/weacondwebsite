@@ -28,6 +28,7 @@ const zh = {
   privacy: "隐私政策",
   aboutPage: "关于我们",
   contact: "联系我们",
+  support: "客服工单",
   disclaimer:
     "免责声明：Weacond 提供的所有内容、信号、策略、回测结果与 AI 输出，仅供教育与研究用途，不构成投资、财务或法律建议，亦不代表平台对任何资产做出买卖推荐。历史回测结果不代表未来表现。市场有风险，投资须谨慎，请自行独立判断。",
   rights: "保留所有权利",
@@ -49,6 +50,7 @@ const en = {
   privacy: "Privacy Policy",
   aboutPage: "About",
   contact: "Contact",
+  support: "Support",
   disclaimer:
     "Disclaimer: All content, signals, strategies, backtest results and AI outputs on Weacond are for educational and research purposes only. They do not constitute investment, financial, or legal advice, and do not represent a recommendation to buy or sell any asset. Past performance does not guarantee future results. Markets are risky; please invest at your own discretion.",
   rights: "All rights reserved",
@@ -91,6 +93,7 @@ export default function Footer() {
               <Link href="/privacy" className="block hover:text-white transition-colors">{L.privacy}</Link>
               <Link href="/about" className="block hover:text-white transition-colors">{L.aboutPage}</Link>
               <Link href="/contact" className="block hover:text-white transition-colors">{L.contact}</Link>
+              <Link href="/support" className="block hover:text-white transition-colors">{L.support}</Link>
             </div>
           </div>
         </div>

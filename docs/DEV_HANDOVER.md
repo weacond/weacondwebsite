@@ -32,7 +32,7 @@
 5. **优雅降级**哲学：无密钥时功能**诚实降级**（演示数据 / 仅日志 / 不崩），而非静默假成功。
    续作新特性请继承此模式，勿引入「假装成功」。
 
-## 3. 数据层（5 个 SQL 迁移，**按序**在真实 Supabase 执行）
+## 3. 数据层（6 个 SQL 迁移，**按序**在真实 Supabase 执行）
 | 序 | 文件 | 表 |
 |---|---|---|
 | 1 | `supabase/schema.sql` | `purchases` + `subscriptions` + RLS + `update_updated_at` |
@@ -40,15 +40,16 @@
 | 3 | `supabase/price_alerts.sql` | `push_subscriptions` + `price_alerts` + `set_updated_at` |
 | 4 | `supabase/news_alerts.sql` | `news_alerts` + `set_updated_at` |
 | 5 | `supabase/privacy.sql` | `dsr_requests` + RLS（`/admin/privacy` 依赖） |
-> `npm run check:deploy` 现列全 5 个（§0z 修过 privacy.sql 盲区）；漏跑任一 = 对应功能静默不可用。
+| 6 | `supabase/support_tickets.sql` | `support_tickets` + RLS（`/support` + `/admin/tickets` 依赖，波八加） |
+> `npm run check:deploy` 现列全 6 个（§0z 修过 privacy.sql 盲区）；漏跑任一 = 对应功能静默不可用。
 
-## 4. 接口面（~38 个 `/api/*`，`pages/api/`）
-- **后台（fail-closed）**：`admin/{audit,review,settle,privacy}`
+## 4. 接口面（~40 个 `/api/*`，`pages/api/`）
+- **后台（fail-closed）**：`admin/{audit,review,settle,privacy,tickets}`
 - **收款/订阅**：`checkout`、`checkout/webhook`、`manage-subscription`、`subscription-status`、`purchases`
 - **告警/cron**：`alerts`、`cron/alerts`、`cron/alerts/health`、`cron/news-alerts`、`push`、`news-alerts`、`news-headlines`
 - **内容/电子书**：`download`、`ebook-content`、`signals`、`marketdata`
 - **市场/分润**：`marketplace`、`strategies`、`strategies/[id]`、`strategies/[id]/purchase`、`strategies/owned`
-- **用户/反馈**：`auth`、`nps`、`digest`、`send-digest`、`privacy-request`
+- **用户/反馈**：`auth`、`nps`、`digest`、`send-digest`、`privacy-request`、`support`
 - **可观测/就绪**：`health`、`launch-check`、`errors`、`events`、`web-vitals`、`csp-report`、`sitemap`
 - **AI/MCP**：`ai`、`backtest`、`mcp`
 > 公共邮件中继类（`send-digest`）已加**蜜罐 + 每收件人冷却**反滥用（`lib/emailRelayGuard.js`）；

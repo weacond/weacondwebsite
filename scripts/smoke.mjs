@@ -44,6 +44,7 @@ export const SMOKE_ROUTES = [
   { path: "/ebooks", expect: 200, group: "page", note: "电子书" },
   { path: "/terms", expect: 200, group: "page", note: "条款（法域声明）" },
   { path: "/privacy", expect: 200, group: "page", note: "隐私（法域 / DSR）" },
+  { path: "/support", expect: 200, group: "page", note: "客服工单（未配库时演示降级）" },
   { path: "/api/health", expect: 200, group: "api", note: "健康探针（恒 200）" },
   { path: "/api/launch-check", expect: 200, group: "api", note: "上线就绪报告（恒 200，绝不回密钥）" },
   { path: "/api/marketdata?symbol=SPY", expect: 200, group: "api", note: "行情取数（演示兜底）" },
@@ -53,6 +54,7 @@ export const SMOKE_ROUTES = [
   { path: "/api/sitemap", expect: 200, group: "api", note: "站点地图 XML" },
   // 护栏冒烟：匿名访问管理端点必须被拒（证 fail-closed 真生效；200 反而是坏信号）。
   { path: "/api/admin/privacy", expect: [401, 403], group: "guard", note: "匿名 DSR 后台 → 必须拒" },
+  { path: "/api/admin/tickets", expect: [401, 403], group: "guard", note: "匿名工单后台 → 必须拒" },
 ];
 
 // ── 纯函数（可单测，不触网）──

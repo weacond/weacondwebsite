@@ -64,6 +64,7 @@ export const FILES = [
   { rel: "supabase/price_alerts.sql", desc: "价格告警 migration（须跑）" },
   { rel: "supabase/news_alerts.sql", desc: "突发新闻告警 migration（须跑）" },
   { rel: "supabase/privacy.sql", desc: "DSR 数据主体请求台账 dsr_requests + RLS（须跑，/admin/privacy 后台依赖）" },
+  { rel: "supabase/support_tickets.sql", desc: "客服工单台账 support_tickets + RLS（须跑，/support + /admin/tickets 依赖）" },
   { rel: "public/ebooks/index.json", desc: "电子书目录" },
   { rel: "private/ebooks/content", desc: "正文 md（私有）", dir: true },
   { rel: "private/ebooks/files", desc: "PDF/EPUB（私有）", dir: true },

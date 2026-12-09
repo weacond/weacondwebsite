@@ -13,12 +13,13 @@ import { useLanguage } from "../../contexts/LanguageContext";
 import Link from "next/link";
 import Head from "next/head";
 
-// 四个控制台（顺序即展示顺序：先审→再审计→后结算→隐私合规，贴合 §8 工作流 + GDPR/CCPA）
+// 五个控制台（顺序即展示顺序：先审→再审计→后结算→隐私合规→客服工单，贴合 §8 工作流 + GDPR/CCPA + Phase 1 MVP 客服）
 const CONSOLES = [
   { href: "/admin/review", key: "review" },
   { href: "/admin/audit", key: "audit" },
   { href: "/admin/settle", key: "settle" },
   { href: "/admin/privacy", key: "privacy" },
+  { href: "/admin/tickets", key: "tickets" },
 ];
 
 export default function AdminIndex() {
@@ -77,6 +78,10 @@ const LOCALE_ZH = {
     title: "数据主体请求（DSR）",
     desc: "GDPR/CCPA：列用户行使访问/更正/删除/导出/撤回的请求，30 天内处理（open→处理中→已解决）。",
   },
+  tickets: {
+    title: "客服工单",
+    desc: "用户提交的产品/账单/数据/Bug 工单；open→处理中→已解决，按 SLA 处理（VIP ≤5 分钟，普通 ≤2 小时）。",
+  },
 };
 const LOCALE_EN = {
   title: "Review Console",
@@ -98,5 +103,9 @@ const LOCALE_EN = {
   privacy: {
     title: "Data Subject Requests (DSR)",
     desc: "GDPR/CCPA: list user access/correct/delete/export/withdraw requests; act within 30 days (open→in progress→resolved).",
+  },
+  tickets: {
+    title: "Support tickets",
+    desc: "User-submitted product / billing / data / bug tickets; open→in progress→resolved within SLA (VIP first response ≤5 min, standard ≤2 h).",
   },
 };

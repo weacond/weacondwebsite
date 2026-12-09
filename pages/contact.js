@@ -4,6 +4,7 @@ import Head from "next/head";
 import SeoHead from "../components/SeoHead.js";
 import { useState } from "react";
 import { useLanguage } from "../contexts/LanguageContext";
+import Link from "next/link";
 
 
 const zh = {
@@ -18,6 +19,7 @@ const zh = {
   topics: ["产品问题", "支付/账单", "数据错误", "Bug 报告", "合作/企业", "其他"],
   emailHint: "邮件：weacond@gmail.com",
   urgentHint: "紧急问题或企业咨询请直接邮件联系。",
+  linkTicket: "已有账号？提交客服工单，随时追踪处理进度 →",
 };
 const en = {
   title: "Contact Us",
@@ -31,6 +33,7 @@ const en = {
   topics: ["Product issue", "Payment / Billing", "Data error", "Bug report", "Partnership / Enterprise", "Other"],
   emailHint: "Email: weacond@gmail.com",
   urgentHint: "For urgent or enterprise inquiries, please email us directly.",
+  linkTicket: "Already have an account? Open a support ticket and track progress anytime →",
 };
 
 export default function ContactPage() {
@@ -116,6 +119,9 @@ export default function ContactPage() {
           )}
 
           <div className="mt-8 text-center text-sm text-slate-500">
+            <p className="mb-3">
+              <Link href="/support" className="underline hover:no-underline text-indigo-600">{L.linkTicket}</Link>
+            </p>
             <p>{L.emailHint}</p>
             <p className="mt-2">
               {L.urgentHint}

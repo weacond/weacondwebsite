@@ -22,6 +22,7 @@ const PRIVATE_PAGES = [
   "pages/admin/privacy.js",
   "pages/admin/review.js",
   "pages/admin/settle.js",
+  "pages/admin/tickets.js",
   "pages/dashboard.js",
   "pages/launchcheck.js",
   "pages/strategies/owned.js",

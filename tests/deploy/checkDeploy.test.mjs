@@ -74,6 +74,7 @@ test("checkDeploy FILES 覆盖全部 supabase migration（防 schema.sql 盲区�
     "supabase/price_alerts.sql",
     "supabase/news_alerts.sql",
     "supabase/privacy.sql", // DSR 台账（§0w 加；漏列则 /admin/privacy 后台无表可写）
+    "supabase/support_tickets.sql", // 客服工单台账（波八加；漏列则 /support 无表可写）
   ]) {
     assert.ok(rels.includes(need), `FILES 漏列 migration: ${need}`);
   }
