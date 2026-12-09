@@ -117,7 +117,7 @@ export default function Home() {
               {L.ctaCopilot}
             </Link>
             <Link href="/signals"
-              className="bg-indigo-600 hover:bg-indigo-500 text-white font-semibold py-4 px-8 rounded-xl transition-all shadow-lg hover:shadow-indigo-500/30">
+              className="bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-4 px-8 rounded-xl transition-all shadow-lg hover:shadow-indigo-700/30">
               {L.ctaSignals}
             </Link>
             <Link href="/pricing"
@@ -203,7 +203,7 @@ export default function Home() {
         <p className="text-center text-slate-500 mb-12 max-w-2xl mx-auto">{L.toolsSubtitle}</p>
         <div className="grid md:grid-cols-3 gap-6">
           {L.tools.slice(0, 9).map((f, i) => (
-            <Link key={i} href={f.href} className="bg-white rounded-xl p-6 shadow-sm border border-slate-100 hover:shadow-md transition-shadow block">
+            <Link key={i} href={f.href} className="wc-card p-6 hover:shadow-md transition-shadow block">
               <div className="text-3xl mb-3">{f.icon}</div>
               <h3 className="font-semibold text-slate-900 mb-2">{f.title}</h3>
               <p className="text-sm text-slate-600 leading-relaxed">{f.desc}</p>
@@ -212,11 +212,11 @@ export default function Home() {
         </div>
         <div className="mt-10 flex flex-wrap justify-center gap-4">
           <Link href="/calculators"
-            className="bg-indigo-600 hover:bg-indigo-500 text-white font-semibold py-3 px-6 rounded-lg transition-colors">
+            className="wc-btn wc-btn-primary">
             {L.toolsAll} · {TOOL_COUNT}
           </Link>
           <Link href="/search"
-            className="bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 font-semibold py-3 px-6 rounded-lg transition-colors">
+            className="wc-btn wc-btn-secondary">
             {L.toolsSearch}
           </Link>
         </div>
@@ -228,7 +228,7 @@ export default function Home() {
           <h2 className="text-3xl font-bold mb-4 text-slate-900">{L.pricingTitle}</h2>
           <p className="text-slate-600 mb-10">{L.pricingSubtitle}</p>
           <Link href="/pricing"
-            className="inline-block bg-indigo-600 hover:bg-indigo-500 text-white font-semibold py-3 px-6 rounded-lg transition-colors">
+            className="wc-btn wc-btn-primary">
             {L.viewPlans}
           </Link>
         </div>
@@ -339,7 +339,7 @@ const zh = {
     { icon: "📈", title: "回测引擎", desc: "参数化回测，含滑点/佣金/分红假设" },
     { icon: "🌐", title: "宏观情绪", desc: "市场regime识别 + 风险评分 + 资产配置建议" },
     { icon: "⚖️", title: "多策略对比", desc: "多策略并排回测，逐指标高亮最优" },
-    { icon: "💼", title: "模拟交易", desc: "零风险模拟盘，信号→下单→平仓全链路" },
+    { icon: "💼", title: "模拟交易", desc: "虚拟资金模拟盘，信号→下单→平仓全链路" },
     { icon: "⭐", title: "关注列表", desc: "跨标签同步收藏，一键加入模拟盘" },
     { icon: "🎯", title: "任务系统", desc: "3天体验任务引导，完成即解锁高级功能" },
     { icon: "🛡️", title: "黑天鹅模块", desc: "尾部风险检测+对冲建议+教育" },
@@ -402,7 +402,7 @@ const zh = {
     { icon: "🎯", title: "凯利公式", desc: "f*=p−q/b，几何增长率，分数凯利", href: "/kelly" },
     { icon: "💵", title: "净现值", desc: "NPV=Σ CF/(1+r)^t，折现因子，投资回收率", href: "/npv" },
     { icon: "⚖️", title: "风险预算", desc: "风险金额=账户×风险%，最大仓位=风险金额/VaR", href: "/risk-budget" },
-    { icon: "🛡️", title: "移动止损", desc: "已实现R=盈亏/风险，移动止损滚动，1R保本", href: "/trailing-stop" },
+    { icon: "🛡️", title: "移动止损", desc: "已实现R=盈亏/风险，移动止损滚动，锁定≥1R收益", href: "/trailing-stop" },
     { icon: "🚩", title: "止盈目标", desc: "止盈价=入场±目标R×风险，R:R比，止盈回报%", href: "/take-profit" },
     { icon: "🎯", title: "手数计算", desc: "手数=风险金额/(每手风险×乘数)，名义价值、保证金、暴露%", href: "/lot-size" },
     { icon: "💧", title: "滑点成本", desc: "往返成本=价差+2×滑点，占名义比，净回报", href: "/slippage" },
@@ -479,7 +479,7 @@ const en = {
     { icon: "📈", title: "Backtesting", desc: "Slippage, commission, dividends" },
     { icon: "🌐", title: "Macro Sentiment", desc: "Regime detection + risk score + allocation" },
     { icon: "⚖️", title: "Strategy Compare", desc: "Side-by-side backtests, best metric highlighted" },
-    { icon: "💼", title: "Paper Trading", desc: "Zero-risk: signal → order → close, end to end" },
+    { icon: "💼", title: "Paper Trading", desc: "Virtual funds: signal → order → close, end to end" },
     { icon: "⭐", title: "Watchlist", desc: "Cross-tab synced watchlist, one-tap to paper" },
     { icon: "🎯", title: "Task System", desc: "3-day trial, unlock premium" },
     { icon: "🛡️", title: "Black Swan", desc: "Tail risk detection & hedging" },

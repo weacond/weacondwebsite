@@ -152,19 +152,19 @@ export default function SignalsPage() {
               <p className="text-slate-500 text-sm mt-1">{L.subtitle}</p>
             </div>
             {techLoading ? (
-              <span className="text-xs px-3 py-1 rounded-full bg-amber-100 text-amber-700">{L.techLoading}</span>
+              <span className="wc-badge wc-badge-demo">{L.techLoading}</span>
             ) : dataStale ? (
               <StaleBadge stale at={staleAt} lang={lang} />
             ) : dataMode === "live" ? (
-              <span className="text-xs px-3 py-1 rounded-full bg-green-100 text-green-700">
+              <span className="wc-badge wc-badge-live">
                 {L.liveLabel}
               </span>
             ) : dataMode === "partial" ? (
-              <span className="text-xs px-3 py-1 rounded-full bg-blue-100 text-blue-700">
+              <span className="wc-badge wc-badge-partial">
                 {L.partialLabel(liveCount, UNIVERSE.length)}
               </span>
             ) : (
-              <span className="text-xs px-3 py-1 rounded-full bg-amber-100 text-amber-700">
+              <span className="wc-badge wc-badge-demo">
                 {L.demoLabel}
               </span>
             )}
@@ -186,7 +186,7 @@ export default function SignalsPage() {
           {/* 升级提示 */}
           <div className="mt-8 bg-indigo-50 rounded-xl p-6 text-center border border-indigo-100">
             <p className="text-indigo-800 font-medium mb-4">{L.upgradePrompt}</p>
-            <Link href="/pricing" className="inline-block bg-indigo-600 text-white font-semibold py-2 px-6 rounded-lg hover:bg-indigo-500 transition-colors">
+            <Link href="/pricing" className="wc-btn wc-btn-primary">
               {L.upgradeCta}
             </Link>
           </div>

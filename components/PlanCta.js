@@ -18,11 +18,7 @@ export default function PlanCta({ plan, lang = "zh", highlight = false }) {
     return (
       <a
         href={href}
-        className={`block text-center py-2.5 rounded-lg font-semibold text-sm transition-colors ${
-          highlight
-            ? "bg-white text-indigo-600 hover:bg-indigo-50"
-            : "bg-indigo-600 text-white hover:bg-indigo-500"
-        }`}
+        className={`wc-btn w-full ${highlight ? "wc-btn-secondary" : "wc-btn-primary"}`}
       >
         {plan.cta}
       </a>
@@ -34,9 +30,9 @@ export default function PlanCta({ plan, lang = "zh", highlight = false }) {
   const yearLabel = lang === "en" ? "Yearly" : "年付";
   const activeCls = highlight ? "bg-indigo-600 text-white" : "bg-slate-800 text-white";
   const idleCls = highlight ? "bg-white/20 text-indigo-100" : "bg-white text-slate-600";
-  const btnCls = highlight
-    ? "bg-white text-indigo-600 hover:bg-indigo-50"
-    : "bg-indigo-600 text-white hover:bg-indigo-500";
+  // wc-* 设计系统（波十一）：主/次按钮取代手抄 indigo-600/500——hover:bg-indigo-500
+  // 配白字仅 4.47:1（AA 边缘不达标），wc-btn-primary hover=#3730A3 达标且层级更深。
+  const btnCls = highlight ? "wc-btn-secondary" : "wc-btn-primary";
   const canYear = plan.price_year > 0;
   const yearSaving = canYear
     ? Math.round((1 - plan.price_year / (plan.price_month * 12)) * 100)
@@ -78,7 +74,7 @@ export default function PlanCta({ plan, lang = "zh", highlight = false }) {
           const { subscribe } = await import("../lib/subscribeClient.js");
           subscribe(plan.key, interval, lang);
         }}
-        className={`block w-full text-center py-2.5 rounded-lg font-semibold text-sm transition-colors ${btnCls}`}
+        className={`wc-btn w-full ${btnCls}`}
       >
         {plan.cta}
       </button>

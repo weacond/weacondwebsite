@@ -444,7 +444,7 @@ export default function PaperPage() {
 }
 
 const zh = {
-  title: "模拟交易", subtitle: "零风险练习，验证策略前先在模拟盘验证",
+  title: "模拟交易", subtitle: "虚拟资金练习，验证策略前先在模拟盘验证",
   balance: "账户余额", floatPnl: "浮动盈亏", realizedPnl: "已实现盈亏",
   positions: "持仓", history: "历史", watchlist: "观察列表",
   currentPositions: "当前持仓", ticker: "代码", name: "名称", qty: "数量",
@@ -459,7 +459,7 @@ const zh = {
   disclaimer: "模拟交易不构成投资建议。实际交易结果可能与模拟不同。",
 };
 const en = {
-  title: "Paper Trading", subtitle: "Practice with zero risk. Validate strategies before going live.",
+  title: "Paper Trading", subtitle: "Practice with virtual funds. Validate strategies before going live.",
   balance: "Account Balance", floatPnl: "Unrealized P&L", realizedPnl: "Realized P&L",
   positions: "Positions", history: "History", watchlist: "Watchlist",
   currentPositions: "Current Positions", ticker: "Ticker", name: "Name", qty: "Qty",

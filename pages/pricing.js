@@ -39,7 +39,7 @@ export default function PricingPage() {
           <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-6 items-start">
             {plans.map((p) => (
               <div key={p.key}
-                className={`relative rounded-2xl p-6 transition-all ${p.hl ? "bg-indigo-600 text-white shadow-xl ring-4 ring-indigo-200 md:-translate-y-2" : "bg-white border border-slate-200 shadow-sm hover:shadow-md"}`}>
+                className={`relative p-6 transition-all ${p.hl ? "rounded-2xl bg-indigo-600 text-white shadow-xl ring-4 ring-indigo-200 md:-translate-y-2" : "wc-card hover:shadow-md"}`}>
                 {p.badge && (
                   <div className="absolute -top-3 left-1/2 -translate-x-1/2 text-xs font-bold px-3 py-1 rounded-full bg-yellow-400 text-yellow-900">
                     {p.badge}
@@ -75,7 +75,7 @@ export default function PricingPage() {
           {/* 决策辅助(人体工程学+行为心理学)：把 5 档选择过载收敛为「按目标匹配 1 档」。 */}
           <PlanFinder plans={plans} />
           {/* 支付方式 */}
-          <div className="mt-16 max-w-3xl mx-auto bg-white rounded-xl p-8 border border-slate-100">
+          <div className="mt-16 max-w-3xl mx-auto wc-card p-8">
             <h3 className="text-xl font-bold mb-4">{L.paymentTitle}</h3>
             <div className="grid md:grid-cols-2 gap-4 text-sm text-slate-600">
               <div>💳 <strong>{L.payCredit}</strong> — Visa/MC/Amex</div>

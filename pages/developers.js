@@ -348,7 +348,7 @@ export default function DevelopersPage() {
               type="button"
               disabled={busy}
               onClick={run}
-              className="rounded-md bg-gray-900 dark:bg-gray-100 text-white dark:text-gray-900 px-4 py-2 text-sm font-medium disabled:opacity-50"
+              className="wc-btn wc-btn-primary"
             >
               {busy ? L.runningBtn : L.runBtn}
             </button>

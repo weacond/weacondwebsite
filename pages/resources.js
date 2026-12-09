@@ -28,7 +28,7 @@ const zh = {
       items: [
         { icon: "⚖️", title: "策略市场", desc: "发现、评估、零代码复用量化策略", href: "/strategies" },
         { icon: "📈", title: "回测引擎", desc: "参数化回测，含滑点 / 佣金 / 分红", href: "/backtest" },
-        { icon: "💼", title: "模拟交易", desc: "零风险模拟盘，全链路演练", href: "/paper" },
+        { icon: "💼", title: "模拟交易", desc: "虚拟资金模拟盘，全链路演练", href: "/paper" },
       ],
     },
     {
@@ -86,7 +86,7 @@ const en = {
       items: [
         { icon: "⚖️", title: "Strategy Market", desc: "Discover, evaluate, reuse zero-code strategies", href: "/strategies" },
         { icon: "📈", title: "Backtest Engine", desc: "Parameterized, with slippage / fees / dividends", href: "/backtest" },
-        { icon: "💼", title: "Paper Trading", desc: "Risk-free full-cycle simulation", href: "/paper" },
+        { icon: "💼", title: "Paper Trading", desc: "Full-cycle simulation with virtual funds", href: "/paper" },
       ],
     },
     {

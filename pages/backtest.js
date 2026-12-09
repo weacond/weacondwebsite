@@ -1474,7 +1474,7 @@ const en = {
   kellyTitle: "Position Sizing (Kelly)", kellyFull: "Full Kelly", kellyHalf: "Half Kelly", winLossRatio: "Win/Loss", varBudget: "VaR Budget", probRuin: "Prob. of Ruin (100 trades)",
   kellyHint: "From backtest win rate & payoff ratio: f* = p − (1−p)×(loss/win). Full Kelly is aggressive; half Kelly is safer. Ruin probability estimates the chance of ruin over 100 trades by per-trade edge: →0 means an edge, →1 means long-term loss. Not advice.",
   assumptions: "Assumptions", startDate: "Start", endDate: "End", candles: "Candles",
-  deployToPaper: "Deploy to Paper", deployNote: "validate the strategy risk-free",
+  deployToPaper: "Deploy to Paper", deployNote: "validate the strategy with virtual funds",
   techSignals: "Technical Signals", rsi: "RSI", stochK: "Stoch %K", supertrend: "Supertrend",
   overbought: "Overbought", oversold: "Oversold", neutralSignal: "Neutral", bullishCross: "Bull Cross",
   upSignal: "↑ Bullish", downSignal: "↓ Bearish",
