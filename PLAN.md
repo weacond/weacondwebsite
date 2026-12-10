@@ -615,4 +615,31 @@ fail-safe / 空数组 / 无 BOM / SSR 安全）。
 
 **F. bot 侧（无门禁，可随时开工）**：refund 政策页；合规文案收口（educational 定位、不承诺收益、不卖建议口径，含定价页按决策 6 重构）；playwright e2e 冒烟（viewport + 汉堡菜单）。
 
+---
+
+## 波二十二（2026-12-10）：全站复检——法域默认改马来西亚 + /refund 退款政策页
+
+**触发**：业主指令「网站重新检查多一次有没有问题，然后推进最新的网站」。
+
+**复检结果（真实 EXIT 码）**
+- 全量验证：`npm test` **3315/3315 全绿** · `npm run lint` EXIT=0 · `next build` EXIT=0（含新增 /refund 静态页）。
+- 发现并修复 **2 个实质问题**：
+  1. **默认适用法律法域仍是 Singapore/SIAC**（业主所在地未知时的 pre-launch 旧决策）。无新加坡主体而声称新加坡法管辖属不当陈述 → `lib/legalContent.js` 默认改为 **Malaysia / the courts of Malaysia**（独资主体走法院比 SIAC 仲裁经济；env `NEXT_PUBLIC_GOVERNING_LAW`/`NEXT_PUBLIC_JURISDICTION` 仍可覆盖，未来注册其他主体零改码）。
+  2. **退款政策页缺失**（波二十一 F 项、Stripe 收款上线前置）→ 本轮补齐。
+
+**改动（commit `f84e8dd`，6 文件 +285/−148，已 push origin/main）**
+- `lib/legalContent.js`：法域默认 + 决策注释更新；新增 `REFUND_SECTIONS` 6 节（scope/request/processing/window/digital/chargeback，口径与 terms §4 一致：7 天无条件退款、年付首次及活动除外、平台侧 24 小时内处理、银行入账 5–10 工作日）+ `REFUND_META`；terms/privacy META 日期 → 2026-12；terms §4 增 → /refund 交叉链接。
+- `pages/refund.js`：新页面（复用 terms.js 渲染模式，中英双语，SEO path=/refund）。
+- `components/Footer.js`：中英「退款政策 / Refund Policy」链接。
+- `lib/sitemap.js` + `public/sitemap.xml`：CORE_ROUTES += /refund；`npm run generate:sitemap` 重生成（首跑 TEST_EXIT=1 = 静态地图脱节守卫如期报警 → 重生成后全绿，守卫机制按设计工作）。
+- `tests/legalContent.test.mjs`：管辖断言从旧弱断言（`includes("Singapore") || governingLaw` 恒真）升级为「条款渲染实际 governingLaw」（env 覆盖鲁棒）；新增 3 个退款守卫（双语完整性 / 关键要素 id / 页面+Footer+sitemap+交叉链接就位）。
+
+**变异复查（铁律 5）**：从 `lib/sitemap.js` 移除 /refund 路由 → 新交叉链接守卫立即红（MUT_EXIT=1）→ 复原 → 绿（RESTORE_EXIT=0）。守卫真实有效。
+
+**遗留（未做 + 原因）**
+- 合规文案收口 / 定价页按决策 6 重构（signals 免费、付费仅工具+数据）：**商业模式变更，等业主一句话确认**，bot 不擅动。
+- contactEmail 不一致：privacy §6 硬编码 `weacond@gmail.com` vs 默认 `privacy@weacond.com` → 等业主给真实域名邮箱后统一（不能猜）。
+- playwright e2e 冒烟：无门禁，排队下一波。
+
+**本节验证**：`git log --oneline -1` = f84e8dd（origin/main 同步）；`git status --short` 空；push 输出 `8d4bf15..f84e8dd main -> main` PUSH_EXIT=0。
 **本节验证**：纯文档无代码改动；事实来源 = stripe.com/en-my/pricing（官方）、support.stripe.com Connect availability for Malaysia（官方）、hasil.gov.my e-Invoice timeline（官方，2025-12-07 更新）、sc.com.my Guidance Note on Provision of Investment Advice（官方 PDF）；e-Invoice 2026-09 门槛变化与 Stripe 个人开户两项为第三方/不确定信息，均已标注。
