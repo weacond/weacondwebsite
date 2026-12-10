@@ -13,6 +13,7 @@ Weacond 是一个面向零售期权收入交易者（备兑看涨 / 现金担保
 - [信号](https://weacond.com/signals): 信号列表（演示数据有明确标注）
 - [回测](https://weacond.com/backtest): 回测引擎（SHA-256 指纹防篡改）
 - [公开验证](https://weacond.com/verify): 指纹重验——任何人可独立复核记录
+- [公开账本](https://weacond.com/track-record): 信号发行与结算记录（含亏损），哈希链防篡改
 - [诚实契约](https://weacond.com/contract): 本站文案禁则清单与机器审查机制（含审查局限自陈）
 - [PutSeller 筛选器](https://weacond.com/putseller): 现金担保看跌机会筛选
 - [定价](https://weacond.com/pricing): 订阅档位

@@ -120,7 +120,7 @@
 - **验收**：RULES 抽为单一事实源（守卫测试与页面共用），守卫回归测试全绿。
 - **依赖**：无。
 
-### Phase E — 落地页重定位
+### Phase E — 落地页重定位 ✅（波十八落地，2026-12-10：index/about/jsonLd 叙事退役 + 信任脊柱 + 守卫 tests/homePositioning.guard.test.mjs；商业方案 docs/BUSINESS_PLAN.md，PLAN.md 附录 M）
 - hero 文案换成 §0 定位句；「三合一」叙事退役。
 - **验收**：complianceCopy 守卫通过；build 绿。
 - **依赖**：建议放在 C 之后（落地页要链真实证据，而非空头承诺）。

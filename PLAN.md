@@ -489,3 +489,25 @@ buildChain/verifyChain/verifyChainLinks + anchors 表 + GET 数据面）。
 **剩余（硬门禁，用户决策）**：Supabase 密钥 + SQL 执行（含 anchors 表写入渠道）；集成验收
 「发行 → 锚点 → 公开页 verified」。未做（如实披露）：校准图、dataMode 图例、verifyChainLinks
 逐条断点展示——账本非空后有意义时再补。
+
+---
+
+## 附录 M：波十八 — Phase E 落地页重定位 + 信任脊柱 + 商业方案（2026-12-10）
+
+**交付**：
+- 叙事退役：`pages/index.js` / `pages/about.js` / `lib/jsonLd.js` 清除「三位一体 / 策略市场 /
+  strategy marketplace / trinity」；hero/title/OG/twitter/FAQ 换为 §0 定位句
+  「可验证的期权收入平台：我们不承诺收益，我们出示记录」（中英双语）。
+- 信任脊柱：首页 hero 信任行 + footerNav/footerLegal 直达 `/track-record` `/verify` `/contract`；
+  `components/Navbar.js` 增 trackRecord/verify 导航项（双语标签，trackRecord 进 MENU_PRIMARY，
+  共 9 项 ≤ 7±2）；`components/Footer.js` navLinks 增公开账本/公开验证；`public/llms.txt` 增
+  track-record 条目。
+- `docs/BUSINESS_PLAN.md`：商业方案 + 风险清单 R1–R4 + R4 发行预注册清单（用户侧一次性待办）。
+- 新守卫 `tests/homePositioning.guard.test.mjs`：定位句在场 / 叙事退役零命中 / 信任脊柱链接 /
+  双语标签 / llms 条目 / 无 console，六测锁死。
+
+**验证**：npm test / npm run lint / npx next build 全绿（退出码见波十八报告）；
+变异复查：删定位句、删信任链接各做一次，守卫必红后恢复。
+
+**剩余（硬门禁，用户决策）**：Supabase 密钥 + SQL 执行 + cron 部署 + 法务主体
+（清单见 `docs/BUSINESS_PLAN.md` §6）。

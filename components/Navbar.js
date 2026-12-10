@@ -10,6 +10,8 @@ const navItems = [
   { href: "/", key: "home" },
   { href: "/search", key: "search" },
   { href: "/signals", key: "signals" },
+  { href: "/track-record", key: "trackRecord" },
+  { href: "/verify", key: "verify" },
   { href: "/edge", key: "edge" },
   { href: "/winrate", key: "winrate" },
   { href: "/digest", key: "digest" },
@@ -106,6 +108,8 @@ const labels = {
     home: "主页",
     search: "搜索",
     signals: "信号",
+    trackRecord: "公开账本",
+    verify: "公开验证",
     edge: "方法论",
     winrate: "胜率显著",
     digest: "每日简报",
@@ -209,6 +213,8 @@ const labels = {
     home: "Home",
     search: "Search",
     signals: "Signals",
+    trackRecord: "Public Ledger",
+    verify: "Verify",
     edge: "Edge",
     winrate: "Win Rate",
     digest: "Daily Brief",
@@ -318,8 +324,9 @@ export default function Navbar() {
   const [moreOpen, setMoreOpen] = useState(false);
 
   // 桌面端：核心页内联展示，其余深度链接收进「更多 ▾」下拉，避免导航随工具增长溢出。
-  // 桌面主导航只保留 7 项（Hick/Miller 定律：可见选项 ≤ 7±2，选项越少选择越快、认知负荷越低）
-  const MENU_PRIMARY = ["home", "signals", "watchlist", "calculators", "backtest", "copilot", "search", "about"];
+  // 桌面主导航保留 ≤ 7±2 项（Hick/Miller 定律：选项越少选择越快、认知负荷越低）；
+  // 波十八信任脊柱：trackRecord（公开账本）进主导航，verify 收进「更多」下拉。
+  const MENU_PRIMARY = ["home", "signals", "trackRecord", "watchlist", "calculators", "backtest", "copilot", "search", "about"];
   const primaryItems = navItems.filter((i) => MENU_PRIMARY.includes(i.key));
   // 其余 ~70 项不直接铺在导航上，收进「全部工具」并按 toolsIndex 类别分块（chunking / progressive disclosure）
   const moreItems = navItems.filter((i) => !MENU_PRIMARY.includes(i.key));

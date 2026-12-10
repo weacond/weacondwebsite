@@ -17,7 +17,7 @@ const TOOL_COUNT = TOOLS.length;
 const HOME_FAQ = [
   {
     q: "Weacond 是什么？",
-    a: `Weacond 是 AI + 量化 + 教育三位一体的金融决策平台，提供三引擎信号（基本面公允价值 + 技术面突破 + 波动率）、回测、本地 AI 与 ${TOOL_COUNT} 个金融计算工具。`,
+    a: `Weacond 是可验证的期权收入平台：每条荐势都带公开、防篡改、包含亏损的绩效记录——我们不承诺收益，我们出示记录。平台提供三引擎信号（基本面公允价值 + 技术面突破 + 波动率）、回测、本地 AI 与 ${TOOL_COUNT} 个金融计算工具。`,
   },
   {
     q: "Weacond 的信号是投资建议吗？",
@@ -33,7 +33,7 @@ const HOME_FAQ = [
   },
   {
     q: "为什么 Weacond 与众不同？",
-    a: "单点功能（信号、回测、计算器）人人能做；Weacond 的差异在「同时成立」：隐私优先的本地 AI、中英双语，以及「学→练→用」的闭环（教育 × 工具 × 策略市场）。",
+    a: "单点功能（信号、回测、计算器）人人能做；Weacond 的差异在「可验证」：每条信号发行即入公开账本，防篡改哈希链、亏损如实结算——任何人可独立重算指纹复核。信任靠复核，不靠承诺。",
   },
 ];
 
@@ -45,20 +45,20 @@ export default function Home() {
       <Head>
         <title>
           {lang === "en"
-            ? "Weacond — Invest with clarity, confidence, and discipline"
-            : "Weacond — 让投资变得轻松、便捷、稳健"}
+            ? "Weacond — The Verifiable Options-Income Platform"
+            : "Weacond — 可验证的期权收入平台"}
         </title>
         <meta
           name="description"
           content={
             lang === "en"
-              ? "Weacond is a privacy-first, bilingual quantitative investing platform: local AI guides you through learn→practice→apply — quant education × financial tools × strategy marketplace. Data never leaves your device. Educational reference, not investment advice."
-              : "Weacond 是隐私优先、中英双语的量化投资平台：本地 AI 陪你走完「学→练→用」——量化教育 × 金融工具 × 策略市场，数据全程不出设备。教育性参考，非投资建议。"
+              ? "Weacond is a verifiable options-income platform: tools, backtests and signal records are public — losses included. We don't promise returns; we publish records. Privacy-first local AI keeps data on your device. Educational reference, not investment advice."
+              : "Weacond 是可验证的期权收入平台：工具、回测与信号记录公开可查，含亏损。我们不承诺收益，我们出示记录。本地 AI 数据全程不出设备。教育性参考，非投资建议。"
           }
         />
         <meta
           name="keywords"
-          content="Weacond,投资教育,理性投资,金融AI,期权,卖Put,公允价值,技术信号,回测,financial education,options trading,AI investing,privacy first,bilingual quant,strategy marketplace"
+          content="Weacond,投资教育,理性投资,金融AI,期权,卖Put,公允价值,技术信号,回测,公开账本,可验证记录,financial education,options trading,verifiable options income,privacy first,public ledger"
         />
         <meta name="robots" content="index, follow" />
         <link rel="canonical" href="https://weacond.com/" />
@@ -66,15 +66,15 @@ export default function Home() {
           property="og:title"
           content={
             lang === "en"
-              ? "Weacond — Invest with clarity, confidence, and discipline"
-              : "Weacond — 让投资变得轻松、便捷、稳健"}
+              ? "Weacond — The Verifiable Options-Income Platform"
+              : "Weacond — 可验证的期权收入平台"}
         />
         <meta
           property="og:description"
           content={
             lang === "en"
-              ? "Privacy-first, bilingual quant platform: from learn to apply, with local AI that never leaves your device."
-              : "隐私优先、双语的量化投资平台：从学到用，本地 AI 全程不出设备。"}
+              ? "Verifiable options-income platform: public, tamper-proof signal records — losses included. We don't promise returns; we publish records."
+              : "可验证的期权收入平台：公开、防篡改的信号记录，含亏损。我们不承诺收益，我们出示记录。"}
         />
         <meta property="og:type" content="website" />
         <meta property="og:site_name" content="Weacond" />
@@ -85,15 +85,15 @@ export default function Home() {
           name="twitter:title"
           content={
             lang === "en"
-              ? "Weacond — Invest with clarity, confidence, and discipline"
-              : "Weacond — 让投资变得轻松、便捷、稳健"}
+              ? "Weacond — The Verifiable Options-Income Platform"
+              : "Weacond — 可验证的期权收入平台"}
         />
         <meta
           name="twitter:description"
           content={
             lang === "en"
-              ? "Privacy-first, bilingual quant platform: local AI that never leaves your device."
-              : "隐私优先、双语的量化投资平台：从学到用，本地 AI 全程不出设备。"}
+              ? "Verifiable options-income platform: local AI keeps data on your device; public records, losses included."
+              : "可验证的期权收入平台：本地 AI 数据不出设备；记录公开、含亏损。"}
         />
       </Head>
       <Navbar />
@@ -124,6 +124,12 @@ export default function Home() {
               className="bg-white/10 hover:bg-white/20 text-white font-semibold py-4 px-8 rounded-xl transition-all border border-white/20 backdrop-blur">
               {L.ctaPricing}
             </Link>
+          </div>
+          {/* 信任脊柱（Phase E）：首页直达三块可验证证据——账本 / 验证 / 契约 */}
+          <div className="mt-6 flex flex-wrap justify-center gap-x-6 gap-y-2 text-sm text-slate-300">
+            <Link href="/track-record" className="hover:text-white transition-colors">📒 {L.trustLedger}</Link>
+            <Link href="/verify" className="hover:text-white transition-colors">🔍 {L.trustVerify}</Link>
+            <Link href="/contract" className="hover:text-white transition-colors">📜 {L.trustContract}</Link>
           </div>
           <Link href="/copilot"
             className="mt-8 inline-flex items-center gap-3 bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-400/30 rounded-2xl px-6 py-4 transition-all max-w-2xl mx-auto">
@@ -311,9 +317,10 @@ export default function Home() {
 }
 
 const zh = {
-  heroBadge: "AI 驱动的金融决策平台",
-  heroTitle: "让投资变得轻松、便捷、稳健",
-  heroSubtitle: "隐私优先，本地 AI 全程不出设备。中英双语陪你走完「学→练→用」：量化教育 × 金融工具 × 策略市场。",
+  heroBadge: "可验证的期权收入平台",
+  heroTitle: "我们不承诺收益，我们出示记录",
+  heroSubtitle: "每条荐势都带公开、防篡改、包含亏损的绩效记录。隐私优先：本地 AI 数据全程不出设备，中英双语。",
+  trustLedger: "公开账本（含亏损）", trustVerify: "公开验证", trustContract: "诚实契约",
   ctaPricing: "查看方案", ctaSignals: "今日信号",
   ctaCopilot: "本地隐私 AI 副驾驶 →", copilotHighlightTitle: "本地隐私 AI 副驾驶 · 持仓诊断 · 反幻觉", copilotHighlightDesc: "你的持仓永不离开设备：确定性风险诊断 + 本地大模型解释，只讲算好的事实、绝不编造数字。",
   trustTools: "金融工具", trustEngines: "引擎信号", trustLocal: "本地 AI · 数据不出设备",
@@ -326,7 +333,7 @@ const zh = {
   diffPillars: [
     { icon: "🔒", title: "隐私优先", desc: "本地 AI（WebGPU+Qwen）在你的设备运行，持仓与数据全程不出设备。" },
     { icon: "🌐", title: "中英双语", desc: "同一套工具、信号与教育无缝切换语言，服务华人 + 全球英语投资者。" },
-    { icon: "🚀", title: "从学到用", desc: "教育 × 工具 × 策略市场：学懂 → 练会（模拟/回测）→ 用上（策略市场），闭环飞轮。" },
+    { icon: "🧾", title: "可验证记录", desc: "每条信号发行即入账：公开、防篡改哈希链、亏损如实结算——任何人可独立重算指纹验证。" },
   ],
   engine1: { title: "基础面", desc: "公允价值模型，识别被低估资产" },
   engine2: { title: "技术面", desc: "突破位/支撑位/趋势评分" },
@@ -433,10 +440,12 @@ const zh = {
   moreAbout: "了解更多 →",
   localAITitle: "本地优先，隐私至上",
   localAIDesc: "WebGPU+Qwen模型在你的设备本地运行。交易数据永不上传服务器。",
-  footerAbout: "AI驱动的金融决策平台。",
+  footerAbout: "可验证的期权收入平台：记录公开，含亏损。",
   navLinks: "导航", legalLinks: "法律",
   footerNav: [
     { label: "信号仪表盘", href: "/signals" },
+    { label: "公开账本", href: "/track-record" },
+    { label: "公开验证", href: "/verify" },
     { label: "资源中心", href: "/resources" },
     { label: "投资书房", href: "/ebooks" },
     { label: "定价方案", href: "/pricing" },
@@ -445,15 +454,17 @@ const zh = {
   footerLegal: [
     { label: "服务条款", href: "/terms" },
     { label: "隐私政策", href: "/privacy" },
+    { label: "诚实契约", href: "/contract" },
     { label: "关于我们", href: "/about" },
   ],
   disclaimer: "免责声明：仅供教育与研究用途，不构成投资建议。",
 };
 
 const en = {
-  heroBadge: "AI-Powered Financial Decision Platform",
-  heroTitle: "Make Investing Simple, Smart, Stable",
-  heroSubtitle: "Privacy-first: local AI, data never leaves your device. Bilingual, take you from learn to deploy — quant education, financial tools, and a strategy marketplace.",
+  heroBadge: "The Verifiable Options-Income Platform",
+  heroTitle: "We Don't Promise Returns. We Publish Records.",
+  heroSubtitle: "Every signal ships with a public, tamper-proof, loss-inclusive track record. Privacy-first: local AI keeps data on your device. Bilingual.",
+  trustLedger: "Public Ledger (losses included)", trustVerify: "Verify", trustContract: "Honesty Contract",
   ctaPricing: "View Plans", ctaSignals: "Today's Signals",
   ctaCopilot: "Local Privacy AI Co-pilot →", copilotHighlightTitle: "Local Privacy AI Co-pilot · Portfolio Diagnosis · Anti-hallucination", copilotHighlightDesc: "Your holdings never leave your device: deterministic risk diagnosis + a local LLM that only explains computed facts and never fabricates numbers.",
   trustTools: "Financial Tools", trustEngines: "Engine Signals", trustLocal: "Local AI · data on device",
@@ -466,7 +477,7 @@ const en = {
   diffPillars: [
     { icon: "🔒", title: "Privacy-first", desc: "Local AI (WebGPU+Qwen) runs on your device; holdings and data never leave it." },
     { icon: "🌐", title: "Bilingual", desc: "One set of tools, signals, and education, switching seamlessly between Chinese and English." },
-    { icon: "🚀", title: "Learn → Deploy", desc: "Education × tools × strategy marketplace: understand → practice (paper/backtest) → deploy. A closed loop." },
+    { icon: "🧾", title: "Verifiable Records", desc: "Every signal is ledgered at issuance: public, hash-chained, losses settled in the open — anyone can recompute and verify." },
   ],
   engine1: { title: "Fundamental", desc: "Fair value model" },
   engine2: { title: "Technical", desc: "Breakout/support scoring" },
@@ -573,10 +584,12 @@ const en = {
   moreAbout: "Learn More →",
   localAITitle: "Local-First, Privacy Above All",
   localAIDesc: "WebGPU + Qwen runs on your device. Data never touches a server.",
-  footerAbout: "AI-powered financial platform.",
+  footerAbout: "A verifiable options-income platform: public records, losses included.",
   navLinks: "Navigate", legalLinks: "Legal",
   footerNav: [
     { label: "Signals", href: "/signals" },
+    { label: "Public Ledger", href: "/track-record" },
+    { label: "Verify", href: "/verify" },
     { label: "Resource Hub", href: "/resources" },
     { label: "Reading Room", href: "/ebooks" },
     { label: "Pricing", href: "/pricing" },
@@ -585,6 +598,7 @@ const en = {
   footerLegal: [
     { label: "Terms", href: "/terms" },
     { label: "Privacy", href: "/privacy" },
+    { label: "Honesty Contract", href: "/contract" },
     { label: "About", href: "/about" },
   ],
   disclaimer: "For educational purposes only. Not financial advice.",

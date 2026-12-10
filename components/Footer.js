@@ -13,12 +13,14 @@ import Link from "next/link";
 import { useLanguage } from "../contexts/LanguageContext";
 
 const zh = {
-  about: "AI 驱动的金融决策平台。三引擎信号 · 本地 AI · 投资教育。",
+  about: "可验证的期权收入平台。公开账本 · 三引擎信号 · 本地 AI。",
   footerTitle: "我们是谁",
   navLinks: "导航",
   legalLinks: "法律与合规",
   home: "主页",
   signals: "今日信号",
+  trackRecord: "公开账本",
+  verify: "公开验证",
   ebooks: "投资书房",
   backtest: "策略回测",
   pricing: "定价方案",
@@ -36,12 +38,14 @@ const zh = {
 };
 
 const en = {
-  about: "AI-powered financial decision platform. 3-engine signals · Local AI · Investing education.",
+  about: "A verifiable options-income platform. Public ledger · 3-engine signals · Local AI.",
   footerTitle: "Who we are",
   navLinks: "Navigate",
   legalLinks: "Legal & Compliance",
   home: "Home",
   signals: "Signals",
+  trackRecord: "Public Ledger",
+  verify: "Verify",
   ebooks: "Library",
   backtest: "Backtest",
   pricing: "Pricing",
@@ -81,6 +85,8 @@ export default function Footer() {
             <div className="grid grid-cols-2 gap-y-2 gap-x-4 text-sm">
               <Link href="/" className="hover:text-white transition-colors">{L.home}</Link>
               <Link href="/signals" className="hover:text-white transition-colors">{L.signals}</Link>
+              <Link href="/track-record" className="hover:text-white transition-colors">{L.trackRecord}</Link>
+              <Link href="/verify" className="hover:text-white transition-colors">{L.verify}</Link>
               <Link href="/ebooks" className="hover:text-white transition-colors">{L.ebooks}</Link>
               <Link href="/backtest" className="hover:text-white transition-colors">{L.backtest}</Link>
               <Link href="/ai" className="hover:text-white transition-colors">{L.ai}</Link>
