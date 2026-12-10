@@ -28,6 +28,7 @@ const zh = {
   compare: "Weacond 对比",
   terms: "服务条款",
   privacy: "隐私政策",
+  refund: "退款政策",
   contract: "诚实契约",
   aboutPage: "关于我们",
   contact: "联系我们",
@@ -53,6 +54,7 @@ const en = {
   compare: "Compare",
   terms: "Terms of Service",
   privacy: "Privacy Policy",
+  refund: "Refund Policy",
   contract: "Honesty Contract",
   aboutPage: "About",
   contact: "Contact",
@@ -99,6 +101,7 @@ export default function Footer() {
             <div className="space-y-2 text-sm">
               <Link href="/terms" className="block hover:text-white transition-colors">{L.terms}</Link>
               <Link href="/privacy" className="block hover:text-white transition-colors">{L.privacy}</Link>
+              <Link href="/refund" className="block hover:text-white transition-colors">{L.refund}</Link>
               <Link href="/contract" className="block hover:text-white transition-colors">{L.contract}</Link>
               <Link href="/about" className="block hover:text-white transition-colors">{L.aboutPage}</Link>
               <Link href="/contact" className="block hover:text-white transition-colors">{L.contact}</Link>
