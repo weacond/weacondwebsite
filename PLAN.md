@@ -511,3 +511,39 @@ buildChain/verifyChain/verifyChainLinks + anchors 表 + GET 数据面）。
 
 **剩余（硬门禁，用户决策）**：Supabase 密钥 + SQL 执行 + cron 部署 + 法务主体
 （清单见 `docs/BUSINESS_PLAN.md` §6）。
+
+---
+
+## 附录 N：波十九 — 付费权益兑现审计（2026-12-10）
+
+**触发**：用户问「哪些是没用的」→ 盘点发现定价页存在空头发票权益（承诺未实现的功能 =
+违背 `/contract` 诚实契约，且 ProQuant 是 $149/月付费档）。
+
+**审计**：5 档 × 29 项权益（zh/en 双语清单）逐条 grep 全站实体（pages/ lib/ pages/api/），
+结论全表见 `docs/PROMISE_AUDIT.md`。结果：22 ✅ / 4 ⚠️（演示或路线图，均已诚实标注）/ 3 ❌ 空头发票。
+
+**三处空头发票修复**：
+1. Free「社区访问」/ ProQuant「VIP社群」——全站无社区实体。Free 改「全量工具库」
+   （98 工具真实存在，`lib/toolsIndex.js`）；ProQuant 移除该项（7→6 条）。
+2. Enterprise「复制交易」——与 `lib/legalContent.js` 第 11 条金融合规「复制交易功能在
+   上线前须完成牌照申请」自相矛盾（自己条款说没牌照，定价页却当卖点卖）。zh/en 移除。
+3. PutSeller「导出表格」——全站零导出代码。**不删权益，兑现之**：新 `lib/signalExport.js`
+   （`buildSignalsCsv` 纯函数 + `downloadCsv` 浏览器下载；dataMode 写进 CSV 每行，
+   示例数据绝不冒充实时）+ `/signals` 页导出按钮（中英双语 + 诚实提示文案）。
+
+**SLA 绑定**：「VIP ≤5 分钟」悬空引用（引用不存在的 VIP 档）3 文件 8 处
+（`pages/contact.js` ×4、`lib/supportConsole.js` ×2、`lib/supportTicket.js` ×2）
+全部改为真实档位 ProQuant，语义不变（优先客服）。已验证全站无 `vip` 档位逻辑，改名纯动文案。
+
+**新守卫/测试**：`tests/pricingPromises.guard.test.mjs`（空头发票文案零命中 / SLA 无悬空
+VIP / zh-en 条数对等 / 条数基线 free 4·proquant 6·enterprise 5，四锁）；
+`tests/signalExport.test.mjs`（CSV 纯函数单测：表头 / 行数 / RFC4180 转义 / dataMode
+fail-safe / 空数组 / 无 BOM / SSR 安全）。
+
+**验证**：npm test / npm run lint / npx next build 全绿（退出码见波十九报告）；
+变异复查：向 proquant 清单重新插回「VIP社群」一次，守卫必红后恢复。
+
+**遗留决策（已按默认执行，可随时改）**：导出按钮无付费门禁（/signals 数据本公开，
+导出的是「看得见的东西」）；若要成为 PutSeller 独占需登录态校验（依赖用户侧 Supabase 密钥）。
+
+**剩余（硬门禁，用户决策）**：同波十八不变——Supabase 密钥 + SQL 执行 + cron 部署 + 法务主体。

@@ -6,6 +6,7 @@ import { computeSignalScore } from "../lib/signals";
 import { technicalScoreFromCandles } from "../lib/signalApi";
 import { buildSignalHistory, summarizeHistory } from "../lib/signalHistory";
 import { rankByWinProbability } from "../lib/winProbability";
+import { buildSignalsCsv, downloadCsv } from "../lib/signalExport.js";
 import StructuredData from "../components/StructuredData";
 import { webApplicationLd, faqLd } from "../lib/jsonLd";
 import { useLanguage } from "../contexts/LanguageContext";
@@ -135,6 +136,13 @@ export default function SignalsPage() {
     }).sort((a, b) => b.score - a.score);
   }, [lang, techResults]);
 
+  // 导出表格（波十九权益兑现审计：兑现 PutSeller「导出表格」承诺）。
+  // dataMode 如实写进 CSV 每行——示例数据绝不冒充实时。
+  const handleExport = () => {
+    const day = new Date().toISOString().slice(0, 10);
+    downloadCsv(`weacond-signals-${day}.csv`, buildSignalsCsv(signals, { dataMode }));
+  };
+
   return (
     <div className="min-h-screen bg-slate-50 font-sans text-slate-900">
       <Head><title>{L.title}</title>
@@ -177,6 +185,18 @@ export default function SignalsPage() {
             ))}
           </div>
 
+          {/* 导出表格（PutSeller 权益实体；data_mode 诚实标注随文件走） */}
+          <div className="mt-4 flex flex-wrap items-center justify-end gap-3">
+            <span className="text-xs text-slate-400">{L.exportHint}</span>
+            <button
+              type="button"
+              onClick={handleExport}
+              className="wc-btn wc-btn-secondary text-sm"
+            >
+              {L.exportCsv}
+            </button>
+          </div>
+
           {/* 信号历史（带标的筛选的 client 组件） */}
           <SignalHistory history={HISTORY} />
 
@@ -207,6 +227,8 @@ const zh = {
   techLoading: "加载技术面...",
   upgradePrompt: "解锁每日 5-10 条卖 Put 筛选、IV Rank、Greeks 摘要与风控建议",
   upgradeCta: "查看 PutSeller 方案",
+  exportCsv: "导出 CSV",
+  exportHint: "导出含 data_mode 列：示例数据如实标注，绝不冒充实时",
 };
 const en = {
   title: "Today's Signals",
@@ -219,6 +241,8 @@ const en = {
   techLoading: "Loading technicals...",
   upgradePrompt: "Unlock 5-10 put options daily, IV Rank, Greeks, and risk management",
   upgradeCta: "View PutSeller Plan",
+  exportCsv: "Export CSV",
+  exportHint: "CSV includes a data_mode column — demo data labeled as-is, never passed off as live",
 };
 
 // ── 胜率框架（独立模块）：把评分 → 盈利概率 + 置信区间 + 假设清单 ──

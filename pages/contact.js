@@ -9,8 +9,8 @@ import Link from "next/link";
 
 const zh = {
   title: "联系我们",
-  subtitle: "联系 Weacond：产品反馈、合作洽谈、隐私与法律事务。客服 SLA：VIP ≤5 分钟，普通 ≤2 小时，退款 ≤24 小时。",
-  lead: "客服目标：VIP 首次响应 ≤5 分钟，普通用户 ≤2 小时，退款 ≤24 小时。",
+  subtitle: "联系 Weacond：产品反馈、合作洽谈、隐私与法律事务。客服 SLA：ProQuant ≤5 分钟，普通 ≤2 小时，退款 ≤24 小时。",
+  lead: "客服目标：ProQuant 首次响应 ≤5 分钟，普通用户 ≤2 小时，退款 ≤24 小时。",
   sent: "已打开你的邮件客户端，消息已预填——请在客户端中点击发送。若没有弹出，请直接访问 weacond@gmail.com。",
   sentRetry: "邮件客户端没有打开？点此重试",
   sentBack: "返回修改",
@@ -23,8 +23,8 @@ const zh = {
 };
 const en = {
   title: "Contact Us",
-  subtitle: "Contact Weacond: product feedback, partnerships, privacy & legal. SLA: VIP first response ≤5 min, standard ≤2 h, refunds ≤24 h.",
-  lead: "SLA: VIP first response ≤5 min, standard users ≤2 h, refunds ≤24 h.",
+  subtitle: "Contact Weacond: product feedback, partnerships, privacy & legal. SLA: ProQuant first response ≤5 min, standard ≤2 h, refunds ≤24 h.",
+  lead: "SLA: ProQuant first response ≤5 min, standard users ≤2 h, refunds ≤24 h.",
   sent: "Your email client opened with the message pre-filled — please hit send there. If nothing popped up, email weacond@gmail.com directly.",
   sentRetry: "Email client didn't open? Try again",
   sentBack: "Edit message",

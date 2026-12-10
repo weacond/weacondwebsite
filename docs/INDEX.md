@@ -1,6 +1,6 @@
 # 文档索引（Docs Index）
 
-> 全局主计划以根目录 `PLAN.md` 为唯一事实来源；本索引汇总其余文档。最后更新：2026-12-10（波十八 Phase E：落地页重定位 + 信任脊柱 + 商业方案 `docs/BUSINESS_PLAN.md`，PLAN.md 附录 M；此前：Phase B 数据层落地 `supabase/signal_ledger.sql` + `lib/ledgerStore.js` + 结算 cron + 数据源选型 `docs/PHASEB_PLAN.md`，附录 J；信号账本防篡改哈希链 `lib/ledgerChain.js`，附录 I）。
+> 全局主计划以根目录 `PLAN.md` 为唯一事实来源；本索引汇总其余文档。最后更新：2026-12-10（波十九：付费权益兑现审计 `docs/PROMISE_AUDIT.md` + 三处空头发票修复 + `lib/signalExport.js` 兑现「导出表格」，PLAN.md 附录 N；此前：波十八 Phase E：落地页重定位 + 信任脊柱 + 商业方案 `docs/BUSINESS_PLAN.md`，PLAN.md 附录 M；此前：Phase B 数据层落地 `supabase/signal_ledger.sql` + `lib/ledgerStore.js` + 结算 cron + 数据源选型 `docs/PHASEB_PLAN.md`，附录 J；信号账本防篡改哈希链 `lib/ledgerChain.js`，附录 I）。
 
 ## 速览 / 总入口（30 分钟，先读这份）
 - [docs/PROJECT_BRIEF.md](PROJECT_BRIEF.md) — **工程师级速览 / 总入口**：产品 → 架构 → 代码布局 → 子系统 →
@@ -23,6 +23,9 @@
   结论 = 零新增成本）+ 发行→结算→链→锚点管道架构 + schema 摘要 + 诚实不变量 + 门禁清单。**动数据层前先看这份。**
 - [docs/BUSINESS_PLAN.md](BUSINESS_PLAN.md) — **商业方案（2026-12-10，波十八）**：定位 → 目标用户 → 信任基础设施 →
   变现阶梯 → KPI → 风险清单 R1–R4 → R4 发行预注册清单（用户侧一次性待办）。**谈钱/谈风险前先看这份。**
+- [docs/PROMISE_AUDIT.md](PROMISE_AUDIT.md) — **付费权益兑现审计（2026-12-10，波十九）**：定价页 5 档 × 29 项权益
+  逐条核对全站实体；三处空头发票已修（社区访问/VIP社群/复制交易）+「导出表格」兑现
+  （`lib/signalExport.js` + /signals 导出按钮）+ SLA 悬空 VIP 引用全部绑定 ProQuant。**改定价页或新增付费权益前先看这份。**
 
 ## 规划子手册（docs/plans/）
 以下文件由 `PLAN.md` 合并取代，保留作细节参考；**冲突时以 `PLAN.md` 为准**。
