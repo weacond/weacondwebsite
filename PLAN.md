@@ -568,3 +568,13 @@ fail-safe / 空数组 / 无 BOM / SSR 安全）。
 变异复查：删 viewport / 加回 myStrategies / 还原演示价旧文案，逐一验红后恢复。
 
 **剩余（硬门禁，用户决策）**：同波十八/十九不变——Supabase 密钥 + SQL 执行 + cron 部署 + 法务主体。
+
+## 波二十补遗（2026-12-10）· 业主身份确认 = 马来西亚（修正法务/收款/部署推荐）
+
+**用户确认：业主为马来西亚籍。** 此为用户指令要求入档的关键事实；以下三条优先于本文档旧段落与历史报告中的相关表述。
+
+1. **收款：Stripe Malaysia 官方支持，无需绕道。** Stripe MY（BNM 注册表在列）：本地卡/FPX 3% + RM1.00，国际卡 +1%（≈4% + RM1.00），货币转换 +2%，Alipay 2.9% + RM1.00，GrabPay 3%，争议费 RM90，提现 T+7 至马来西亚银行账户。**现有 checkout 层（`lib/stripe.js` + webhook + purchases 表）就是标准 Stripe 集成 = 零改码，填密钥即用。** 此前「大陆个人 → Creem/Paddle MoR + 重写支付层」路线作废（那是针对大陆身份的绕道方案）。开户注意：若 Stripe MY 注册流程不接受个人身份，先注册 SSM Enterprise（独资，费用数百令吉级）再开；无论如何建议注册 SSM——正式经营身份、报税、银行开户核验都更顺。
+2. **法务辖区 = 马来西亚证券委员会（SC），CMSA 2007 Schedule 2。** SC《Guidance Note on Provision of Investment Advice》：任何可能诱导买入/卖出/持有的推荐 = 「就证券提供建议」；**以收费订阅形式提供此类建议（fee-based subscription）直接落入持牌业务认定**；**免责声明本身不豁免持牌义务**。无牌经营罚则：最高 10 年监禁和/或 RM1000 万罚款。对本项目三个含义：① Route A（SaaS + 数据 + 教育）不变，卖工具/日志/计算器/教育内容不构成持牌活动 ✅；② **现有付费 signals/策略订阅（买卖点 + 收费）正中 SC「advising」要件——商业模式必须调整**（候选：signals 转免费教育内容做漏斗 / 付费只留纯工具与数据 / 定价前先取法律意见）；③ 大陆市场建议不变（不 targeted、不做人民币定价）。
+3. **部署目标修正：Cloudflare Pages，不是 Vercel。** 本文档 §1 已核验 Vercel Hobby ToS 禁商用，代码已迁移 Cloudflare Pages（`wrangler.toml` + `scripts/enableR2.mjs` 在库）。历史报告中「部署到 Vercel」的说法一律以本条为准。R2 现状：`.env.local` 的 R2 密钥已填真值（桶名 + 公网 URL），下一步 `npm run check:r2` 确认两桶存在 → 取消 wrangler 桶绑定注释 → 电子书销售链路即通。
+
+**业主待办（更新版）**：① Supabase 15 分钟（注册 → Singapore region → SQL Editor 跑 `supabase/` 下 7 个文件 → 回传 Project URL + anon + service_role 三密钥）；② Stripe MY 注册（stripe.com/my，备 IC/护照 + 本地银行账户；不接受个人则先 SSM）；③ Cloudflare Pages 连仓库 + 加 env（我备好清单）；④ 一个产品决策：信号订阅变现方式（默认建议：signals 转免费教育内容 + 付费只留工具，我随后调整定价页与文案）。
