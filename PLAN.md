@@ -547,3 +547,24 @@ fail-safe / 空数组 / 无 BOM / SSR 安全）。
 导出的是「看得见的东西」）；若要成为 PutSeller 独占需登录态校验（依赖用户侧 Supabase 密钥）。
 
 **剩余（硬门禁，用户决策）**：同波十八不变——Supabase 密钥 + SQL 执行 + cron 部署 + 法务主体。
+
+## 波二十（2026-12-10）· 数据源深审 + 移动端基本功
+
+**A. performance/paper 数据源深审**（复核波十九 ✅ 列遗留项，结论入档 `docs/PROMISE_AUDIT.md`）：
+`/performance` 是用户自有数据真实计算（本地券商 CSV 导入、不联网不入库，预设明示教学示例）；
+`/paper` 虚拟资金 + demo/live 双态注记，结构诚实。修复一处错误归因：演示价注记
+「未配置 API key」→「实时行情不可用」（拉取失败也可能是网络问题，不得误导）。
+`/compare` 与 `/weacond-vs` 查明为两页各正其职（回测对比工具 vs GEO 定位页），非遗留。
+
+**B. 移动端 QA + 导航位裁剪**：① 全站 viewport meta 缺失（移动端响应式地基，断点全失效）——
+`_document.js` 全局修复；② Navbar 常驻「我的策略」按钮移除（策略市场演示期 + 登录未接通
+= 死胡同漏斗；owned 页保留，鉴权上线后重估）；③ 定宽/表格溢出扫描通过（仅 2 处 min-w
+且配 flex-1，表格均有 overflow-x-auto）。
+
+**新守卫**：`tests/mobileNav.guard.test.mjs` 三锁（viewport 存在 / Navbar 无 myStrategies /
+演示价注记中性归因 + zh-en 对等）。
+
+**验证**：npm test / npm run lint / npx next build 全绿（退出码见波二十报告）；
+变异复查：删 viewport / 加回 myStrategies / 还原演示价旧文案，逐一验红后恢复。
+
+**剩余（硬门禁，用户决策）**：同波十八/十九不变——Supabase 密钥 + SQL 执行 + cron 部署 + 法务主体。

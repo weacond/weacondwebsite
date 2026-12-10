@@ -200,7 +200,6 @@ const labels = {
     about: "关于",
     resources: "资源中心",
     login: "登录",
-    myStrategies: "我的策略",
     dashboard: "仪表盘",
     switchLang: "切换语言",
     openMenu: "打开菜单",
@@ -305,7 +304,6 @@ const labels = {
     about: "About",
     resources: "Resources",
     login: "Sign In",
-    myStrategies: "My Strategies",
     dashboard: "Dashboard",
     switchLang: "Switch language",
     openMenu: "Open menu",
@@ -417,10 +415,9 @@ export default function Navbar() {
           </div>
         </nav>
         <div className="flex items-center gap-3">
-          <Link href="/strategies/owned"
-            className="hidden lg:inline-flex items-center text-sm font-medium text-slate-600 hover:text-indigo-700 hover:bg-indigo-50 px-3 py-1.5 rounded-lg transition-colors">
-            {t.myStrategies}
-          </Link>
+          {/* 波二十：常驻「我的策略」按钮已移除——策略市场为演示期、登录链路依赖 Supabase（尚未配置），
+              按钮等于把用户引向死胡同漏斗。owned 页面保留（直链/策略详情页链接可达），
+              鉴权上线后重估是否恢复入口（见 tests/mobileNav.guard.test.mjs 守卫②）。 */}
           <Link href="/login"
             className="hidden lg:inline-flex items-center text-sm font-medium text-indigo-600 hover:text-indigo-700 hover:bg-indigo-50 px-3 py-1.5 rounded-lg transition-colors">
             {t.login}
@@ -509,10 +506,7 @@ export default function Navbar() {
               </div>
             )}
             <div className="border-t border-slate-100 mt-1 pt-2">
-              <Link href="/strategies/owned" onClick={() => setMenuOpen(false)}
-                className="block py-2 px-3 rounded-lg hover:bg-slate-50 text-slate-700 font-medium">
-                {t.myStrategies}
-              </Link>
+              {/* 波二十：同桌面端——「我的策略」入口随演示期裁剪（mobileNav 守卫②） */}
               <Link href="/login" onClick={() => setMenuOpen(false)}
                 className="block py-2 px-3 rounded-lg hover:bg-indigo-50 text-indigo-600 font-medium">
                 {t.login}

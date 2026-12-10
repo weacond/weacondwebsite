@@ -13,7 +13,12 @@ import { Html, Head, Main, NextScript } from "next/document";
 export default function Document() {
   return (
     <Html lang="zh">
-      <Head />
+      <Head>
+        {/* 全局 viewport（波二十移动 QA）：移动端浏览器默认按 ~980px 虚拟视口宽渲染再整体缩放，
+            导致 Tailwind 全部 sm/md/lg 响应式断点失效、汉堡菜单与网格布局不可用。
+            Pages Router 不会自动注入此 meta，故在此一处配置、全站生效。 */}
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+      </Head>
       <body>
         <Main />
         <NextScript />

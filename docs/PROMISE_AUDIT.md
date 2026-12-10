@@ -60,3 +60,27 @@
   条数基线（free 4 / proquant 6 / enterprise 5）——四锁。
 - `tests/signalExport.test.mjs`：CSV 纯函数单测（表头/行数/RFC4180 转义/dataMode fail-safe/
   空数组/无 BOM/SSR 安全）。
+
+---
+
+## 波二十 · 数据源深审（performance / paper）+ 移动端导航清理
+
+### A. 数据源深审（复核波十九 ✅ 列的「演示还是真实数据？」遗留项）
+
+| 页面 | 数据源结论 | 证据 |
+|---|---|---|
+| `/performance` | **真实（用户自有数据）** | 用户粘贴自有交易收益序列或券商 CSV/JSON，`lib/journalImport.js` 本地解析（不联网、不入库），`lib/performance.js` 实时计算记分卡；预设为教学示例且明示（disclaimer「示例日志为教学示意」）。无假数据冒充。 |
+| `/paper` | **结构诚实，修一处文案** | 虚拟资金（START_CASH=$100k，localStorage 持久化）；盯市走 `/api/marketdata`，demo/live 双态注记（markDemoNote/markLiveNote）本就存在。修复：行情拉取失败时旧文案错误归因「未配置 API key」（实为网络故障同样触发）→ 改中性归因「实时行情不可用」。 |
+| `/compare` vs `/weacond-vs` | **两页各正其职，非遗留** | `/compare` = 多策略回测对比工具（复用 lib/backtest 真实计算）；`/weacond-vs` = GEO/SEO 定位对比落地页。Footer 与导航各指一页，无需清理。 |
+
+### B. 移动端静态 QA + 导航位裁剪
+
+1. **viewport meta 全站缺失**（最大发现）：`_document.js`/`_app.js` 均无——移动端按 ~980px
+   虚拟宽渲染再缩放，全部 sm/md/lg 响应式断点失效。已在 `_document.js` 全局修复。
+2. **Navbar 常驻「我的策略」按钮移除**（桌面 + 移动）：策略市场为演示期、登录链路依赖
+   Supabase（用户待办③，未配置），按钮 = 死胡同漏斗。`/strategies/owned` 页面保留
+   （含未登录/空/有数据三态处理），直链或策略详情页链接可达；鉴权上线后重估。
+3. **定宽/溢出扫描**：全站仅 2 处 `min-w-[120px]/[160px]`（compare.js、watchlist.js），
+   均配 `flex-1` 可安全收缩；数据表格容器均带 `overflow-x-auto`。无溢出风险。
+4. **守卫**：`tests/mobileNav.guard.test.mjs` 三锁（viewport 存在 / Navbar 无 myStrategies /
+   演示价注记中性归因 + zh-en 对等）。
