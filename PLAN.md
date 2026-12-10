@@ -642,4 +642,31 @@ fail-safe / 空数组 / 无 BOM / SSR 安全）。
 - playwright e2e 冒烟：无门禁，排队下一波。
 
 **本节验证**：`git log --oneline -1` = f84e8dd（origin/main 同步）；`git status --short` 空；push 输出 `8d4bf15..f84e8dd main -> main` PUSH_EXIT=0。
+---
+
+## 波二十三（2026-12-10）：e2e 全套首跑——修陈旧文案断言 + 新增文案新鲜度守卫；VAPID 预生成；业主事实入档（≥18 岁 / 域名已购）
+
+**触发**：业主确认两个事实——① 年满 18 岁 ② weacond.com 域名已购。结论：SSM 独资 + Stripe Malaysia 路径**完全可行**（无需家长/监护人主体备选）；域名成本 = 0，启动成本 ≈ 仅 SSM 注册费（数十令吉量级，以 ezBiz 结算页为准）。
+
+**e2e 全套首跑（16 个 spec 文件，442 用例）**
+- 首跑 **441/442**：唯一失败 = `e2e/notfound.spec.mjs` 期望首页 h1 为「让投资变得轻松」——该文案波十八已退役，现行定位句为「我们不承诺收益，我们出示记录」（pages/index.js，由 tests/homePositioning.guard.test.mjs 波十八守卫锁死，且 BUSINESS_PLAN/FUTURE_DIRECTION/MARKET_RESEARCH/llms.txt/jsonLd 五处同步）。e2e 一直无门禁 → 期望静默过期，首跑即暴露。
+- 修 spec 期望 + 注释标明与守卫同源 → 单 spec 2/2（SPEC_EXIT=0），全套 **442/442**（E2E_FULL_EXIT=0，32.5s）。
+
+**新增守卫（针对根因同类）**
+- `tests/e2eCopyFreshness.guard.test.mjs`：notfound.spec 首页 h1 断言的期望串必须在 pages/index.js 源码中逐字在场——未来文案再改而 e2e 未同步 → 本守卫在 node --test 门禁内秒级红。局限（诚实声明）：只覆盖首页定位句这一处；其余 spec 锚定 id/aria-label 等确定性 DOM，过期风险低，不强行扩半径。
+- 变异复查（铁律 5）：spec 改回旧文案「让投资变得轻松」→ **MUT_EXIT=1**（守卫红，ERR_ASSERTION）→ `git checkout` 复原 → **RESTORE_EXIT=0**（绿）。中途一次教训：grep TAP 模式未匹配 → `&&` 链断裂致变异滞留工作树，已即时发现并复原（git status 空）。
+
+**bot 侧预工作（业主少一步）**
+- VAPID 密钥对（EC P-256）预生成 → `.env.vapid.local`（gitignore `.env.*` 覆盖，`git check-ignore` 实证 IGNORE_OK；SUBJECT 已改 `mailto:alerts@weacond.com`）。私钥仅存本地；业主把 VAPID_SUBJECT / VAPID_PRIVATE_KEY（**建议 JWK 格式**，避免 PEM 换行转义）/ NEXT_PUBLIC_VAPID_PUBLIC_KEY 贴进 GitHub Secrets 即可，覆盖 11 blockers 中 3 个。
+- deploy.yml 官方 secrets 白名单 **17 项**确认（唯一权威清单）：CF_ACCOUNT_ID、CLOUDFLARE_API_TOKEN、R2_ACCOUNT_ID、R2_API_TOKEN、R2_PUBLIC_URL、STRIPE_SECRET_KEY、STRIPE_WEBHOOK_SECRET、SUPABASE_SERVICE_ROLE_KEY、NEXT_PUBLIC_SUPABASE_URL、NEXT_PUBLIC_SUPABASE_ANON_KEY、NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY、VAPID_PRIVATE_KEY、VAPID_SUBJECT、NEXT_PUBLIC_VAPID_PUBLIC_KEY、NEXT_PUBLIC_USE_WEB_PUSH、ALPHA_VANTAGE_API_KEY、ALERTS_CRON_SECRET。
+- supabase/ 7 个 SQL 执行顺序确认：schema.sql 先（基础表），其余 6 个（marketplace/news_alerts/price_alerts/privacy/signal_ledger/support_tickets）为功能表。
+
+**本节验证（真实 EXIT 码）**：修复后全量链——`npm test` **3316/3316**（TEST_EXIT=0，含新守卫）· `npm run lint` EXIT=0 零警告 · `next build` EXIT=0 · e2e **442/442**。代码 commit `88c7e36`（2 文件 +31/−1）；本节文档 commit 随后 push。
+
+**遗留（未做 + 原因）**
+- 新鲜度守卫不覆盖其余 15 个 spec 的文案断言（它们锚定确定性 DOM；扩半径需逐页源码映射，性价比低）。
+- 合规文案收口 / 定价页重构（signals 免费化）：仍等业主一句话确认（商业模式变更，bot 不擅动）。
+- contactEmail 不一致：等业主真实域名邮箱（建议 Cloudflare Email Routing 免费转发 alerts@/privacy@weacond.com）。
+
+**业主待办（5 件，依赖序）**：① Supabase（Singapore region → 跑 supabase/*.sql，schema.sql 先 → 3 密钥）② SSM 独资注册（≥18 已确认）→ Stripe MY 开户（SSM 证明 + IC + 本地银行账户）→ 3 密钥 ③ Cloudflare 账号（Account ID + API Token → R2 建桶 + Pages 部署）④ Alpha Vantage 免费 key（2 分钟）⑤ signals 免费化一句话决策。
 **本节验证**：纯文档无代码改动；事实来源 = stripe.com/en-my/pricing（官方）、support.stripe.com Connect availability for Malaysia（官方）、hasil.gov.my e-Invoice timeline（官方，2025-12-07 更新）、sc.com.my Guidance Note on Provision of Investment Advice（官方 PDF）；e-Invoice 2026-09 门槛变化与 Stripe 个人开户两项为第三方/不确定信息，均已标注。
