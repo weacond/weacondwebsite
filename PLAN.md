@@ -578,3 +578,41 @@ fail-safe / 空数组 / 无 BOM / SSR 安全）。
 3. **部署目标修正：Cloudflare Pages，不是 Vercel。** 本文档 §1 已核验 Vercel Hobby ToS 禁商用，代码已迁移 Cloudflare Pages（`wrangler.toml` + `scripts/enableR2.mjs` 在库）。历史报告中「部署到 Vercel」的说法一律以本条为准。R2 现状：`.env.local` 的 R2 密钥已填真值（桶名 + 公网 URL），下一步 `npm run check:r2` 确认两桶存在 → 取消 wrangler 桶绑定注释 → 电子书销售链路即通。
 
 **业主待办（更新版）**：① Supabase 15 分钟（注册 → Singapore region → SQL Editor 跑 `supabase/` 下 7 个文件 → 回传 Project URL + anon + service_role 三密钥）；② Stripe MY 注册（stripe.com/my，备 IC/护照 + 本地银行账户；不接受个人则先 SSM）；③ Cloudflare Pages 连仓库 + 加 env（我备好清单）；④ 一个产品决策：信号订阅变现方式（默认建议：signals 转免费教育内容 + 付费只留工具，我随后调整定价页与文案）。
+
+## 波二十一（2026-12-10）· 全案按业主地点（马来西亚）重新推导
+
+复核方法：以「业主 = 马来西亚个人」为唯一输入，对每一环节从头重推；补遗第 1/2/3 条结论全部维持，新增税务、结算、Connect、PDPA 四块事实。
+
+**A. 法律主体与税务（LHDN）**
+- 主体默认路径：**SSM 独资（Enterprise）→ LHDN 营业所得税档（MyTax，开始营业 30 天内申报）→ Stripe MY 开户**。独资登记/续费费用为数十至数百令吉级（以 ssm.com.my 为准），一次解决开户、报税、银行核验三件事；Stripe 官网未明写个人能否注册，先 SSM 即消除该不确定性。
+- 所得税：营业收入并入个人所得申报（Form B），累进 0–30%；课税所得 ≤ RM35k 因退税条款实际税负趋近 0（具体年度适用以 LHDN 为准）——起步阶段几乎不交税。
+- e-Invoice（MyInvois）：LHDN 官方时间表页（2025-12-07 更新）：营业额 ≤ RM100 万豁免、RM100 万–500 万自 2026-01-01 起强制；另有第三方报道 2026-09-01 豁免线提至 RM300 万（Guideline v4.8，**待 LHDN 官网核实**）。Weacond 现营收 0 → **当前无需 e-Invoice**，但有收入第一天起保留完整账目（达标后需回溯）。
+- 服务税：现全部销售面向海外客户 = 服务出口，一般不在马来西亚服务税范围；若未来向马来西亚居民收费，先问会计是否落入应税类别。
+
+**B. 收款（Stripe MY）**
+- 费率（官方定价页）：本地卡/FPX 3% + RM1.00；国际卡 +1%；货币转换 +2%；Alipay 2.9% + RM1.00；GrabPay 3%；争议费 RM90；提现 T+7。
+- 结算：默认 MYR 至马来西亚银行账户；美元计价收款会被转换（+2%）。**推荐：USD 定价、接受 2% 转换成本**（最简单）；规模大后再看多币种结算/美元账户。
+- 开户材料：SSM 注册证明 + IC（NRIC）+ 本地银行账户。**零改码**：`lib/stripe.js` + webhook + purchases 表即标准集成，填 `STRIPE_SECRET_KEY` / `STRIPE_WEBHOOK_SECRET` 即用。
+- 策略市场 Connect：马来西亚可用（support.stripe.com 官方页），但**有跨境 application fee 限制**——马来平台不可对非马来 connected account 的交易抽平台费 → 市场功能上线时：要么只收马来卖家平台费，要么平台收入改走上架费/订阅费而非交易抽成。
+
+**C. 法务（SC Malaysia / CMSA 2007 + 大陆 + PDPA）**
+- SC Guidance Note：收费订阅形式提供买卖建议 = 持牌业务，免责声明不豁免，无牌罚则最高 10 年监禁 / RM1000 万。结论比补遗更硬：**信号/策略订阅不卖**（默认方案：signals 转免费教育漏斗，收费只留工具/数据/电子书 = Route A 纯粹形态）。此结论与用户所在地无关且对马来西亚居民最直接适用。
+- 大陆市场：不 targeted、不做人民币定价（证监会口径与业主国籍无关，维持）。
+- PDPA 2010（含 2024 修正）：隐私政策已有；Supabase 新加坡区数据驻留可接受；未来若发生数据泄露注意修正案的通报义务。
+
+**D. 基础设施（修正历史报告残留）**
+- 部署 = **Cloudflare Pages**（Vercel Hobby ToS 禁商用，本文档 §1 已核验）；历史报告中一切「部署到 Vercel / Vercel cron」作废，cron 用 Cloudflare scheduled triggers（wrangler.toml）。
+- Supabase Singapore region = 马来西亚直连延迟最优，标准 Postgres 可随时迁走。
+- R2：桶名/公网 URL 真值，`CLOUDFLARE_ACCOUNT_ID`/`CLOUDFLARE_API_TOKEN` 仍是占位符（`npm run check:r2` EXIT=1 实测）→ 用户填两行 → bot 跑 check + 上传电子书 + 解锁 wrangler 绑定。
+
+**E. 业主待办（最终版，按依赖排序）**
+1. Supabase 15 分钟（注册 → Singapore → 7 个 SQL → 回传 3 密钥）【无依赖，立即可做】
+2. SSM 独资注册（线上，通常当天~数日；数十至数百令吉）【无依赖】
+3. Stripe MY 开户（SSM 证明 + IC + 银行账户）→ 回传 secret/webhook keys【依赖 2】
+4. Cloudflare：Account ID + API Token 填 `.env.local` 16–17 行 → bot 接手 check:r2 + 电子书上传【无依赖】
+5. LHDN MyTax 营业税务档（有收入后 30 天内；可与 2 同步办）【依赖 2】
+6. 产品决策：信号变现改「免费教育内容 + 付费工具」【默认方案，用户无异议即按此执行定价页/文案改造】
+
+**F. bot 侧（无门禁，可随时开工）**：refund 政策页；合规文案收口（educational 定位、不承诺收益、不卖建议口径，含定价页按决策 6 重构）；playwright e2e 冒烟（viewport + 汉堡菜单）。
+
+**本节验证**：纯文档无代码改动；事实来源 = stripe.com/en-my/pricing（官方）、support.stripe.com Connect availability for Malaysia（官方）、hasil.gov.my e-Invoice timeline（官方，2025-12-07 更新）、sc.com.my Guidance Note on Provision of Investment Advice（官方 PDF）；e-Invoice 2026-09 门槛变化与 Stripe 个人开户两项为第三方/不确定信息，均已标注。
