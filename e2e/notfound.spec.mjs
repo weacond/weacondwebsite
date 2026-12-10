@@ -8,7 +8,8 @@ test("404：zh 默认恢复路径——页面未找到 → 返回首页", async 
   await expect(page.getByRole("heading", { name: "页面未找到" })).toBeVisible();
   await page.getByRole("link", { name: "返回首页" }).click();
   await page.waitForURL(/\/$/);
-  await expect(page.getByRole("heading", { level: 1 })).toContainText("让投资变得轻松");
+  // 定位句与 tests/homePositioning.guard.test.mjs 守卫同源（修正陈旧期望：旧文案「让投资变得轻松」已退役）
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("我们不承诺收益，我们出示记录");
 });
 
 test("404：EN 语境双语 + 跳转今日信号页", async ({ page }) => {
