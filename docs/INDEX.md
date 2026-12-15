@@ -19,6 +19,10 @@
 - [docs/launch-checklist.md](launch-checklist.md) — 价格告警 + Web Push 上线进度清单（专题，非总清单）。
 - [docs/FUTURE_DIRECTION.md](FUTURE_DIRECTION.md) — **定位转向与开发书（2026-12-09）**：「可验证的期权收入平台」定位 +
   市场调研证据 + Phase A–G 路线图（含验收标准）+ 砍掉清单 + KPI。**决定下一波方向前先看这份。**
+- [docs/FEASIBILITY_AI_TREND_2026-12.md](FEASIBILITY_AI_TREND_2026-12.md) — **AI 趋势产品可行性计算（2026-12-16，波二十四）**：
+  「搜集消息→AI 趋势分析」模式三支柱定量计算（有效性/成本/合规）+ 营收测算 + 判词。
+  结论：付费趋势信号产品双重不可行（盲测实证净收益≈0 + SC 持牌要件）；免费信息
+  漏斗有条件可行（=波二十一默认方案）。**再提「AI 信号/趋势产品」前先看这份。**
 - [docs/PHASEB_PLAN.md](PHASEB_PLAN.md) — **Phase B 数据层方案（2026-12-10）**：期权/行情数据源选型对比（2026-12 调研，
   结论 = 零新增成本）+ 发行→结算→链→锚点管道架构 + schema 摘要 + 诚实不变量 + 门禁清单。**动数据层前先看这份。**
 - [docs/BUSINESS_PLAN.md](BUSINESS_PLAN.md) — **商业方案（2026-12-10，波十八）**：定位 → 目标用户 → 信任基础设施 →

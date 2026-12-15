@@ -670,3 +670,24 @@ fail-safe / 空数组 / 无 BOM / SSR 安全）。
 
 **业主待办（5 件，依赖序）**：① Supabase（Singapore region → 跑 supabase/*.sql，schema.sql 先 → 3 密钥）② SSM 独资注册（≥18 已确认）→ Stripe MY 开户（SSM 证明 + IC + 本地银行账户）→ 3 密钥 ③ Cloudflare 账号（Account ID + API Token → R2 建桶 + Pages 部署）④ Alpha Vantage 免费 key（2 分钟）⑤ signals 免费化一句话决策。
 **本节验证**：纯文档无代码改动；事实来源 = stripe.com/en-my/pricing（官方）、support.stripe.com Connect availability for Malaysia（官方）、hasil.gov.my e-Invoice timeline（官方，2025-12-07 更新）、sc.com.my Guidance Note on Provision of Investment Advice（官方 PDF）；e-Invoice 2026-09 门槛变化与 Stripe 个人开户两项为第三方/不确定信息，均已标注。
+
+---
+
+## 波二十四（2026-12-16）：AI 趋势产品可行性计算——「搜集消息→AI 趋势分析」判词 = 付费信号产品双重不可行，免费漏斗有条件可行
+
+**触发**：业主提议「持续的推算，或者可以做趋势，只要搜集足够的消息，交给 AI」，要求先算可行性（业主答复「计算可能性」）。
+
+**方法**：三支柱定量计算（有效性/成本/合规）+ 营收测算，全文 = `docs/FEASIBILITY_AI_TREND_2026-12.md`（含全部来源与日期）。证据基础 = ①2025–2026 学术实证链（arXiv 2611.03985 盲测 / 2611.22177 记忆实验 / 2608.14014 百万事件定价吸收 / JFE GPT-4 新闻 / KDD FINSABER / NBER w35093 反例如实列出）；②内部凸性反脆弱研究线批130 收官结论（四维空间穷尽，可达上界 11.45–17.04% < net 19.6%）；③2026-12 实时价格（LLM API / 新闻数据源，多来源交叉核对）；④波二十补遗/波二十一已核的 SC 与 Stripe MY 事实。
+
+**判词**：
+1. **技术可行且便宜**：新闻管线波九已落地（news-alerts + macro-briefing），月成本 $5–200（典型 $50–100），增量开发≈0。
+2. **有效性不可行（作为交易辅助）**：产品延迟链（发布→推送→用户行动 ≈ 1 小时–1 天）比市场定价吸收速度（发布日当天完成 2.8 倍于 20 日后的变动；开盘即 priced-in）慢 1–2 个数量级；盲测+成本后净收益≈0/负是 2026 年文献的一致结论；内部研究线证明连理论可达集都穷尽了。
+3. **合规不可行（收费方向性建议）**：「趋势分析」本质 = 方向判断 → SC「诱导买卖」要件正中，免责声明不豁免（罚则最高 10 年/RM1000 万）。产品价值与合规安全互斥。
+4. **商业三死锁**：有效性×合规×广告风险（与定位句「我们不承诺收益，我们出示记录」冲突）。
+5. **有条件可行路径** = 波二十一默认方案：趋势/新闻内容做**免费教育漏斗**，付费只留工具/数据/电子书（Route A 纯粹形态）。
+6. **持续 MC 推算不重启**：批130 四维空间零残留已归档；重跑仅在换市场假设时有意义。
+
+**业主待办（新增 0 项；既有 5 件不变）**：本计算不改变波二十三轮起的待办清单；「⑤ signals 免费化一句话决策」与本判词一致（免费漏斗方案获得独立可行性计算支持）。
+
+**本节验证**：纯文档无代码改动（`docs/FEASIBILITY_AI_TREND_2026-12.md` 新增 + `docs/INDEX.md` 登记 + 本节）；学术来源 = arxiv.org / JFE(ScienceDirect) / ACM DL / NBER / MDPI 原文摘要；价格来源 = OpenAI/Anthropic/Google 官方定价页（经 2026-12-13/14 第三方指数交叉核对）+ financialtalkshow.com 新闻 API 排名（2026-12-08）；内部证据 = 凸性反脆弱MC 项目 RESULTS.md 批130 节（verify162/162b EXIT=0 已复核）。局限披露见报告 §G（美股口径外推 Bursa 方向安全、非法律意见）。
+**本节验证**：纯文档无代码改动；事实来源 = stripe.com/en-my/pricing（官方）、support.stripe.com Connect availability for Malaysia（官方）、hasil.gov.my e-Invoice timeline（官方，2025-12-07 更新）、sc.com.my Guidance Note on Provision of Investment Advice（官方 PDF）；e-Invoice 2026-09 门槛变化与 Stripe 个人开户两项为第三方/不确定信息，均已标注。
