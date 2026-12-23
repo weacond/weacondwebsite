@@ -690,4 +690,22 @@ fail-safe / 空数组 / 无 BOM / SSR 安全）。
 **业主待办（新增 0 项；既有 5 件不变）**：本计算不改变波二十三轮起的待办清单；「⑤ signals 免费化一句话决策」与本判词一致（免费漏斗方案获得独立可行性计算支持）。
 
 **本节验证**：纯文档无代码改动（`docs/FEASIBILITY_AI_TREND_2026-12.md` 新增 + `docs/INDEX.md` 登记 + 本节）；学术来源 = arxiv.org / JFE(ScienceDirect) / ACM DL / NBER / MDPI 原文摘要；价格来源 = OpenAI/Anthropic/Google 官方定价页（经 2026-12-13/14 第三方指数交叉核对）+ financialtalkshow.com 新闻 API 排名（2026-12-08）；内部证据 = 凸性反脆弱MC 项目 RESULTS.md 批130 节（verify162/162b EXIT=0 已复核）。局限披露见报告 §G（美股口径外推 Bursa 方向安全、非法律意见）。
+## 波二十三补遗 · Supabase 数据库落地（2026-12-23）
+
+- **key 配置**：Supabase 三值已写入 `.env.local`（新格式 `sb_publishable_`/`sb_secret_`，
+  gitignore 生效，不进仓库）。实测：secret key → REST 根 200；publishable key → Auth 200、
+  数据层 `/rest/v1/purchases` 200。（REST 根路径按设计只认 secret key，此前的 401 非 key 故障。）
+- **建表路径**：数据库密码业主未保存（当年 GitHub 登录建项），改走 Management API
+  `POST /v1/projects/{ref}/database/query` + 7 天 scoped PAT（Database=read-write）。
+  脚本 `/tmp/supa-run/migrate-api.mjs`：整文件一次执行、被拒自动降级逐条（切分器自测 SPLIT_EXIT=0）。
+- **结果**：7 个 SQL 文件全部 HTTP 201；验证 `TABLES=13/13 FUNCS=8/8 RLS=13/13` →
+  `RESULT=ALL_OK`（MIG_EXIT=0）。
+- **清单修正（章程§四）**：旧 13 表清单系凭记忆重建（profiles/strategies/downloads/
+  privacy_consents/revenue_splits 五名在 SQL 真源中不存在），已作废；新清单逐名追溯
+  `supabase/*.sql` 的 CREATE TABLE 行号。代码合同核对：代码 11 个字面表名 +
+  `LEDGER_TABLE=signal_ledger` + `ANCHORS_TABLE=ledger_chain_anchors` + 动态常量
+  （`news_alerts`/`price_alerts`/`push_subscriptions`，均可 env 覆盖）⊆ 库内 13 表。
+- **Auth 开关实测**：`external.email=true`、`disable_signup=false` → 注册/登录路径可用；
+  Supabase 默认 mailer 发确认信（限速），上线前需配自定义 SMTP（已排队）。
+- **PAT 处置**：7 天有效；本批验证完毕，业主可在 `dashboard/account/tokens` 随时删除。
 **本节验证**：纯文档无代码改动；事实来源 = stripe.com/en-my/pricing（官方）、support.stripe.com Connect availability for Malaysia（官方）、hasil.gov.my e-Invoice timeline（官方，2025-12-07 更新）、sc.com.my Guidance Note on Provision of Investment Advice（官方 PDF）；e-Invoice 2026-09 门槛变化与 Stripe 个人开户两项为第三方/不确定信息，均已标注。
