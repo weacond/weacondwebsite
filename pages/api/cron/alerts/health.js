@@ -29,13 +29,25 @@ import { passesCronGuard } from "../../../../lib/cronGuard.js";
 export default toEdge(handler);
 // 修复 Cloudflare edge 下 res.status().json() 的 500：包一层 toEdge，业务逻辑不变。见 lib/edge-res.js。
 
+// VAPID 私钥形态归一：JWK 串 → 解析为对象（pushSender 的 JWK 路径）；PEM 串 → 原样透传（PEM 路径）；
+// 缺失 → ""（sendWebPush 的 no_vapid 降级）。镜像 news-alerts.js / macro-briefing.js 的同名本地 helper。
+function parseJsonMaybe(v) {
+  if (v == null) return undefined;
+  if (typeof v === "object") return v;
+  try {
+    return JSON.parse(String(v));
+  } catch (_e) {
+    return undefined;
+  }
+}
+
 // 惰性读 env（避免 edge 冷启动期顶层 env 缺失）。
 function env() {
   return {
     cronSecret: process.env.ALERTS_CRON_SECRET || "",
     subsTable: process.env.PUSH_SUBS_TABLE || "push_subscriptions",
     alertsTable: process.env.ALERTS_TABLE || "price_alerts",
-    vapidPrivateKey: process.env.VAPID_PRIVATE_KEY || "",
+    vapidPrivateKey: parseJsonMaybe(process.env.VAPID_PRIVATE_KEY) || process.env.VAPID_PRIVATE_KEY || "",
     vapidSubject: process.env.VAPID_SUBJECT || "",
     alphaKey: process.env.ALPHA_VANTAGE_API_KEY || "",
     // 节流：同一告警两次推送最小间隔 ms；<=0（默认）= 不节流。建议 1800000(30min) 防轰炸
