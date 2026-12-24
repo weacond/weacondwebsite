@@ -69,7 +69,11 @@ async function listBuckets() {
   });
   if (!res.ok) throw new Error(`list buckets 失败 ${res.status}: ${await res.text()}`);
   const json = await res.json();
-  const names = new Set((json.result || []).map((b) => b.name));
+  // API 实际返回 { result: { buckets: [...] } }；兼容旧文档里的 { result: [...] } 形状
+  const list = Array.isArray(json.result)
+    ? json.result
+    : (json.result && json.result.buckets) || [];
+  const names = new Set(list.map((b) => b.name));
   return names;
 }
 
