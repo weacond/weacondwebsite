@@ -1,5 +1,8 @@
+import { useState } from "react";
 import Navbar from "../components/Navbar";
 import { useLanguage } from "../contexts/LanguageContext";
+import CurrencyToggle from "../components/CurrencyToggle";
+import { formatMoneyShort } from "../lib/currency.js";
 import Head from "next/head";
 import SeoHead from "../components/SeoHead.js";
 import PlanCta from "../components/PlanCta";
@@ -10,6 +13,7 @@ import Footer from "../components/Footer";
 export default function PricingPage() {
   const { lang } = useLanguage();
   const L = lang === "en" ? en : zh;
+  const [currency, setCurrency] = useState("usd");
 
   const plans = [
     { key:"free", name:"Free", price_month:0, price_year:0, badge:null, type:"free",
@@ -35,7 +39,10 @@ export default function PricingPage() {
       <section className="pt-28 pb-16 px-4">
         <div className="max-w-6xl mx-auto text-center">
           <h1 className="text-4xl font-bold mb-4">{L.title}</h1>
-          <p className="text-lg text-slate-600 max-w-2xl mx-auto mb-12">{L.subtitle}</p>
+          <p className="text-lg text-slate-600 max-w-2xl mx-auto mb-6">{L.subtitle}</p>
+          <div className="mb-6 flex justify-center">
+            <CurrencyToggle currency={currency} onChange={setCurrency} />
+          </div>
           <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-6 items-start">
             {plans.map((p) => (
               <div key={p.key}
@@ -49,13 +56,13 @@ export default function PricingPage() {
                 <div className="mb-4">
                   {p.price_month > 0 ? (
                     <div>
-                      <span className={`text-3xl font-bold ${p.hl?"text-white":"text-slate-900"}`}>${p.price_month}</span>
+                      <span className={`text-3xl font-bold ${p.hl?"text-white":"text-slate-900"}`}>{formatMoneyShort(p.price_month * 100, currency)}</span>
                       <span className={`text-sm ${p.hl?"text-indigo-200":"text-slate-500"}`}>{L.perMonth}</span>
-                      {p.price_year && <p className={`text-xs mt-1 ${p.hl?"text-indigo-200":"text-slate-400"}`}>{L.annualNote(p.price_year, Math.round((1-p.price_year/(p.price_month*12))*100))}</p>}
+                      {p.price_year && <p className={`text-xs mt-1 ${p.hl?"text-indigo-200":"text-slate-400"}`}>{L.annualNote(formatMoneyShort(p.price_year * 100, currency), Math.round((1-p.price_year/(p.price_month*12))*100))}</p>}
                     </div>
                   ) : (
                     <div>
-                      <span className="text-3xl font-bold">{p.key==="free"?L.free:"$"+p.price_month+L.perMonthPlus}</span>
+                      <span className="text-3xl font-bold">{p.key==="free"?L.free:formatMoneyShort(p.price_month * 100, currency)+L.perMonthPlus}</span>
                       {p.key==="enterprise"&&<p className="text-xs text-slate-400 mt-1">{L.customQuote}</p>}
                     </div>
                   )}
@@ -72,6 +79,9 @@ export default function PricingPage() {
               </div>
             ))}
           </div>
+          {currency === "myr" && (
+            <p className="mt-6 text-xs text-slate-500">{L.settleNote}</p>
+          )}
           {/* 决策辅助(人体工程学+行为心理学)：把 5 档选择过载收敛为「按目标匹配 1 档」。 */}
           <PlanFinder plans={plans} />
           {/* 支付方式 */}
@@ -79,11 +89,7 @@ export default function PricingPage() {
             <h3 className="text-xl font-bold mb-4">{L.paymentTitle}</h3>
             <div className="grid md:grid-cols-2 gap-4 text-sm text-slate-600">
               <div>💳 <strong>{L.payCredit}</strong> — Visa/MC/Amex</div>
-              <div>🏦 <strong>{L.payBank}</strong> — {L.payBankNote}</div>
-              <div>📱 <strong>Touch &apos;n Go</strong></div>
-              <div>🌐 <strong>PayPal</strong></div>
-              <div>₿ <strong>USDT</strong>{L.payUsdtSoon}</div>
-              <div>📧 <strong>{L.payInvoice}</strong></div>
+              <div>🕓 <strong>{L.payMoreSoon}</strong></div>
             </div>
           </div>
           <div className="mt-8 max-w-3xl mx-auto text-center text-sm text-slate-500">
@@ -110,9 +116,9 @@ const zh = {
   },
   paymentTitle:"支付方式",
   perMonth:"/月", perMonthPlus:"+/月", free:"免费", customQuote:"按需报价",
-  annualNote: (price, savePct) => `年付$${price}（省${savePct}%）`,
-  payCredit:"信用卡", payBank:"银行转账", payBankNote:"马来西亚 RHB",
-  payUsdtSoon:"（即将推出）", payInvoice:"邮件发票",
+  annualNote: (priceStr, savePct) => `年付${priceStr}（省${savePct}%）`,
+  payCredit:"信用卡", payMoreSoon:"更多支付方式即将推出（FPX / 电子钱包）",
+  settleNote:"显示为令吉参考价（≈4.2）；结算以 USD 计，您的发卡行负责换算。",
   refund:"7天无条件退款（年付除外）。随时取消。",
 };
 const en = {
@@ -127,8 +133,8 @@ const en = {
   },
   paymentTitle:"Payment Methods",
   perMonth:"/mo", perMonthPlus:"+/mo", free:"Free", customQuote:"Custom quote",
-  annualNote: (price, savePct) => `Annual $${price} (save ${savePct}%)`,
-  payCredit:"Credit Card", payBank:"Bank Transfer", payBankNote:"Malaysia RHB",
-  payUsdtSoon:" (coming soon)", payInvoice:"Email Invoice",
+  annualNote: (priceStr, savePct) => `Annual ${priceStr} (save ${savePct}%)`,
+  payCredit:"Credit Card", payMoreSoon:"More payment methods coming soon (FPX / e-wallets)",
+  settleNote:"Shown in ringgit for reference (≈4.2); charged in USD — your card issuer converts.",
   refund:"7-day unconditional refund (annual plans excepted). Cancel anytime.",
 };

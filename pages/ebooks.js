@@ -7,6 +7,8 @@ import Head from "next/head";
 import { fetchEbookIndex, normalizeBook } from "../lib/r2";
 import StructuredData from "../components/StructuredData";
 import { itemLd } from "../lib/jsonLd";
+import CurrencyToggle from "../components/CurrencyToggle";
+import { formatMoneyShort } from "../lib/currency.js";
 
 // 元数据已迁移到下方 <Head>：Pages Router 忽略 App Router 的 `export const metadata`，
 // 若只写该导出则 title/meta/OG 不会渲染（SEO 缺陷，曾出现于本阅读页）。
@@ -37,6 +39,7 @@ export async function getStaticProps() {
 
 export default function EbooksList({ books = [] }) {
   const { lang } = useLanguage();
+  const [currency, setCurrency] = useState("usd");
   const safeBooks = Array.isArray(books) ? books : [];
 
   // 已购集合：先读本地缓存，再向 /api/purchases 核对服务端真实记录（绕开 RLS 的隐私风险）
@@ -117,6 +120,14 @@ export default function EbooksList({ books = [] }) {
           <p className="text-lg text-slate-600 max-w-2xl mx-auto">
             {lang === "zh" ? "精选经典著作，构建你的理性思维系统。" : "Curated classics to build your rational thinking system."}
           </p>
+          <div className="mt-6 flex justify-center">
+            <CurrencyToggle currency={currency} onChange={setCurrency} />
+          </div>
+          {currency === "myr" && (
+            <p className="mt-3 text-xs text-slate-500">
+              {lang === "zh" ? "显示为令吉参考价；结算以 USD 计。" : "Shown in ringgit for reference; charged in USD."}
+            </p>
+          )}
         </div>
       </div>
       <main className="max-w-5xl mx-auto px-4 py-12">
@@ -149,7 +160,7 @@ export default function EbooksList({ books = [] }) {
                   </p>
                   <div className="flex items-center justify-between mt-4 pt-4 border-t border-slate-100">
                     {book.price > 0 ? (
-                      <span className="text-lg font-bold text-indigo-600">${book.price}</span>
+                      <span className="text-lg font-bold text-indigo-600">{formatMoneyShort(book.price * 100, currency)}</span>
                     ) : (
                       <span className="text-sm font-medium text-green-600">
                         {lang === "zh" ? "免费" : "Free"}

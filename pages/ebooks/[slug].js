@@ -5,6 +5,8 @@ import { useEffect, useState } from "react";
 import { fetchEbookIndex, normalizeBook, markdownToBlocks, resolvePath } from "../../lib/r2";
 import Watermark from "../../components/Watermark";
 import { BOOK_CATALOG, BUNDLE } from "../../lib/stripe";
+import CurrencyToggle from "../../components/CurrencyToggle";
+import { formatMoneyShort } from "../../lib/currency.js";
 
 // 全量静态预渲染：把 25 本 + 套装在构建时一次性生成 26 个页面。
 // 这样该页面变为纯静态，不再需要 Edge/ISR，规避 Cloudflare Edge 运行时限制。
@@ -59,6 +61,7 @@ export async function getStaticProps({ params }) {
 
 export default function EbookPage({ meta = {}, previewBlocksZh = [], previewBlocksEn = [], slug }) {
   const { lang } = useLanguage();
+  const [currency, setCurrency] = useState("usd");
   const [purchased, setPurchased] = useState(false);
   const [fullBlocks, setFullBlocks] = useState([]);
   const [loadingFull, setLoadingFull] = useState(false);
@@ -182,6 +185,9 @@ export default function EbookPage({ meta = {}, previewBlocksZh = [], previewBloc
               </p>
               <h1 className="text-3xl font-bold text-gray-900">{displayTitle}</h1>
               {displayDesc && <p className="text-gray-500 italic mt-3">{displayDesc}</p>}
+              <div className="mt-4">
+                <CurrencyToggle currency={currency} onChange={setCurrency} />
+              </div>
             </div>
             <div className="prose max-w-none">
               {previewBlocks.map(renderBlock)}
@@ -196,7 +202,7 @@ export default function EbookPage({ meta = {}, previewBlocksZh = [], previewBloc
                   {lang === "zh" ? "已预览第一章，购买后读取全部 " + totalCh + " 章。" : "Previewed Ch.1. Purchase to unlock all " + totalCh + " chapters."}
                 </p>
                 <div className="flex items-center justify-center gap-3 mb-6">
-                  {meta.price > 0 && <span className="text-2xl font-bold text-indigo-600">${meta.price}</span>}
+                  {meta.price > 0 && <span className="text-2xl font-bold text-indigo-600">{formatMoneyShort(meta.price * 100, currency)}</span>}
                   <button
                     type="button"
                     onClick={() =>

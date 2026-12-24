@@ -832,3 +832,19 @@ fail-safe / 空数组 / 无 BOM / SSR 安全）。
 - 结论：25 册双语抽查通过；**不改书内容**（md/PDF 一致性不受影响）。
 - 最弱点：抽查 = 机械筛查 + 候选复算，非全文逐行人证；历史数字（Weimar、IRA 年份）未逐条对原始来源（书内有散文引用）。
   本批不展开、不阻断上线。
+
+## 波二十七（2026-12-24）：货币显示层 + 支付方式文案诚实化
+- 背景：业主问「国际顾客不可能被要求付 MYR」→ 核代码澄清：Stripe 会话货币全站硬编码
+  `usd`（lib/stripe.js 三处：书籍 / 策略 / 订阅），国际顾客从来不会被扣 MYR；
+  此前「MYR + USD 参考」推荐属**显示层**建议，表述不清造成误会，本批落地显示层方案。
+- 实施：新增 `lib/currency.js`（显示层换算；`MYR_DISPLAY_RATE = 4.2` 为披露常量，
+  **不触碰收款链路**）+ `components/CurrencyToggle.js`（US$/RM 切换，默认 usd，
+  国际访客零干扰）；接入三处：`pages/pricing.js`、`pages/ebooks.js`、
+  `pages/ebooks/[slug].js`；选 RM 时附「结算以 USD 计、发卡行换算」脚注（zh/en 字典）。
+- 支付方式文案诚实化：旧文案列 RHB 银行转账 / Touch'n Go / PayPal / USDT / 邮件发票，
+  但 Stripe checkout 实际仅 `payment_method_types: ["card"]` → 收敛为「信用卡 +
+  更多支付方式即将推出（FPX / 电子钱包）」，不再承诺未接通的方式。
+- 验证：`npm test` **3320 pass / 0 fail**（新增 `tests/currencyDisplay.test.mjs` 4 组用例，
+  含非法货币回落 usd 守卫）；eslint 涉改 5 文件 EXIT=0；`next build` EXIT=0。
+- 剩余：真正 MYR 结算（含 FPX）= 未来批次，需双币种价格表 + 业主定 MYR 价位；
+  策略 checkout 仍 USD；参考汇率常量若市场变动只改 lib/currency.js 一行。
