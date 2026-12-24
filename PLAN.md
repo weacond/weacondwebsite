@@ -724,4 +724,22 @@ fail-safe / 空数组 / 无 BOM / SSR 安全）。
 - **注意**：MySSM 手机应用关闭至 2027-06-30 → 一律用网页端。
 - **待业主拍板**：Trade Name（推荐：品牌名注册，配 Stripe 店面）vs Personal Name；
   MSIC 业务活动码待表单界面截图共决（不凭空指认码号）。
+## 波二十四补遗 · 域名注册商确认 = Cloudflare（2026-12-23，业主陈述 + NS 实测）
+
+- 业主陈述：weacond.com 在 Cloudflare 账号下。实测佐证：`dig NS weacond.com +short`
+  → `luciane.ns.cloudflare.com` / `pedro.ns.cloudflare.com`（DIG_EXIT=0）→ 域名 DNS
+  本就在 Cloudflare 侧，**NS 切换步骤作废**（旧清单「NS 改两个地址」不再需要）。
+- 影响：
+  1. **Pages 自定义域**：部署后把 weacond.com / www 绑到 Pages 项目；DNS 记录待
+     `CLOUDFLARE_API_TOKEN` 到手后由我经 API 写入（需 Zone DNS Edit 权限），业主零手工。
+  2. **Email Routing**：weacond.com zone 开免费 Email Routing → destination = 业主 Gmail →
+     privacy@ / alerts@ 两条路由转发；闭环 PLAN.md:641/669 的 contactEmail 遗留
+     （开通后：`NEXT_PUBLIC_CONTACT_EMAIL=privacy@weacond.com` + 移除 privacy §6 硬编码
+     `weacond@gmail.com`，归已排队的合规文案批）。
+  3. **续费**：Cloudflare Registrar 按成本价续费（无加价）；确切金额以账户域名页为准，
+     文档不写死数字。
+  4. **业主剩余 Cloudflare 动作收敛为两件**：Account ID + API Token；Email Routing
+     开通 + 两条路由（点击操作 ≈5 分钟）。
+- 证据边界：业主口头陈述 + 公共 DNS 实测；账户内部状态（token 权限、Email Routing
+  是否已开）未核，待业主给 token 后复核。
 **本节验证**：纯文档无代码改动；事实来源 = stripe.com/en-my/pricing（官方）、support.stripe.com Connect availability for Malaysia（官方）、hasil.gov.my e-Invoice timeline（官方，2025-12-07 更新）、sc.com.my Guidance Note on Provision of Investment Advice（官方 PDF）；e-Invoice 2026-09 门槛变化与 Stripe 个人开户两项为第三方/不确定信息，均已标注。
