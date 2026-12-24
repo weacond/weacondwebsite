@@ -724,6 +724,8 @@ fail-safe / 空数组 / 无 BOM / SSR 安全）。
 - **注意**：MySSM 手机应用关闭至 2027-06-30 → 一律用网页端。
 - **待业主拍板**：Trade Name（推荐：品牌名注册，配 Stripe 店面）vs Personal Name；
   MSIC 业务活动码待表单界面截图共决（不凭空指认码号）。
+**本节验证**：纯文档无代码改动；事实来源 = stripe.com/en-my/pricing（官方）、support.stripe.com Connect availability for Malaysia（官方）、hasil.gov.my e-Invoice timeline（官方，2025-12-07 更新）、sc.com.my Guidance Note on Provision of Investment Advice（官方 PDF）；e-Invoice 2026-09 门槛变化与 Stripe 个人开户两项为第三方/不确定信息，均已标注。
+
 ## 波二十四补遗 · 域名注册商确认 = Cloudflare（2026-12-23，业主陈述 + NS 实测）
 
 - 业主陈述：weacond.com 在 Cloudflare 账号下。实测佐证：`dig NS weacond.com +short`
@@ -742,4 +744,3 @@ fail-safe / 空数组 / 无 BOM / SSR 安全）。
      开通 + 两条路由（点击操作 ≈5 分钟）。
 - 证据边界：业主口头陈述 + 公共 DNS 实测；账户内部状态（token 权限、Email Routing
   是否已开）未核，待业主给 token 后复核。
-**本节验证**：纯文档无代码改动；事实来源 = stripe.com/en-my/pricing（官方）、support.stripe.com Connect availability for Malaysia（官方）、hasil.gov.my e-Invoice timeline（官方，2025-12-07 更新）、sc.com.my Guidance Note on Provision of Investment Advice（官方 PDF）；e-Invoice 2026-09 门槛变化与 Stripe 个人开户两项为第三方/不确定信息，均已标注。
