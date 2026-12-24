@@ -708,4 +708,20 @@ fail-safe / 空数组 / 无 BOM / SSR 安全）。
 - **Auth 开关实测**：`external.email=true`、`disable_signup=false` → 注册/登录路径可用；
   Supabase 默认 mailer 发确认信（限速），上线前需配自定义 SMTP（已排队）。
 - **PAT 处置**：7 天有效；本批验证完毕，业主可在 `dashboard/account/tokens` 随时删除。
+## 波二十四预备 · SSM  sole-proprietor 注册口径（2026-12-23 抓取官方页）
+
+- **渠道**：SSM 官方 EzBiz Online，入口为 SSM4U portal。真源：ssm.com.my
+  ROB/EzBiz-Online 页原文 "Available 24 hours a day, 7 days a week by accessing
+  SSM4U Portal"。ssm4u.com.my 主站抓取失败（fetch failed），portal 存在性由官方页
+  引用 + `crs/rms/myllp/crmsv.ssm4u.com.my` 子域群 + SSM 知识库激活流程
+  （"Login SSM4U → Verify Now → Upload MyKad, selfie"）三重佐证。**SSM4U 账户 URL
+  未直接验证**——业主操作时以官方页链接为准。
+- **资格**：马来西亚公民/永久居民、18 岁以上；须注册并激活 SSM4U 账户。
+- **费用**（官方 EzBiz 页）：新注册 Personal Name RM30/年、Trade Name RM60/年；
+  分支 RM5/年/个；变更 RM20；付款 FPX（网银）或信用卡。
+- **时限**：client charter = 申请后 1 个工作日（24h）内审批；证书批准后 90 天内
+  可自行下载，逾期需经服务商购买。
+- **注意**：MySSM 手机应用关闭至 2027-06-30 → 一律用网页端。
+- **待业主拍板**：Trade Name（推荐：品牌名注册，配 Stripe 店面）vs Personal Name；
+  MSIC 业务活动码待表单界面截图共决（不凭空指认码号）。
 **本节验证**：纯文档无代码改动；事实来源 = stripe.com/en-my/pricing（官方）、support.stripe.com Connect availability for Malaysia（官方）、hasil.gov.my e-Invoice timeline（官方，2025-12-07 更新）、sc.com.my Guidance Note on Provision of Investment Advice（官方 PDF）；e-Invoice 2026-09 门槛变化与 Stripe 个人开户两项为第三方/不确定信息，均已标注。
