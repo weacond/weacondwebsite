@@ -744,3 +744,41 @@ fail-safe / 空数组 / 无 BOM / SSR 安全）。
      开通 + 两条路由（点击操作 ≈5 分钟）。
 - 证据边界：业主口头陈述 + 公共 DNS 实测；账户内部状态（token 权限、Email Routing
   是否已开）未核，待业主给 token 后复核。
+
+## 波二十五 · 电子书合规审阅（基准批）+ 定价/币种提案（待业主拍板）（2026-12-23）
+
+### 电子书审阅（基准 = options-and-derivatives 精读 + 全量 50 稿扫描）
+- **方法**：红线词表（guaranteed return / risk-free / no loss / must buy / buy now /
+  sell now / should buy / get rich / double your money / 稳赚 / 必涨 / 必买 / 保本 /
+  保证收益 / 稳操胜券 / 肯定赚 / 立即买入）+ 免责声明词表（not investment advice /
+  educational / 不构成 / 仅供 / 投资有风险 …）全量 grep；抽样精读最高风险类
+  options-and-derivatives（EN+CN 双稿 + PDF 存在性）。
+- **结果**：免责声明 **50/50 全覆盖**（每稿 dis 命中 ≥11）；红线真命中 **0**——
+  全部命中为技术名词或引用反驳：risk-free asset / 无风险资产（组合理论专名）、
+  保本点 = break-even、bonds 书专章驳「无风险」迷思、contrarian note 明写
+  「be cautious, not *sell now*」。
+- **边缘披露（判不违规、留痕）**：financial-markets.cn.md:1074「几乎无风险地吃下差价」
+  与 :1091 套利上限讨论——描述性经济学+脚注 † 限制条件，非买卖指令。
+- **基准书质量**：课程编号（Book 22/25）、章节固定结构（Hook/Concept/Principle/
+  历史案例/数值例/常见错误/框架）、数字一律标「示意性教学估计」、educational
+  notice + 免责声明含辖区条款。**判定 PASS，无需逐本修**；其余 24 本由同词表
+  同方法全量扫描覆盖（扫描即基准扩展，非抽查外推）。
+- **语言事实**：双语 = **英文 + 中文**（`.cn.md`），**非马来文**；马来文版若要做
+  为 MY 本地市场单独批。
+- **证据边界**：词表扫描证明「无承诺/无指令性措辞」，**不证明**内容金融正确性；
+  金融正确性抽检不在本批（已排队）。
+
+### 定价/币种提案（待业主一句话拍板）
+- 现状：signals 付费档 + 工具 + 电子书 flat 700 cents；`lib/stripe.js:126/182/303`
+  硬编码 `currency: "usd"`。
+- **选项 A 维持 USD**：利 = 国际买家价格感知统一、Stripe 默认；弊 = MY 本地买家
+  承担跨境费/汇率、RM3 级商品标美元别扭、与独资主体+本地客群错位。
+- **选项 B 改 MYR**：利 = 本地信任、Stripe MY  payouts 回 MY 银行无汇损、本地卡
+  无 FX 费、RM 整数定价；弊 = 国际买家见 MYR（Stripe checkout 自动换算展示）。
+- **建议 B**（业主事实卡 = 马来西亚本地 + 独资主体），除非战略市场明确为全球。
+- 改 B 的范围：`lib/stripe.js` 3 处 currency + 价格表 + pricing 页文案 + 合规文案
+  币种标注；工作量 ≈ 半天。
+- **同拍板项**：signals 免费化（付费只留工具/数据/电子书）——回「按方案改」即与
+  币种选项一并执行；不回不擅动。
+- **开放问题披露**：中文稿存在 → 若销售面向含大陆买家，跨境数字商品合规另题，
+  本批不展开、不阻断上线。
