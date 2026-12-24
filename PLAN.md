@@ -781,4 +781,32 @@ fail-safe / 空数组 / 无 BOM / SSR 安全）。
 - **同拍板项**：signals 免费化（付费只留工具/数据/电子书）——回「按方案改」即与
   币种选项一并执行；不回不擅动。
 - **开放问题披露**：中文稿存在 → 若销售面向含大陆买家，跨境数字商品合规另题，
+## 波二十六 · Cloudflare Token 接入 + R2 端到端实测 + 付费交付修复（2026-12-24）
+
+- 业主创建 `weacond-launch` token（Pages Edit / R2 Storage Edit / DNS Firewall+Settings+Views
+  Edit，无过期）→ 写入 `R2_API_TOKEN`；Account ID 经 API 推得 `58da1f7e…` → `R2_ACCOUNT_ID`。
+  token verify = active（CURL_EXIT=0）。
+- 双桶预存（2026-10-16 创建）→ `npm run check:r2` EXIT 0（两桶均在）。
+- **修①**：`enableR2.mjs` 桶列表按 `result` 数组解析，API 实际返回 `result.buckets`
+  （实测崩 ❌）→ 兼容两形状（commit `b3502a6`）。
+- `uploadR2` 实跑：151 对象（公开桶 preview 50 + index.json；私有桶 content 50 + PDF 50），
+  UPLOAD_EXIT=0。
+- **修②**：`syncR2.js` 是旧版校验器（引用不存在的 `r2Url` 导出 + 旧桶名 `weacond-ebooks`，
+  根本跑不起来）→ 重写为对齐现双桶架构：API HEAD 以本地目录为应上传清单校验
+  （私有桶缺 = 判负），公开 URL 可达性仅告警（站点有本地兜底）。实测 EXIT 0，151/151 在桶。
+- **修③（关键，付费链路）**：旧 `generateSignedUrl` 调 client/v4 不存在的
+  `/objects/{key}/presign` 端点（实测 404）→ 已购用户点下载实际得 403「未购买」。
+  改服务端流式交付：新增 `getDownloadEntitlement`（invalid/free/denied/paid 四态）+
+  `fetchPrivateBytes`（实测 661237 字节、`%PDF-` magic）；`pages/api/download.js`
+  付费书直接流式回字节（Content-Disposition attachment），免费书才 302；
+  删除死代码 `getSignedContentUrl` 与 `generateSignedUrl`；`getDownloadUrl` 保留为
+  deprecated 导出位（platformContract 测试锁导出存在性）。
+- 验证：模块导入冒烟 OK；`npm test` **3316 pass / 0 fail**（TEST_EXIT=0）。
+- 审计更新：configured 11/23，**blockers 3**（Stripe ×3）。
+- **剩余缺陷（非阻断）**：`R2_PUBLIC_URL` 主机错（`weacond-public.r2.cloudflarestorage.com`
+  不解析，HTTP 000）；站点页面有本地 `public/ebooks/` 兜底故功能不受影响；**待业主在
+  Dashboard → R2 → weacond-public → Settings 开 Public access 并回贴 URL** 后改 env
+  （同时修好免费书 302 目标）。GET public-buckets 端点返回 10015 no-route，状态无法经 API 核。
+- 证据边界：付费流式交付未带真实购买记录走完整 HTTP 链路（原语已各自实测；entitlement
+  逻辑由测试覆盖）；公开桶 Public access 开关状态未核。
   本批不展开、不阻断上线。

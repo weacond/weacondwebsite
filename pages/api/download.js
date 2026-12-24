@@ -8,7 +8,8 @@ export default toEdge(handler);
 // 需要 Cookie 中的 Supabase access token 或 query param email
 
 import { resolveEmail } from "../../lib/resolveEmail.js";
-import { getDownloadUrl } from "../../lib/ebookStore.js";
+import { getDownloadEntitlement } from "../../lib/ebookStore.js";
+import { fetchPrivateBytes } from "../../lib/r2.js";
 
 // 安全设计集中在 lib/resolveEmail.js：生产用 cookie token 验真实 email，绝不信任 query.email。
 
@@ -33,16 +34,37 @@ async function handler(req, res) {
   }
 
   try {
-    const url = await getDownloadUrl(userEmail, slug, format, lang);
-    if (!url) {
+    const ent = await getDownloadEntitlement(userEmail, slug, format, lang);
+    if (ent.kind === "invalid") {
+      return res.status(400).json({ error: "Bad request", message: "Invalid slug or format" });
+    }
+    if (ent.kind === "denied") {
       return res.status(403).json({
         error: "Forbidden",
         message: "未购买此书或购买记录不存在",
       });
     }
-
-    // 重定向到 R2 签名 URL
-    res.redirect(302, url);
+    if (ent.kind === "free") {
+      // 免费书：302 到公开 URL
+      return res.redirect(302, ent.url);
+    }
+    // 付费书：服务端流式交付。
+    // 旧实现 302 到 R2 签名 URL，但 client/v4 并无 presign 端点（实测 404），
+    // 改为用 API token 流式拉私有桶对象后直接回给浏览器（见 PLAN 波二十六）。
+    const bytes = await fetchPrivateBytes(ent.key);
+    if (!bytes) {
+      return res.status(502).json({
+        error: "Download failed",
+        message: "内容源暂时不可用，请稍后重试",
+      });
+    }
+    const langKey = lang === "cn" || lang === "zh" ? "cn" : "en";
+    const fmt = String(format).toLowerCase() === "pdf" ? "pdf" : String(format).toLowerCase();
+    res.setHeader("Content-Type", fmt === "pdf" ? "application/pdf" : "application/octet-stream");
+    res.setHeader("Content-Disposition", `attachment; filename="${slug}.${langKey}.${fmt}"`);
+    res.setHeader("Cache-Control", "no-store");
+    res.status(200);
+    res.send(bytes);
   } catch (err) {
     console.error("Download error:", err);
     res.status(500).json({ error: "Download failed" });
