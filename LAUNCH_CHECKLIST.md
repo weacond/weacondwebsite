@@ -36,8 +36,8 @@
 - [ ] 【你】SSM4U → ezBiz 注册并验证券户（MyKad 实名）
 - [ ] 【你】New Business Registration → 填表 → 信用卡/FPX 付款 → **90 天内下载证书** → 打印张贴营业场所
 **Stripe**：
-- [ ] 【你】dashboard.stripe.com 注册（Malaysia / sole proprietor）；**test mode 开箱即用，不等 SSM**
-- [ ] 【你】Developers → API keys：复制 `pk_test_` / `sk_test_` → 填阶段 2 表 #5 / #13
+- [x] 【你】dashboard.stripe.com 注册（Malaysia / sole proprietor）；**test mode 开箱即用，不等 SSM**（2027-01-01 完成，沙盒）
+- [x] 【你】Developers → API keys：复制 `pk_test_` / `sk_test_` → 填阶段 2 表 #5 / #13（**2027-01-01 用户贴值，我已 API 写入，HTTP 204 ×2；部署 run 53169675625 后实测 `POST /api/checkout` → 200 + `cs_test_` 会话 URL**）
 - [ ] 【你】（SSM 证书到手后）live onboarding：证书 + MyKad + 本地银行账户（**个人账户即可**）→ 审核 → live keys
 **Cloudflare**：
 - [x] ~~Account ID / API token~~ 已在 GitHub 且生效（deploy + R2 sync 通过），勿重贴
@@ -45,7 +45,7 @@
 - [x] ~~加权限~~ 已排除：token 已含 **Workers Scripts: Edit**（用户实证）+ Pages（deploy 成功实证）→ **CF 无需任何改动**；若曾误勾额外权限框，× 关闭不保存即可
 - [ ] 【你】R2 确认 `weacond-public` / `weacond-private` 双桶存在（.env.local 有 R2_PUBLIC_URL → public 桶疑似已存在）
 **Supabase**：
-- [ ] 【你】SQL Editor 按序跑 7 个 migration：`schema.sql → marketplace.sql → news_alerts.sql → price_alerts.sql → privacy.sql → signal_ledger.sql → support_tickets.sql`（全部 if-not-exists 可重跑；FK 扫描仅文件内依赖）
+- [x] ~~【你】SQL Editor 按序跑 7 个 migration~~（**2027-01-01 我实测已跑过**：service-role key 经 PostgREST 探测 13/13 表全部 200；列级抽查 purchases/subscriptions/strategy_sales/push_subscriptions/dsr_requests/support_tickets 关键列全部 OK。无需再跑）
 - [ ] 【你】Settings → API → **删除泄漏的 PAT**（清理遗留）
 **Email**：
 - [ ] 【你】CF dashboard 确认 Email Routing 开启、目的地 `weacond@gmail.com`
@@ -58,7 +58,7 @@
 | 2 | ALPHA_VANTAGE_API_KEY | .env.local | **我已 API 补入** |
 | 3 | CF_ACCOUNT_ID | 已在 GitHub | **勿重贴** |
 | 4 | CLOUDFLARE_API_TOKEN | 已在 GitHub | **勿重贴** |
-| 5 | NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY | Stripe test pk_test_ | **待你**：注册后给我值，我 API 写入 |
+| 5 | NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY | Stripe test pk_test_ | **我已 API 写入（2027-01-01，pk_test_）** |
 | 6 | NEXT_PUBLIC_SUPABASE_ANON_KEY | .env.local | 已在 GitHub |
 | 7 | NEXT_PUBLIC_SUPABASE_URL | .env.local | 已在 GitHub |
 | 8 | NEXT_PUBLIC_USE_WEB_PUSH | .env.local | **我已 API 补入** |
@@ -66,7 +66,7 @@
 | 10 | R2_ACCOUNT_ID | .env.local | 已在 GitHub |
 | 11 | R2_API_TOKEN | .env.local | 已在 GitHub |
 | 12 | R2_PUBLIC_URL | .env.local | 已在 GitHub |
-| 13 | STRIPE_SECRET_KEY | Stripe test sk_test_ | **待你**：同 #5 |
+| 13 | STRIPE_SECRET_KEY | Stripe test sk_test_ | **我已 API 写入（2027-01-01，sk_test_）** |
 | 14 | STRIPE_WEBHOOK_SECRET | 阶段 3 建 endpoint 后生成 | **后置** |
 | 15 | SUPABASE_SERVICE_ROLE_KEY | .env.local | 已在 GitHub |
 | 16 | VAPID_PRIVATE_KEY | .env.local | **我已 API 补入** |
