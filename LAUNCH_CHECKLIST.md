@@ -77,7 +77,7 @@
 ## 阶段 3 · 部署与 Webhook
 - [x] 【我】push + Deploy 自动触发（2027-01-01 复跑 3 轮：根因修复 / 白名单补名 / 密钥写入生效）
 - [x] 【我】核 Actions 绿 + curl `https://weacondwebsite.pages.dev/api/launch-check` 冒烟（configured 2→10）
-- [ ] 【你】Stripe → Webhooks → Add endpoint：`https://weacondwebsite.pages.dev/api/checkout/webhook`（绑自定义域名后替换），事件含 `checkout.session.completed` + 订阅类 → 复制 `whsec_` → Secrets #14 → 再触发部署
+- [x] 【你】Stripe → Webhooks → Add endpoint（2027-01-01 完成）：`https://weacondwebsite.pages.dev/api/checkout/webhook` → `whsec_` 我已 API 写入（HTTP 204）+ 部署（run 53171817271）。**过程中发现并修复端点 500**：`webhook.js` 是最后一条没包 `toEdge` 的 edge 路由（CF 下 `res.status().json()` 抛错 → 500），commit `2c819f9` 修复；实测假签名 400 / 缺签名头 400 / GET 405 全部正确。⚠️ 绑自定义域名后需在 Stripe 替换 endpoint URL
 - [ ] 【我】test mode 端到端：checkout → webhook 验签 → payment.success 权益 → 下载解锁 → 幂等 resend
 - [ ] 【你】（可选）绑自定义域名：Pages → Custom domains，按提示在 CF 改 DNS
 
