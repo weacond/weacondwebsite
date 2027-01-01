@@ -3,6 +3,14 @@
 生成：2026-12-24 · 波二十七 · 对照仓库真实状态核过（workflow 消费 17 secrets / 7 migration / deploy.yml / wrangler.toml）
 规则：**【你】**= 必须你本人动手（身份验证 / 付款 / 第三方后台登录 / 密钥粘贴）；**【我】**= 我可直接做、不需额外授权。
 
+## 现状（2026-12-24 实测，修正本清单旧版前提）
+- 网站**已上线**：weacond.com 与 weacondwebsite.pages.dev 均 HTTP 200，生产 build = `2e56479`
+- 但 Cloudflare 运行时是**空的**：线上 `/api/launch-check` = configured 2/23、blockersMissing 12
+- GitHub 已配且生效（硬证据=无软门禁的 deploy-worker success）：`CF_ACCOUNT_ID`、`CLOUDFLARE_API_TOKEN`
+- R2 双桶真实存在（上波 151 对象上传验证）；但 R2 secret 对**是否在 GitHub 未证**（sync job 是 continue-on-error 软门禁，success 结论不算证据）→ 列入粘贴清单覆盖贴
+- 运行时空 = 两因叠加：部分 secret 在 GitHub 就缺（verify-secrets failure）+ token 疑似缺 **Workers Scripts:Write**（第 2 步写运行时密钥静默失败；日志仅 admin 可读，此因未实证，但补权限零成本）
+- verify-secrets job failure = 确有部分 secret 缺（其日志仅 admin 可读；补完 secrets 重跑即知剩哪些）
+
 ## 阶段 0 · 决策（1 分钟）
 - [ ] 【你】SSM 名字类型：**Trade Name「Weacond」**（RM60/年，对外打品牌推荐）vs **Personal Name**（RM30/年）。两条路步骤完全相同。
 
@@ -15,8 +23,8 @@
 - [ ] 【你】Developers → API keys：复制 `pk_test_` / `sk_test_` → 填阶段 2 表 #5 / #13
 - [ ] 【你】（SSM 证书到手后）live onboarding：证书 + MyKad + 本地银行账户（**个人账户即可**）→ 审核 → live keys
 **Cloudflare**：
-- [ ] 【你】dashboard 右栏复制 **Account ID** → Secrets #3
-- [ ] 【你】My Settings → API Tokens → 建 token（Pages:Edit；若跑 R2 sync 加 R2:Edit）→ Secrets #4
+- [x] ~~Account ID / API token~~ 已在 GitHub 且生效（deploy + R2 sync 通过），勿重贴
+- [ ] 【你】**唯一要做**：CF → My Settings → API Tokens → Edit 现有 token → 加 **Workers Scripts:Write** 权限（保留现有 Pages/R2 权限）→ Save
 - [ ] 【你】R2 确认 `weacond-public` / `weacond-private` 双桶存在（.env.local 有 R2_PUBLIC_URL → public 桶疑似已存在）
 **Supabase**：
 - [ ] 【你】SQL Editor 按序跑 7 个 migration：`schema.sql → marketplace.sql → news_alerts.sql → price_alerts.sql → privacy.sql → signal_ledger.sql → support_tickets.sql`（全部 if-not-exists 可重跑；FK 扫描仅文件内依赖）
@@ -30,15 +38,15 @@
 |---|---|---|---|
 | 1 | ALERTS_CRON_SECRET | 本批已生成写入 .env.local（openssl rand -hex 32） | 粘贴 |
 | 2 | ALPHA_VANTAGE_API_KEY | .env.local | 粘贴 |
-| 3 | CF_ACCOUNT_ID | CF dashboard | 新造 |
-| 4 | CLOUDFLARE_API_TOKEN | CF dashboard | 新造 |
+| 3 | CF_ACCOUNT_ID | 已在 GitHub | **勿重贴**（只修 token 权限） |
+| 4 | CLOUDFLARE_API_TOKEN | 已在 GitHub | **勿重贴**（值只此一份） |
 | 5 | NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY | Stripe test `pk_test_` | 新造（先 test） |
 | 6 | NEXT_PUBLIC_SUPABASE_ANON_KEY | .env.local | 粘贴 |
 | 7 | NEXT_PUBLIC_SUPABASE_URL | .env.local | 粘贴 |
 | 8 | NEXT_PUBLIC_USE_WEB_PUSH | .env.local | 粘贴 |
 | 9 | NEXT_PUBLIC_VAPID_PUBLIC_KEY | .env.local | 粘贴 |
-| 10 | R2_ACCOUNT_ID | .env.local | 粘贴 |
-| 11 | R2_API_TOKEN | .env.local | 粘贴 |
+| 10 | R2_ACCOUNT_ID | .env.local | 粘贴（GitHub 在位与否未证，覆盖安全） |
+| 11 | R2_API_TOKEN | .env.local | 粘贴（同上） |
 | 12 | R2_PUBLIC_URL | .env.local | 粘贴 |
 | 13 | STRIPE_SECRET_KEY | Stripe test `sk_test_` | 新造（先 test） |
 | 14 | STRIPE_WEBHOOK_SECRET | 阶段 3 建 endpoint 后生成 | **后置** |
@@ -46,10 +54,10 @@
 | 16 | VAPID_PRIVATE_KEY | .env.local | 粘贴 |
 | 17 | VAPID_SUBJECT | .env.local | 粘贴 |
 
-→ 此刻可填 **16/17**（仅 webhook 后置）。填完告知我，我触发并复核部署。
+→ 实际要贴 = **14 项**（12 个预填值 + 2 个 Stripe key；#3/#4 已在、#14 后置）。覆盖贴安全。填完告知我，我 push + 触发 + 用 launch-check 复核 configured 从 2 往上爬。
 
 ## 阶段 3 · 部署与 Webhook
-- [ ] 【你】Actions → Deploy → Run workflow（或 push main 自动触发）。本清单 commit **held push**：避免 secrets 未填时跑出红 X 噪音。
+- [ ] 【我】push 两个 pending commits（清单 + gitignore）→ Deploy 自动触发；或【你】Actions → Deploy → Run workflow（等效）
 - [ ] 【我】核 Actions 绿 + curl `https://weacondwebsite.pages.dev` 冒烟
 - [ ] 【你】Stripe → Webhooks → Add endpoint：`https://weacondwebsite.pages.dev/api/checkout/webhook`（绑自定义域名后替换），事件含 `checkout.session.completed` + 订阅类 → 复制 `whsec_` → Secrets #14 → 再触发部署
 - [ ] 【我】test mode 端到端：checkout → webhook 验签 → payment.success 权益 → 下载解锁 → 幂等 resend
