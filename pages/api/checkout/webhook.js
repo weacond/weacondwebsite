@@ -1,4 +1,7 @@
-export const runtime = "edge";
+export const config = { runtime: "edge" };
+import { toEdge } from "../../../lib/edge-res.js";
+export default toEdge(handler);
+// 修复 Cloudflare edge 下 res.status().json() 的 500：包一层 toEdge，业务逻辑不变。见 lib/edge-res.js。
 
 // Stripe Webhook — 处理支付事件并记录到 Supabase
 // 事件: checkout.session.completed
@@ -170,7 +173,7 @@ export async function recordEvent(event, supabase) {
 
 
 
-export default async function handler(req, res) {
+async function handler(req, res) {
   if (req.method !== "POST") {
     return res.status(405).json({ error: "Method Not Allowed" });
   }
