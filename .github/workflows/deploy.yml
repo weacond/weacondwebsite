@@ -193,30 +193,33 @@ jobs:
           # 注意：weacond.com 绑定的 Pages 项目是 weacondwebsite（非 weacond），部署必须指向 weacondwebsite 才会更新线上。
           command: "pages deploy .vercel/output/static --project-name weacondwebsite --branch main"
 
-      # 第 2 步：写入运行时密钥（非阻断）。token 权限不足时本步失败，
-      # 但 continue-on-error 不让它阻断——站点由第 1 步成功部署。权限修好后本步自动写入密钥。
-      - name: Set Cloudflare runtime secrets (non-blocking)
-        continue-on-error: true
-        uses: cloudflare/wrangler-action@v3
-        with:
-          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          accountId: ${{ secrets.CF_ACCOUNT_ID }}
-          # wrangler-action@v3 的 secrets 输入是多行字符串（每行一个密钥名；# 注释在字面块内无效，会被当密钥名），值从下方 env 注入。
-          # 新增：VAPID_PRIVATE_KEY / VAPID_SUBJECT / ALPHA_VANTAGE_API_KEY / ALERTS_CRON_SECRET（Web Push + 价格告警；
-          # 此前不在白名单 → 告警静默不投递的根因之一，CI 已补齐自动写入 CF 运行时；缺则推送/告警失效）。
-          secrets: |
-            STRIPE_SECRET_KEY
-            STRIPE_WEBHOOK_SECRET
-            SUPABASE_SERVICE_ROLE_KEY
-            R2_ACCOUNT_ID
-            R2_API_TOKEN
-            R2_PUBLIC_URL
-            VAPID_PRIVATE_KEY
-            VAPID_SUBJECT
-            ALPHA_VANTAGE_API_KEY
-            ALERTS_CRON_SECRET
-          command: "pages deploy .vercel/output/static --project-name weacondwebsite --branch main"
+      # 第 2 步：写入运行时密钥（阻断门）。
+      # 2027-01-01 事故根因：wrangler-action@v3 见到 secrets 输入就强跑 `wrangler secret bulk`，
+      # 那是 Workers 命令，在 Pages 项目上被 wrangler 直接拒绝（"For Pages, please run
+      # `wrangler pages secret bulk` instead"），再叠加 continue-on-error 把失败掩成绿色
+      # → GitHub secrets 配得再全，CF 运行时也永远为空、job 结论却 success。
+      # 现在直接调 `wrangler pages secret bulk`（stdin 喂 JSON），并取消 continue-on-error：
+      # 写密钥失败 = job 失败，不再沉默。
+      - name: Set Cloudflare runtime secrets (blocking)
+        run: |
+          set -euo pipefail
+          jq -n \
+            --arg STRIPE_SECRET_KEY "$STRIPE_SECRET_KEY" \
+            --arg STRIPE_WEBHOOK_SECRET "$STRIPE_WEBHOOK_SECRET" \
+            --arg SUPABASE_SERVICE_ROLE_KEY "$SUPABASE_SERVICE_ROLE_KEY" \
+            --arg R2_ACCOUNT_ID "$R2_ACCOUNT_ID" \
+            --arg R2_API_TOKEN "$R2_API_TOKEN" \
+            --arg R2_PUBLIC_URL "$R2_PUBLIC_URL" \
+            --arg VAPID_PRIVATE_KEY "$VAPID_PRIVATE_KEY" \
+            --arg VAPID_SUBJECT "$VAPID_SUBJECT" \
+            --arg ALPHA_VANTAGE_API_KEY "$ALPHA_VANTAGE_API_KEY" \
+            --arg ALERTS_CRON_SECRET "$ALERTS_CRON_SECRET" \
+            '{STRIPE_SECRET_KEY: $STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET: $STRIPE_WEBHOOK_SECRET, SUPABASE_SERVICE_ROLE_KEY: $SUPABASE_SERVICE_ROLE_KEY, R2_ACCOUNT_ID: $R2_ACCOUNT_ID, R2_API_TOKEN: $R2_API_TOKEN, R2_PUBLIC_URL: $R2_PUBLIC_URL, VAPID_PRIVATE_KEY: $VAPID_PRIVATE_KEY, VAPID_SUBJECT: $VAPID_SUBJECT, ALPHA_VANTAGE_API_KEY: $ALPHA_VANTAGE_API_KEY, ALERTS_CRON_SECRET: $ALERTS_CRON_SECRET}' \
+            > /tmp/pages-secrets.json
+          npx --no-install wrangler pages secret bulk --project-name weacondwebsite < /tmp/pages-secrets.json
         env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
           STRIPE_SECRET_KEY: ${{ secrets.STRIPE_SECRET_KEY }}
           STRIPE_WEBHOOK_SECRET: ${{ secrets.STRIPE_WEBHOOK_SECRET }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
