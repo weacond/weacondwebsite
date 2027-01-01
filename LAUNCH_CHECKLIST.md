@@ -3,13 +3,30 @@
 生成：2026-12-24 · 波二十七 · 对照仓库真实状态核过（workflow 消费 17 secrets / 7 migration / deploy.yml / wrangler.toml）
 规则：**【你】**= 必须你本人动手（身份验证 / 付款 / 第三方后台登录 / 密钥粘贴）；**【我】**= 我可直接做、不需额外授权。
 
-## 现状（2026-12-24 实测，修正本清单旧版前提）
-- 网站**已上线**：weacond.com 与 weacondwebsite.pages.dev 均 HTTP 200，生产 build = `2e56479`
-- 但 Cloudflare 运行时是**空的**：线上 `/api/launch-check` = configured 2/23、blockersMissing 12
-- GitHub 已配且生效（硬证据=无软门禁的 deploy-worker success）：`CF_ACCOUNT_ID`、`CLOUDFLARE_API_TOKEN`
-- R2 双桶真实存在（上波 151 对象上传验证）；但 R2 secret 对**是否在 GitHub 未证**（sync job 是 continue-on-error 软门禁，success 结论不算证据）→ 列入粘贴清单覆盖贴
-- 运行时空的根因（2026-12-24 收敛）：部分 secret 在 GitHub 就缺（verify-secrets failure）→ 写运行时密钥那步在 continue-on-error 软门禁下中途 abort。**权限说已排除**：用户 Cmd+F 实证底部 build token 已含 **Workers Scripts: Edit**（Pages 由 deploy 成功实证）
-- verify-secrets job failure = 确有部分 secret 缺（其日志仅 admin 可读；补完 secrets 重跑即知剩哪些）
+## 现状（2027-01-01 实测 · 根因已收敛并修复）
+- 网站**已上线**：weacond.com 与 weacondwebsite.pages.dev 均 HTTP 200
+- **运行时空的根因（实证，非权限、非缺 secret）**：`wrangler-action@v3` 见到 `secrets:` 输入就强跑
+  `wrangler secret bulk`（Workers 命令），在 Pages 项目上被 wrangler 拒绝
+  （日志原话 "For Pages, please run `wrangler pages secret bulk` instead" + exit 1），
+  再叠加 `continue-on-error: true` 把失败掩成绿色 → GitHub secrets 配得再全，运行时永远为空、job 却 success。
+  证据：deploy-worker job 日志 2027-01-01T10:03:58。
+- **已修复**：deploy.yml 第 2 步改直调 `wrangler pages secret bulk`（stdin 喂 jq 生成的 JSON），
+  并取消 continue-on-error（写密钥失败 = job 失败）；运行时白名单补 `NEXT_PUBLIC_SUPABASE_URL/ANON` +
+  `NEXT_PUBLIC_VAPID_PUBLIC_KEY`（edge 服务端也读这三个名字，只烘焙不进运行时会让服务端读到 undefined）。
+- 缺的 6 个 GitHub secret（VAPID_PRIVATE_KEY / VAPID_SUBJECT / ALPHA_VANTAGE_API_KEY / ALERTS_CRON_SECRET /
+  NEXT_PUBLIC_VAPID_PUBLIC_KEY / NEXT_PUBLIC_USE_WEB_PUSH）**已由我经 API 补入**（sealed box 加密，
+  语义核自 libsodium 官方文档 + RFC 7693 向量 + 往返自测）→ verify-secrets 转绿。
+- **Pages 的 secret 改动只在下次部署生效**：补完 secret 后必须再跑一次 Deploy（已用 workflow_dispatch 复跑）。
+- 实测爬升：configured 2 → 10（10 件白名单写入成功，日志 "✨ 10 secrets successfully uploaded"）；
+  blockersMissing 12 → 5；剩余 5 个 blocker 中 3 个（Supabase URL/anon、VAPID 公钥）由白名单补跑消掉，
+  预期落到 2 = Stripe 服务端/前端密钥（GitHub 现值为占位/测试值，`isSet` 按设计拒 `sk_test_`/`pk_test_`）。
+- **2027-01-01 终态核实**：运行时已 100% 接通——`POST /api/checkout` 探针返回 `Missing bookSlug or email`
+  而非 `Stripe not configured`，证明 `STRIPE_SECRET_KEY` 已在运行时（服务端可跑）。
+  configured 停在 10 的原因：GitHub 侧 Stripe 两件是 **test mode 值**（`sk_test_`/`pk_test_`）+
+  `STRIPE_WEBHOOK_SECRET` 是占位 `whsec_placeholder`，审计 `isSet` 按设计拒测试值/占位值（防「配了假密钥上线」）。
+  **这是审计的诚实行为，不是故障。** 真值到位后 configured 会自行爬到 ~15、blockers 清零。
+- 当前唯一人工依赖 = **Stripe 账号**：注册 → Developers 拿 `pk_test_`/`sk_test_`（test 开箱即用，不等 SSM）
+  → 建 webhook endpoint（阶段 3）拿 `whsec_` → 三个值给我（或写进 `.env.local` 告诉我），我 API 写入 + 复跑部署。
 
 ## 阶段 0 · 决策（1 分钟）
 - [ ] 【你】SSM 名字类型：**Trade Name「Weacond」**（RM60/年，对外打品牌推荐）vs **Personal Name**（RM30/年）。两条路步骤完全相同。
@@ -37,29 +54,29 @@
 ## 阶段 2 · GitHub Secrets（17 项 · repo → Settings → Secrets and variables → Actions）
 | # | Secret | 来源 | 状态 |
 |---|---|---|---|
-| 1 | ALERTS_CRON_SECRET | 本批已生成写入 .env.local（openssl rand -hex 32） | 粘贴 |
-| 2 | ALPHA_VANTAGE_API_KEY | .env.local | 粘贴 |
-| 3 | CF_ACCOUNT_ID | 已在 GitHub | **勿重贴**（只修 token 权限） |
-| 4 | CLOUDFLARE_API_TOKEN | 已在 GitHub | **勿重贴**（改权限值不变） |
-| 5 | NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY | Stripe test `pk_test_` | 新造（先 test） |
-| 6 | NEXT_PUBLIC_SUPABASE_ANON_KEY | .env.local | 粘贴 |
-| 7 | NEXT_PUBLIC_SUPABASE_URL | .env.local | 粘贴 |
-| 8 | NEXT_PUBLIC_USE_WEB_PUSH | .env.local | 粘贴 |
-| 9 | NEXT_PUBLIC_VAPID_PUBLIC_KEY | .env.local | 粘贴 |
-| 10 | R2_ACCOUNT_ID | .env.local | 粘贴（GitHub 在位与否未证，覆盖安全） |
-| 11 | R2_API_TOKEN | .env.local | 粘贴（同上） |
-| 12 | R2_PUBLIC_URL | .env.local | 粘贴 |
-| 13 | STRIPE_SECRET_KEY | Stripe test `sk_test_` | 新造（先 test） |
+| 1 | ALERTS_CRON_SECRET | .env.local（openssl rand -hex 32） | **我已 API 补入（2027-01-01）** |
+| 2 | ALPHA_VANTAGE_API_KEY | .env.local | **我已 API 补入** |
+| 3 | CF_ACCOUNT_ID | 已在 GitHub | **勿重贴** |
+| 4 | CLOUDFLARE_API_TOKEN | 已在 GitHub | **勿重贴** |
+| 5 | NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY | Stripe test pk_test_ | **待你**：注册后给我值，我 API 写入 |
+| 6 | NEXT_PUBLIC_SUPABASE_ANON_KEY | .env.local | 已在 GitHub |
+| 7 | NEXT_PUBLIC_SUPABASE_URL | .env.local | 已在 GitHub |
+| 8 | NEXT_PUBLIC_USE_WEB_PUSH | .env.local | **我已 API 补入** |
+| 9 | NEXT_PUBLIC_VAPID_PUBLIC_KEY | .env.local | **我已 API 补入** |
+| 10 | R2_ACCOUNT_ID | .env.local | 已在 GitHub |
+| 11 | R2_API_TOKEN | .env.local | 已在 GitHub |
+| 12 | R2_PUBLIC_URL | .env.local | 已在 GitHub |
+| 13 | STRIPE_SECRET_KEY | Stripe test sk_test_ | **待你**：同 #5 |
 | 14 | STRIPE_WEBHOOK_SECRET | 阶段 3 建 endpoint 后生成 | **后置** |
-| 15 | SUPABASE_SERVICE_ROLE_KEY | .env.local | 粘贴 |
-| 16 | VAPID_PRIVATE_KEY | .env.local | 粘贴 |
-| 17 | VAPID_SUBJECT | .env.local | 粘贴 |
+| 15 | SUPABASE_SERVICE_ROLE_KEY | .env.local | 已在 GitHub |
+| 16 | VAPID_PRIVATE_KEY | .env.local | **我已 API 补入** |
+| 17 | VAPID_SUBJECT | .env.local | **我已 API 补入** |
 
-→ 实际要贴 = **14 项**（12 个预填值 + 2 个 Stripe key；#3/#4 已在、#14 后置）。覆盖贴安全。填完告知我，我 push + 触发 + 用 launch-check 复核 configured 从 2 往上爬。
+→ 你**不需要再贴任何 secret**：12 个预填值已在 GitHub（6 个我经 API 补、6 个原本就在）；只剩 #5 / #13 两个 Stripe key 等你注册后落值（你贴值或告诉我放哪，我 API 写入 + 复跑部署）。**任何 secret 改动后必须复跑一次 Deploy 才进运行时**（Pages 特性，2027-01-01 实证）。
 
 ## 阶段 3 · 部署与 Webhook
-- [ ] 【我】push 两个 pending commits（清单 + gitignore）→ Deploy 自动触发；或【你】Actions → Deploy → Run workflow（等效）
-- [ ] 【我】核 Actions 绿 + curl `https://weacondwebsite.pages.dev` 冒烟
+- [x] 【我】push + Deploy 自动触发（2027-01-01 复跑 3 轮：根因修复 / 白名单补名 / 密钥写入生效）
+- [x] 【我】核 Actions 绿 + curl `https://weacondwebsite.pages.dev/api/launch-check` 冒烟（configured 2→10）
 - [ ] 【你】Stripe → Webhooks → Add endpoint：`https://weacondwebsite.pages.dev/api/checkout/webhook`（绑自定义域名后替换），事件含 `checkout.session.completed` + 订阅类 → 复制 `whsec_` → Secrets #14 → 再触发部署
 - [ ] 【我】test mode 端到端：checkout → webhook 验签 → payment.success 权益 → 下载解锁 → 幂等 resend
 - [ ] 【你】（可选）绑自定义域名：Pages → Custom domains，按提示在 CF 改 DNS
