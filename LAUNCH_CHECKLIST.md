@@ -8,7 +8,7 @@
 - 但 Cloudflare 运行时是**空的**：线上 `/api/launch-check` = configured 2/23、blockersMissing 12
 - GitHub 已配且生效（硬证据=无软门禁的 deploy-worker success）：`CF_ACCOUNT_ID`、`CLOUDFLARE_API_TOKEN`
 - R2 双桶真实存在（上波 151 对象上传验证）；但 R2 secret 对**是否在 GitHub 未证**（sync job 是 continue-on-error 软门禁，success 结论不算证据）→ 列入粘贴清单覆盖贴
-- 运行时空 = 两因叠加：部分 secret 在 GitHub 就缺（verify-secrets failure）+ token 疑似缺 **Workers Scripts:Write**（第 2 步写运行时密钥静默失败；日志仅 admin 可读，此因未实证，但补权限零成本）
+- 运行时空的根因（2026-12-24 收敛）：部分 secret 在 GitHub 就缺（verify-secrets failure）→ 写运行时密钥那步在 continue-on-error 软门禁下中途 abort。**权限说已排除**：用户 Cmd+F 实证底部 build token 已含 **Workers Scripts: Edit**（Pages 由 deploy 成功实证）
 - verify-secrets job failure = 确有部分 secret 缺（其日志仅 admin 可读；补完 secrets 重跑即知剩哪些）
 
 ## 阶段 0 · 决策（1 分钟）
@@ -24,7 +24,8 @@
 - [ ] 【你】（SSM 证书到手后）live onboarding：证书 + MyKad + 本地银行账户（**个人账户即可**）→ 审核 → live keys
 **Cloudflare**：
 - [x] ~~Account ID / API token~~ 已在 GitHub 且生效（deploy + R2 sync 通过），勿重贴
-- [ ] 【你】**唯一要做**：CF → My Settings → API Tokens → Edit 现有 token → 加 **Workers Scripts:Write** 权限（保留现有 Pages/R2 权限）→ Save
+- [x] 旧 token 已定位：部署用**最下面那把 weacondwebsite build token**（用户确认）
+- [x] ~~加权限~~ 已排除：token 已含 **Workers Scripts: Edit**（用户实证）+ Pages（deploy 成功实证）→ **CF 无需任何改动**；若曾误勾额外权限框，× 关闭不保存即可
 - [ ] 【你】R2 确认 `weacond-public` / `weacond-private` 双桶存在（.env.local 有 R2_PUBLIC_URL → public 桶疑似已存在）
 **Supabase**：
 - [ ] 【你】SQL Editor 按序跑 7 个 migration：`schema.sql → marketplace.sql → news_alerts.sql → price_alerts.sql → privacy.sql → signal_ledger.sql → support_tickets.sql`（全部 if-not-exists 可重跑；FK 扫描仅文件内依赖）
@@ -39,7 +40,7 @@
 | 1 | ALERTS_CRON_SECRET | 本批已生成写入 .env.local（openssl rand -hex 32） | 粘贴 |
 | 2 | ALPHA_VANTAGE_API_KEY | .env.local | 粘贴 |
 | 3 | CF_ACCOUNT_ID | 已在 GitHub | **勿重贴**（只修 token 权限） |
-| 4 | CLOUDFLARE_API_TOKEN | 已在 GitHub | **勿重贴**（值只此一份） |
+| 4 | CLOUDFLARE_API_TOKEN | 已在 GitHub | **勿重贴**（改权限值不变） |
 | 5 | NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY | Stripe test `pk_test_` | 新造（先 test） |
 | 6 | NEXT_PUBLIC_SUPABASE_ANON_KEY | .env.local | 粘贴 |
 | 7 | NEXT_PUBLIC_SUPABASE_URL | .env.local | 粘贴 |
