@@ -24,6 +24,10 @@ export default function LoginPage() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  // 邮箱确认流提示（Supabase mailer_autoconfirm=false 时注册/登录会走确认邮件分支）。
+  // notice 为面向用户的指引文案；showResend 控制"重发确认邮件"按钮是否渲染。
+  const [notice, setNotice] = useState("");
+  const [showResend, setShowResend] = useState(false);
   // 第三方登录未启用时的 dev 引导是否渲染：仅 next dev 下为 true（生产构建为 false，终端用户看不到）。
   const isDev = process.env.NODE_ENV === "development";
 
@@ -31,22 +35,25 @@ export default function LoginPage() {
     e.preventDefault();
     setLoading(true);
     setError("");
+    setNotice("");
+    setShowResend(false);
 
     // 延迟加载 supabase 客户端：仅在提交时拉取 supabase-js 分包，减小首屏体积。
-    const { getSupabaseClient } = await import("../lib/supabase.js");
-    const client = getSupabaseClient();
-    if (!client) {
-      // Supabase 未配置时的降级：localStorage 模拟登录
-      localStorage.setItem("weacond_user", JSON.stringify({
-        email,
-        name: email.split("@")[0],
-        plan: "free",
-      }));
-      router.push("/dashboard");
-      return;
-    }
-
+    // import 必须在 try 内：旧缓存导致 chunk 失效时否则是静默无反应（点击按钮无任何反馈）。
     try {
+      const { getSupabaseClient } = await import("../lib/supabase.js");
+      const client = getSupabaseClient();
+      if (!client) {
+        // Supabase 未配置时的降级：localStorage 模拟登录
+        localStorage.setItem("weacond_user", JSON.stringify({
+          email,
+          name: email.split("@")[0],
+          plan: "free",
+        }));
+        router.push("/dashboard");
+        return;
+      }
+
       const { _data, error: supaErr } = await client.auth.signInWithPassword({
         email,
         password,
@@ -54,7 +61,13 @@ export default function LoginPage() {
       if (supaErr) throw supaErr;
       router.push("/dashboard");
     } catch (err) {
-      setError(err.message || L.loginFailed);
+      // 邮箱未确认（Supabase 确认流开启时）：给明确指引 + 重发入口，而非裸报错。
+      if (/email not confirmed/i.test(err.message || "")) {
+        setNotice(L.notConfirmed);
+        setShowResend(true);
+      } else {
+        setError(err.message || L.loginFailed);
+      }
     } finally {
       setLoading(false);
     }
@@ -64,25 +77,28 @@ export default function LoginPage() {
     e.preventDefault();
     setLoading(true);
     setError("");
+    setNotice("");
+    setShowResend(false);
 
     // 延迟加载 supabase 客户端：仅在提交时拉取 supabase-js 分包，减小首屏体积。
-    const { getSupabaseClient } = await import("../lib/supabase.js");
-    const client = getSupabaseClient();
-    if (!client) {
-      localStorage.setItem("weacond_user", JSON.stringify({
-        email,
-        name: email.split("@")[0],
-        plan: "free",
-        trialStart: new Date().toISOString(),
-        trialEnd: new Date(Date.now() + 3 * 86400000).toISOString(),
-      }));
-      trackEvent("signup", { channel: "local" }); // §0x 转化(north-star):休眠回退也算转化,channel 区分(PII-free)
-      router.push("/dashboard");
-      return;
-    }
-
+    // import 必须在 try 内：旧缓存导致 chunk 失效时否则是静默无反应。
     try {
-      const { _data, error: supaErr } = await client.auth.signUp({
+      const { getSupabaseClient } = await import("../lib/supabase.js");
+      const client = getSupabaseClient();
+      if (!client) {
+        localStorage.setItem("weacond_user", JSON.stringify({
+          email,
+          name: email.split("@")[0],
+          plan: "free",
+          trialStart: new Date().toISOString(),
+          trialEnd: new Date(Date.now() + 3 * 86400000).toISOString(),
+        }));
+        trackEvent("signup", { channel: "local" }); // §0x 转化(north-star):休眠回退也算转化,channel 区分(PII-free)
+        router.push("/dashboard");
+        return;
+      }
+
+      const { data, error: supaErr } = await client.auth.signUp({
         email,
         password,
         options: {
@@ -91,9 +107,37 @@ export default function LoginPage() {
       });
       if (supaErr) throw supaErr;
       trackEvent("signup", { channel: "supabase" }); // §0x 转化(north-star):真注册成功
-      router.push("/dashboard");
+      // Supabase 开启邮箱确认时（mailer_autoconfirm=false）注册成功但无 session：
+      // 不能假跳 dashboard（用户会看到未登录态、误以为注册失败），改为明确指引。
+      if (data && data.session) {
+        router.push("/dashboard");
+      } else {
+        setNotice(L.confirmSent);
+        setShowResend(true);
+      }
     } catch (err) {
       setError(err.message || L.signupFailed);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // 重发确认邮件：未确认登录/注册后无 session 时使用（client.auth.resend 仅用 anon key）。
+  const handleResend = async () => {
+    setLoading(true);
+    setError("");
+    try {
+      const { getSupabaseClient } = await import("../lib/supabase.js");
+      const client = getSupabaseClient();
+      if (!client) throw new Error(L.loginFailed);
+      const { error: supaErr } = await client.auth.resend({
+        type: "signup",
+        email,
+      });
+      if (supaErr) throw supaErr;
+      setNotice(L.resendSent);
+    } catch (err) {
+      setError(err.message || L.loginFailed);
     } finally {
       setLoading(false);
     }
@@ -107,19 +151,21 @@ export default function LoginPage() {
   const handleOAuth = async (provider) => {
     setLoading(true);
     setError("");
-    const { getSupabaseClient } = await import("../lib/supabase.js");
-    const client = getSupabaseClient();
-    if (!client) {
-      // Supabase 未配置时的降级：模拟 OAuth 登录（与邮箱登录一致，仅本地演示）
-      localStorage.setItem("weacond_user", JSON.stringify({
-        email: `oauth-${provider}@weacond.local`,
-        name: `${provider} user`,
-        plan: "free",
-      }));
-      router.push("/dashboard");
-      return;
-    }
+    setNotice("");
+    setShowResend(false);
     try {
+      const { getSupabaseClient } = await import("../lib/supabase.js");
+      const client = getSupabaseClient();
+      if (!client) {
+        // Supabase 未配置时的降级：模拟 OAuth 登录（与邮箱登录一致，仅本地演示）
+        localStorage.setItem("weacond_user", JSON.stringify({
+          email: `oauth-${provider}@weacond.local`,
+          name: `${provider} user`,
+          plan: "free",
+        }));
+        router.push("/dashboard");
+        return;
+      }
       const { error: supaErr } = await client.auth.signInWithOAuth({
         provider,
         options: { redirectTo: oauthRedirectUri() },
@@ -146,6 +192,22 @@ export default function LoginPage() {
         <div className="bg-white rounded-2xl shadow-lg border border-slate-100 p-8">
           <h1 className="text-2xl font-bold text-center mb-2">{L.title}</h1>
           <p className="text-center text-slate-500 text-sm mb-6">{L.subtitle}</p>
+
+          {notice && (
+            <div className="bg-amber-50 text-amber-800 text-sm px-4 py-3 rounded-lg mb-4">
+              <p>{notice}</p>
+              {showResend && (
+                <button
+                  type="button"
+                  onClick={handleResend}
+                  disabled={loading}
+                  className="mt-2 text-amber-900 underline font-medium disabled:opacity-50"
+                >
+                  {L.resend}
+                </button>
+              )}
+            </div>
+          )}
 
           {error && (
             <div className="bg-red-50 text-red-700 text-sm px-4 py-3 rounded-lg mb-4">
@@ -261,6 +323,10 @@ const zh = {
   trialNote: "注册即享 3 天免费体验高级功能",
   loginFailed: "登录失败，请检查邮箱和密码",
   signupFailed: "注册失败，邮箱可能已注册",
+  confirmSent: "注册成功！确认邮件已发送，请查收收件箱（含垃圾邮件文件夹），点击链接后返回登录。",
+  notConfirmed: "邮箱尚未确认。请查收确认邮件（含垃圾邮件文件夹），点击其中的链接后登录；也可重发确认邮件。",
+  resend: "重发确认邮件",
+  resendSent: "确认邮件已重发，请查收收件箱（含垃圾邮件文件夹）。",
   oauthPrefix: "使用",
   oauthOr: "第三方登录",
   oauthFailed: "第三方登录失败，请重试",
@@ -280,6 +346,10 @@ const en = {
   trialNote: "New users get 3 days free premium trial",
   loginFailed: "Login failed. Check your email and password.",
   signupFailed: "Sign up failed. Email may already be registered.",
+  confirmSent: "Account created! A confirmation email was sent — check your inbox (and spam folder), click the link, then sign in.",
+  notConfirmed: "Email not confirmed yet. Check the confirmation email (and spam folder), click the link inside, then sign in — or resend it below.",
+  resend: "Resend confirmation email",
+  resendSent: "Confirmation email resent. Check your inbox (and spam folder).",
   oauthPrefix: "Continue with",
   oauthOr: "Sign in with",
   oauthFailed: "OAuth sign-in failed. Please try again.",
