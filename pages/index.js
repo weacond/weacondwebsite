@@ -111,11 +111,9 @@ export default function Home() {
           <p className="text-lg md:text-xl text-slate-300 mb-10 max-w-3xl mx-auto leading-relaxed">
             {L.heroSubtitle}
           </p>
+          {/* 重设计第二批（2027-01-02）：首屏 CTA 3→2（信号/定价），移除 AI 高亮卡——
+              首屏只留「定位句 + 两个动作 + 信任行」；copilot 入口降级到导航下拉与资源中心。 */}
           <div className="flex flex-wrap justify-center gap-4">
-            <Link href="/copilot"
-              className="bg-emerald-700 hover:bg-emerald-800 text-white font-semibold py-4 px-8 rounded-xl transition-all shadow-lg hover:shadow-emerald-500/30">
-              {L.ctaCopilot}
-            </Link>
             <Link href="/signals"
               className="bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-4 px-8 rounded-xl transition-all shadow-lg hover:shadow-indigo-700/30">
               {L.ctaSignals}
@@ -131,15 +129,6 @@ export default function Home() {
             <Link href="/verify" className="hover:text-white transition-colors">🔍 {L.trustVerify}</Link>
             <Link href="/contract" className="hover:text-white transition-colors">📜 {L.trustContract}</Link>
           </div>
-          <Link href="/copilot"
-            className="mt-8 inline-flex items-center gap-3 bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-400/30 rounded-2xl px-6 py-4 transition-all max-w-2xl mx-auto">
-            <span className="text-2xl">🤖</span>
-            <span className="text-left">
-              <span className="block font-semibold text-emerald-300">{L.copilotHighlightTitle}</span>
-              <span className="block text-sm text-slate-300">{L.copilotHighlightDesc}</span>
-            </span>
-            <span className="ml-1 text-emerald-300">→</span>
-          </Link>
           <div className="mt-16 grid grid-cols-1 md:grid-cols-3 gap-6 max-w-3xl mx-auto">
             {[L.engine1, L.engine2, L.engine3].map((e, i) => (
               <div key={i} className="bg-white/5 rounded-xl p-5 border border-white/10 backdrop-blur text-left">
@@ -189,26 +178,15 @@ export default function Home() {
         </div>
       </section>
 
-      {/* 核心功能 */}
-      <section className="max-w-5xl mx-auto px-4 py-20">
-        <h2 className="text-3xl font-bold text-center mb-12 text-slate-900">{L.featuresTitle}</h2>
-        <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {L.features.map((f, i) => (
-            <div key={i} className="bg-white rounded-xl p-6 shadow-sm border border-slate-100 hover:shadow-md transition-shadow">
-              <div className="text-3xl mb-3 w-12 h-12 flex items-center justify-center rounded-lg bg-indigo-50">{f.icon}</div>
-              <h3 className="font-semibold text-slate-900 mb-2">{f.title}</h3>
-              <p className="text-sm text-slate-600 leading-relaxed">{f.desc}</p>
-            </div>
-          ))}
-        </div>
-      </section>
+      {/* 重设计第二批（2027-01-02）：移除「核心功能」10 卡片墙——术语堆砌是「看不懂」的主因；
+          功能经导航下拉 / 资源中心 / 全站搜索可达，页面本身一个不删。 */}
 
-      {/* 计算工具：渐进披露——首屏只放 9 张精选入口，其余收进 /calculators（按 7 类分组） */}
+      {/* 计算工具：渐进披露——首屏只放 6 张精选入口，其余收进 /calculators（按 7 类分组） */}
       <section className="max-w-5xl mx-auto px-4 py-20">
         <h2 className="text-3xl font-bold text-center mb-3 text-slate-900">{L.toolsTitle}</h2>
         <p className="text-center text-slate-500 mb-12 max-w-2xl mx-auto">{L.toolsSubtitle}</p>
         <div className="grid md:grid-cols-3 gap-6">
-          {L.tools.slice(0, 9).map((f, i) => (
+          {L.tools.slice(0, 6).map((f, i) => (
             <Link key={i} href={f.href} className="wc-card p-6 hover:shadow-md transition-shadow block">
               <div className="text-3xl mb-3">{f.icon}</div>
               <h3 className="font-semibold text-slate-900 mb-2">{f.title}</h3>
@@ -251,18 +229,7 @@ export default function Home() {
         </div>
       </section>
 
-      {/* 本地 AI */}
-      <section className="bg-gradient-to-r from-indigo-50 to-violet-50 py-16">
-        <div className="max-w-4xl mx-auto px-4 text-center">
-          <h2 className="text-2xl font-bold mb-6 text-slate-900">{L.localAITitle}</h2>
-          <p className="text-slate-600 leading-relaxed mb-8">{L.localAIDesc}</p>
-          <div className="flex justify-center gap-4 flex-wrap">
-            {L.aiTags.map((tag, i) => (
-              <span key={i} className="bg-white text-sm px-4 py-2 rounded-full shadow-sm border border-slate-200">{tag}</span>
-            ))}
-          </div>
-        </div>
-      </section>
+      {/* 重设计第二批（2027-01-02）：移除本地 AI 独立区块——隐私主张已在差异化支柱①与信任条承载，不重复铺排。 */}
 
       {/* 收尾 CTA */}
       <section className="bg-gradient-to-r from-indigo-600 to-violet-600 text-white py-20">
@@ -322,12 +289,10 @@ const zh = {
   heroSubtitle: "每条荐势都带公开、防篡改、包含亏损的绩效记录。隐私优先：本地 AI 数据全程不出设备，中英双语。",
   trustLedger: "公开账本（含亏损）", trustVerify: "公开验证", trustContract: "诚实契约",
   ctaPricing: "查看方案", ctaSignals: "今日信号",
-  ctaCopilot: "本地隐私 AI 副驾驶 →", copilotHighlightTitle: "本地隐私 AI 副驾驶 · 持仓诊断 · 反幻觉", copilotHighlightDesc: "你的持仓永不离开设备：确定性风险诊断 + 本地大模型解释，只讲算好的事实、绝不编造数字。",
   trustTools: "金融工具", trustEngines: "引擎信号", trustLocal: "本地 AI · 数据不出设备",
   trustFreeV: "免费", trustFreeL: "永久起步",
   ctaBandTitle: "准备好开始理性投资了吗？",
   ctaBandSubtitle: "免费体验三引擎信号与全部金融计算工具，本地 AI 全程守护隐私。",
-  aiTags: ["🔒 数据不出本地", "⚡ 零推理成本", "📱 浏览器/桌面运行", "🧠 Qwen 7B/14B"],
   diffTitle: "为什么是 Weacond？",
   diffSubtitle: "单点功能人人能做，难的是这三点同时成立——这正是我们的护城河。",
   diffPillars: [
@@ -338,19 +303,6 @@ const zh = {
   engine1: { title: "基础面", desc: "公允价值模型，识别被低估资产" },
   engine2: { title: "技术面", desc: "突破位/支撑位/趋势评分" },
   engine3: { title: "波动面", desc: "IV Rank / Theta / 黑天鹅对冲" },
-  featuresTitle: "核心功能",
-  features: [
-    { icon: "📊", title: "三引擎信号", desc: "基本面+技术面+波动面合成可解释评分，附数据来源" },
-    { icon: "🧠", title: "本地AI", desc: "WebGPU运行Qwen模型，数据永不出本地" },
-    { icon: "📚", title: "投资书房", desc: "中英双语电子书，构建理性思维系统" },
-    { icon: "📈", title: "回测引擎", desc: "参数化回测，含滑点/佣金/分红假设" },
-    { icon: "🌐", title: "宏观情绪", desc: "市场regime识别 + 风险评分 + 资产配置建议" },
-    { icon: "⚖️", title: "多策略对比", desc: "多策略并排回测，逐指标高亮最优" },
-    { icon: "💼", title: "模拟交易", desc: "虚拟资金模拟盘，信号→下单→平仓全链路" },
-    { icon: "⭐", title: "关注列表", desc: "跨标签同步收藏，一键加入模拟盘" },
-    { icon: "🎯", title: "任务系统", desc: "3天体验任务引导，完成即解锁高级功能" },
-    { icon: "🛡️", title: "黑天鹅模块", desc: "尾部风险检测+对冲建议+教育" },
-  ],
   toolsTitle: "计算工具",
   toolsSubtitle: "先用最常用的高频工具；全部工具与 7 大分类在「计算工具集」里",
   toolsAll: "查看全部工具",
@@ -438,8 +390,6 @@ const zh = {
   aboutTitle: "关于 Weacond",
   about: "以市场理性为核心，提供AI驱动的信号系统、教育资源和策略工具。",
   moreAbout: "了解更多 →",
-  localAITitle: "本地优先，隐私至上",
-  localAIDesc: "WebGPU+Qwen模型在你的设备本地运行。交易数据永不上传服务器。",
   footerAbout: "可验证的期权收入平台：记录公开，含亏损。",
   navLinks: "导航", legalLinks: "法律",
   footerNav: [
@@ -466,12 +416,10 @@ const en = {
   heroSubtitle: "Every signal ships with a public, tamper-proof, loss-inclusive track record. Privacy-first: local AI keeps data on your device. Bilingual.",
   trustLedger: "Public Ledger (losses included)", trustVerify: "Verify", trustContract: "Honesty Contract",
   ctaPricing: "View Plans", ctaSignals: "Today's Signals",
-  ctaCopilot: "Local Privacy AI Co-pilot →", copilotHighlightTitle: "Local Privacy AI Co-pilot · Portfolio Diagnosis · Anti-hallucination", copilotHighlightDesc: "Your holdings never leave your device: deterministic risk diagnosis + a local LLM that only explains computed facts and never fabricates numbers.",
   trustTools: "Financial Tools", trustEngines: "Engine Signals", trustLocal: "Local AI · data on device",
   trustFreeV: "Free", trustFreeL: "to start",
   ctaBandTitle: "Ready to invest rationally?",
   ctaBandSubtitle: "Start free with three-engine signals and every calculator. Local AI keeps your data private.",
-  aiTags: ["🔒 Data on device", "⚡ Zero cost", "📱 Browser/desktop", "🧠 Qwen 7B/14B"],
   diffTitle: "Why Weacond?",
   diffSubtitle: "Any single feature is easy to copy. Hard is having all three at once — that's our moat.",
   diffPillars: [
@@ -482,19 +430,6 @@ const en = {
   engine1: { title: "Fundamental", desc: "Fair value model" },
   engine2: { title: "Technical", desc: "Breakout/support scoring" },
   engine3: { title: "Volatility", desc: "IV Rank / Theta / Black Swan" },
-  featuresTitle: "Core Features",
-  features: [
-    { icon: "📊", title: "3-Engine Signals", desc: "Explainable scoring with data sources" },
-    { icon: "🧠", title: "Local AI", desc: "WebGPU + Qwen, data stays local" },
-    { icon: "📚", title: "Library", desc: "Bilingual ebooks" },
-    { icon: "📈", title: "Backtesting", desc: "Slippage, commission, dividends" },
-    { icon: "🌐", title: "Macro Sentiment", desc: "Regime detection + risk score + allocation" },
-    { icon: "⚖️", title: "Strategy Compare", desc: "Side-by-side backtests, best metric highlighted" },
-    { icon: "💼", title: "Paper Trading", desc: "Virtual funds: signal → order → close, end to end" },
-    { icon: "⭐", title: "Watchlist", desc: "Cross-tab synced watchlist, one-tap to paper" },
-    { icon: "🎯", title: "Task System", desc: "3-day trial, unlock premium" },
-    { icon: "🛡️", title: "Black Swan", desc: "Tail risk detection & hedging" },
-  ],
   toolsTitle: "Calculators",
   toolsSubtitle: "Start with the ones you use most; the full set and 7 categories live in the Calculators hub",
   toolsAll: "See all tools",
@@ -582,8 +517,6 @@ const en = {
   aboutTitle: "About Weacond",
   about: "AI-driven signals, education, and strategy tools for rational investing.",
   moreAbout: "Learn More →",
-  localAITitle: "Local-First, Privacy Above All",
-  localAIDesc: "WebGPU + Qwen runs on your device. Data never touches a server.",
   footerAbout: "A verifiable options-income platform: public records, losses included.",
   navLinks: "Navigate", legalLinks: "Legal",
   footerNav: [
