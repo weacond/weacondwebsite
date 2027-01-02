@@ -220,6 +220,13 @@ export default function EbookPage({ meta = {}, previewBlocksZh = [], previewBloc
                     {lang === "zh" ? "购买并解锁" : "Buy & Unlock"}
                   </button>
                 </div>
+                <p className="text-sm text-gray-500 mb-4">
+                  {lang === "zh" ? (
+                    <>已购买过？用购买邮箱 <a href="/login" className="text-indigo-600 underline">登录 / 注册</a> 即自动解锁。</>
+                  ) : (
+                    <>Already purchased? <a href="/login" className="text-indigo-600 underline">Sign in or register with your purchase email</a> to unlock automatically.</>
+                  )}
+                </p>
                 <div className="flex justify-center gap-4 text-xs text-gray-400">
                   <span>📄 PDF</span><span>📕 EPUB</span><span>🚀 HTML</span>
                 </div>
