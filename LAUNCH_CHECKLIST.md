@@ -43,7 +43,7 @@
 - [x] ~~Account ID / API token~~ 已在 GitHub 且生效（deploy + R2 sync 通过），勿重贴
 - [x] 旧 token 已定位：部署用**最下面那把 weacondwebsite build token**（用户确认）
 - [x] ~~加权限~~ 已排除：token 已含 **Workers Scripts: Edit**（用户实证）+ Pages（deploy 成功实证）→ **CF 无需任何改动**；若曾误勾额外权限框，× 关闭不保存即可
-- [ ] 【你】R2 确认 `weacond-public` / `weacond-private` 双桶存在（.env.local 有 R2_PUBLIC_URL → public 桶疑似已存在）
+- [x] ~~【你】R2 确认双桶存在~~（**2027-01-02 我已 API 实证**：list buckets 200，`weacond-public` 78 objects / `weacond-private` 125 objects，分页全量清点；私有桶含 `content/*.md` 全文 → 全文早已由本地 `uploadR2.mjs` 同步过，非 CI）
 **Supabase**：
 - [x] ~~【你】SQL Editor 按序跑 7 个 migration~~（**2027-01-01 我实测已跑过**：service-role key 经 PostgREST 探测 13/13 表全部 200；列级抽查 purchases/subscriptions/strategy_sales/push_subscriptions/dsr_requests/support_tickets 关键列全部 OK。无需再跑）
 - [ ] 【你】Settings → API → **删除泄漏的 PAT**（清理遗留）
@@ -64,7 +64,7 @@
 | 8 | NEXT_PUBLIC_USE_WEB_PUSH | .env.local | **我已 API 补入** |
 | 9 | NEXT_PUBLIC_VAPID_PUBLIC_KEY | .env.local | **我已 API 补入** |
 | 10 | R2_ACCOUNT_ID | .env.local | 已在 GitHub |
-| 11 | R2_API_TOKEN | .env.local | 已在 GitHub |
+| 11 | R2_API_TOKEN | .env.local | **2027-01-02 我重写入**：原值在 CI 报 401（r2-gate failure 根因），已用 .env.local 有效值 `gh secret set` 覆盖，r2-gate 复跑 → success |
 | 12 | R2_PUBLIC_URL | .env.local | 已在 GitHub |
 | 13 | STRIPE_SECRET_KEY | Stripe test sk_test_ | **我已 API 写入（2027-01-01，sk_test_）** |
 | 14 | STRIPE_WEBHOOK_SECRET | 阶段 3 建 endpoint 后生成 | **后置** |
@@ -86,7 +86,9 @@
 - [ ] 【我】重跑 /tmp/audit.mjs → blockers 3→0；端到端套件再跑一轮
 
 ## 阶段 5 · 清理与遗留（多为我的活）
-- [ ] 【我】R2 双桶确认存在后：取消 wrangler.toml `[[r2_buckets]]` 注释 + 删 r2-gate continue-on-error（恢复硬门禁）
+- [x] ~~【我】r2-gate 红灯排查~~（**2027-01-02 已修**：根因 = GitHub secret `R2_API_TOKEN` 值无效（CF API 401），非缺桶；本地 `.env.local` 同值有效。已 `gh secret set` 覆盖 + rerun 失败 job → r2-gate **success**，CI 日志「✅ 两桶就绪」）
+- [ ] 【我】R2 双桶确认存在后：取消 wrangler.toml `[[r2_buckets]]` 注释 + 删 r2-gate continue-on-error（恢复硬门禁）——**桶已确认存在（上行），但按 2027-01-01 计划此步随「绑域名」批次一起做**
+- [ ] 【我】`sync-private-r2` job 是**结构性死代码**：`private/` 在 .gitignore（L36）→ CI checkout 永远没有全文 → 该 job 只会走「目录不存在，跳过」分支（run 53173103068 实证：success 但零上传）。全文同步的唯一真实路径 = 本地 `node scripts/uploadR2.mjs`。待决：删 job / 改成本地提醒 / 保留现状（已在 deploy.yml 加注释）
 - [ ] 【我】signals-free 合规文案终稿（依赖你确认免费化边界）
 - [ ] 【你】Cloudflare Zero Trust → 免费 ebook 的 Public access URL（或告知期望形态，我评估替代）
 - [ ] 未来批次：真正 MYR 结算 + FPX（你定 MYR 价位后我做双币种价格表）

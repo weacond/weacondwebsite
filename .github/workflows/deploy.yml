@@ -289,6 +289,10 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
 
   # Job 3: 把【全书正文】上传到【私有】R2 桶（key = content/{slug}.md）
+  # ⚠️ 结构性说明（2027-01-02 排查 r2-gate 时实证）：private/ 在 .gitignore（L36），
+  # CI checkout 永远不含全文 → 本 job 实际只会走「目录不存在，跳过」分支（success 但零上传，
+  # run 53173103068 日志实证）。全文同步的唯一真实路径 = 本地 `node scripts/uploadR2.mjs`
+  # （私有桶现存的 125 个 objects 即由此而来）。保留本 job 仅作防御（若未来 private/ 入库则自动生效）。
   sync-private-r2:
     needs: deploy-worker
     runs-on: ubuntu-latest
