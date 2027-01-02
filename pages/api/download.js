@@ -20,8 +20,12 @@ async function handler(req, res) {
 
   // 用 Web 标准 URL 解析 query（edge + node 双兼容；不依赖 req.query 是否被填充）。
   // 2027-01-02 事故：edge 下 req.query 可为 undefined，try 外解构直接抛未捕获 TypeError → 明文 500。
-  // 约定同 pages/api/marketdata.js（searchParams）。
-  const params = new URL(req.url, "http://localhost").searchParams;
+  // 约定同 pages/api/marketdata.js（searchParams）；测试 mock 只带 query → 回退之
+  // （双兼容先例：lib/edge-res.js readJsonBody）。
+  const params =
+    typeof req.url === "string" && req.url
+      ? new URL(req.url, "http://localhost").searchParams
+      : new URLSearchParams(req.query || {});
   const slug = params.get("slug");
   const format = params.get("format") || "pdf";
   const lang = params.get("lang") || "en";
