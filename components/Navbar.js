@@ -128,7 +128,7 @@ const labels = {
     risk: "风险",
     correlation: "相关性",
     montecarlo: "蒙特卡洛",
-    calculators: "工具集",
+    calculators: "工具",
     performance: "业绩",
     glossary: "词典",
     regime: "状态",
@@ -321,10 +321,11 @@ export default function Navbar() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
 
-  // 桌面端：核心页内联展示，其余深度链接收进「更多 ▾」下拉，避免导航随工具增长溢出。
-  // 桌面主导航保留 ≤ 7±2 项（Hick/Miller 定律：选项越少选择越快、认知负荷越低）；
-  // 波十八信任脊柱：trackRecord（公开账本）进主导航，verify 收进「更多」下拉。
-  const MENU_PRIMARY = ["home", "signals", "trackRecord", "watchlist", "calculators", "backtest", "copilot", "search", "about"];
+  // 重设计第一批（2027-01-02）：主导航收敛到 5 项。背景：9 项主导航 + 95 项下拉让用户
+  // 「完全看不懂、很麻烦」——选项越多认知负荷越高（Hick/Miller）。信任脊柱 trackRecord 保留
+  // （homePositioning 守卫③b 锁死）；copilot / backtest / watchlist / about 降级进「全部工具」
+  // 下拉。**页面一个不删**：直链/SEO/回传链接全保留，纯展示层收敛，随时可逆。
+  const MENU_PRIMARY = ["home", "signals", "trackRecord", "calculators", "search"];
   const primaryItems = navItems.filter((i) => MENU_PRIMARY.includes(i.key));
   // 其余 ~70 项不直接铺在导航上，收进「全部工具」并按 toolsIndex 类别分块（chunking / progressive disclosure）
   const moreItems = navItems.filter((i) => !MENU_PRIMARY.includes(i.key));
