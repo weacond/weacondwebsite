@@ -1,4 +1,5 @@
 import Navbar from "../../components/Navbar";
+import Footer from "../../components/Footer";
 import Link from "next/link";
 import InlineMarkdown from "../../components/InlineMarkdown";
 import Head from "next/head";
@@ -301,6 +302,7 @@ export default function EbookPage({ meta = {}, previewBlocksZh = [], previewBloc
             className="fixed bottom-6 right-6 z-[9998] w-11 h-11 rounded-full bg-indigo-600 text-white shadow-lg flex items-center justify-center">↑</button>
         </main>
       </div>
+      <Footer />
     </div>
   );
 }

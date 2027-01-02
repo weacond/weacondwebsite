@@ -9,7 +9,7 @@ import { usePaper, markPositions } from "../lib/paper";
 import { manageSubscription } from "../lib/subscribeClient.js";
 import { notifyOnboardingProgress } from "../lib/onboardingTrigger.js";
 import EmptyState from "../components/EmptyState";
-import { getAuthFetchHeaders } from "../lib/supabase.js";
+import { getAuthFetchHeaders, getSupabaseClient } from "../lib/supabase.js";
 
 
 // 任务系统 — 3天体验引导
@@ -31,6 +31,8 @@ export default function Dashboard() {
   // 3 天任务进度：真实派生自本地 store（信号访问 / 教学 / 模拟交易），非硬编码
   const [taskState, setTaskState] = useState({ seenSignals: false, seenTutorial: false });
   const [markLive, setMarkLive] = useState(null);
+  // onboarding 邮件收件人兜底：Supabase session 邮箱（真用户的 localStorage weacond_user 为空）
+  const sessionEmailRef = useRef("");
   const { trades, realizedPnl, positions, totalPnl } = usePaper();
 
   useEffect(() => {
@@ -58,6 +60,27 @@ export default function Dashboard() {
       })
       .catch(() => {});
   }, [router.isReady, router.query.success]);
+
+  // 会话门：Supabase 配置时以服务端 session 为准，未登录 → 登录页。
+  // 游客不再看到「3天体验中/退出登录」的演示仪表盘；Supabase 未配置时保留本地演示模式。
+  // 会话解析失败按游客演示降级放行——不阻塞仪表盘（与下方 purchases 拉取的诚实降级一致）。
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const client = getSupabaseClient();
+        if (!client) return; // Supabase 未配置：本地演示模式
+        const { data } = await client.auth.getSession();
+        if (data && data.session && data.session.user && data.session.user.email) {
+          sessionEmailRef.current = data.session.user.email;
+        } else if (!cancelled) {
+          router.replace("/login");
+        }
+      } catch { /* 会话解析失败：降级为游客演示 */ }
+    })();
+    return () => { cancelled = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // 盯市：进入仪表盘即用 /api/marketdata 最新价更新持仓现价，浮动盈亏随之真实化（无 key 时演示价）
   const refreshPrices = async () => {
@@ -124,7 +147,8 @@ export default function Dashboard() {
       const consent = localStorage.getItem("weacond_email_consent") === "1";
       if (!consent) return;
       const user = JSON.parse(localStorage.getItem("weacond_user") || "{}");
-      const to = (user && user.email ? user.email : "").trim();
+      // 收件人兜底：Supabase session 邮箱（真用户的 localStorage weacond_user 为空，见会话门 effect）
+      const to = ((user && user.email) || sessionEmailRef.current || "").trim();
       if (!to) return;
       notifyOnboardingProgress(
         { seenSignals: taskState.seenSignals, seenTutorial: taskState.seenTutorial, trades: trades.length },
@@ -141,7 +165,13 @@ export default function Dashboard() {
     setTaskState((s) => ({ ...s, seenTutorial: true }));
   };
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
+    // 真登出：清 Supabase session。此前只清 localStorage，session 仍在——
+    // 「登出」后服务端仍认识该用户（purchases/订阅仍可查），属假登出。
+    try {
+      const client = getSupabaseClient();
+      if (client) await client.auth.signOut();
+    } catch { /* signOut 失败也清本地并跳转 */ }
     localStorage.removeItem("weacond_user");
     router.push("/");
   };
