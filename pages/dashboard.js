@@ -9,6 +9,7 @@ import { usePaper, markPositions } from "../lib/paper";
 import { manageSubscription } from "../lib/subscribeClient.js";
 import { notifyOnboardingProgress } from "../lib/onboardingTrigger.js";
 import EmptyState from "../components/EmptyState";
+import { getAuthFetchHeaders } from "../lib/supabase.js";
 
 
 // 任务系统 — 3天体验引导
@@ -38,7 +39,8 @@ export default function Dashboard() {
       seenTutorial: localStorage.getItem("weacond_seen_tutorial") === "1",
     });
     if (router.isReady && router.query.success === "true") setJustBought(true);
-    fetch("/api/purchases", { credentials: "include" })
+    getAuthFetchHeaders()
+      .then((headers) => fetch("/api/purchases", { credentials: "include", headers }))
       .then((r) => (r.ok ? r.json() : { slugs: [] }))
       .then((d) => {
         const slugs = Array.isArray(d.slugs) ? d.slugs : [];
@@ -47,7 +49,8 @@ export default function Dashboard() {
       })
       .catch(() => {});
     // 有效订阅（§0e 落库 + §0g 状态端点）：服务端真实来源，无则空数组，绝不阻塞渲染
-    fetch("/api/subscription-status", { credentials: "include" })
+    getAuthFetchHeaders()
+      .then((headers) => fetch("/api/subscription-status", { credentials: "include", headers }))
       .then((r) => (r.ok ? r.json() : { subscriptions: [] }))
       .then((d) => {
         const list = Array.isArray(d.subscriptions) ? d.subscriptions : [];

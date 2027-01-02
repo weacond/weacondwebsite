@@ -72,6 +72,32 @@ test("resolveEmail: 无 cookie 且无 query.email → null", async () => {
   assert.equal(email, null);
 });
 
+test("resolveEmail: Authorization Bearer（无 cookie）→ 经 auth.getUser 解析出真实 email", async () => {
+  // 根因 #4 回归：浏览器 supabase-js 不写 cookie，身份走 Bearer 头通道。
+  __setTestServiceClient(makeClient({ email: "bearer@example.com" }));
+  const email = await resolveEmail({
+    headers: { authorization: "Bearer jwt123" },
+    query: {},
+  });
+  __setTestServiceClient(null);
+  assert.equal(email, "bearer@example.com");
+});
+
+test("resolveEmail: 生产 + Bearer token 无效 → null，绝不退回 query.email", async () => {
+  const restore = withEnv(() => {
+    process.env.SUPABASE_SERVICE_ROLE_KEY = "svc_role_dummy";
+  });
+  const errClient = makeClient({ error: { message: "invalid token" } });
+  __setTestServiceClient(errClient);
+  const email = await resolveEmail({
+    headers: { authorization: "Bearer bad" },
+    query: { email: "rich@example.com" },
+  });
+  __setTestServiceClient(null);
+  restore();
+  assert.equal(email, null);
+});
+
 test("resolveEmail: token 无效（getUser 报错）→ 生产返回 null、本地退回 query.email", async () => {
   const errClient = makeClient({ error: { message: "invalid token" } });
   // 生产模式

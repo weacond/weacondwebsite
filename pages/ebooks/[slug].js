@@ -8,6 +8,7 @@ import Watermark from "../../components/Watermark";
 import { BOOK_CATALOG, BUNDLE } from "../../lib/stripe";
 import CurrencyToggle from "../../components/CurrencyToggle";
 import { formatMoneyShort } from "../../lib/currency.js";
+import { getAuthFetchHeaders } from "../../lib/supabase.js";
 
 // 全量静态预渲染：把 25 本 + 套装在构建时一次性生成 26 个页面。
 // 这样该页面变为纯静态，不再需要 Edge/ISR，规避 Cloudflare Edge 运行时限制。
@@ -91,7 +92,8 @@ export default function EbookPage({ meta = {}, previewBlocksZh = [], previewBloc
       const cached = JSON.parse(localStorage.getItem("weacond_purchases") || "[]");
       if (cached.includes(slug) || cached.includes("bundle-all")) setPurchased(true);
     } catch {}
-    fetch("/api/purchases", { credentials: "include" })
+    getAuthFetchHeaders()
+      .then((headers) => fetch("/api/purchases", { credentials: "include", headers }))
       .then((r) => (r.ok ? r.json() : { slugs: [] }))
       .then((d) => {
         const slugs = Array.isArray(d.slugs) ? d.slugs : [];
@@ -106,7 +108,8 @@ export default function EbookPage({ meta = {}, previewBlocksZh = [], previewBloc
     setLoadingFull(true);
     setFullError("");
     try {
-      const res = await fetch("/api/ebook-content?slug=" + slug + "&lang=" + lang, { credentials: "include" });
+      const headers = await getAuthFetchHeaders();
+      const res = await fetch("/api/ebook-content?slug=" + slug + "&lang=" + lang, { credentials: "include", headers });
       if (res.ok) {
         const data = await res.json();
         setFullBlocks(markdownToBlocks(data.content || ""));
@@ -247,12 +250,34 @@ export default function EbookPage({ meta = {}, previewBlocksZh = [], previewBloc
                   <a key={fmt} href={canReadFull ? "/api/download?slug=" + slug + "&format=" + fmt + "&lang=" + lang : "#unlock-box"}
                     title={canReadFull ? undefined : (lang === "zh" ? "购买后可下载" : "Unlock to download")}
                     className={"text-center py-3 px-4 rounded-lg text-sm font-medium " + (canReadFull ? "bg-indigo-600 text-white hover:bg-indigo-500" : "bg-slate-100 text-slate-400 cursor-not-allowed")}
-                    onClick={(e) => {
+                    onClick={async (e) => {
                       // 未购买：不弹窗（原生 alert 与站点设计语言割裂），改为平滑滚动到上方解锁区（真实购买 CTA）
                       if (!canReadFull) {
                         e.preventDefault();
                         const el = document.getElementById("unlock-box");
                         if (el) el.scrollIntoView({ behavior: "smooth", block: "center" });
+                        return;
+                      }
+                      // 已购买：/api/download 服务端验身份，必须带 Bearer 头（cookie 通道不通），
+                      // 以 blob 取回再触发浏览器下载；失败时内联报错（与全文加载失败同款设计语言）。
+                      e.preventDefault();
+                      try {
+                        const headers = await getAuthFetchHeaders();
+                        const res = await fetch("/api/download?slug=" + slug + "&format=" + fmt + "&lang=" + lang, { credentials: "include", headers });
+                        if (!res.ok) throw new Error("HTTP " + res.status);
+                        const blob = await res.blob();
+                        const url = URL.createObjectURL(blob);
+                        const a = document.createElement("a");
+                        a.href = url;
+                        a.download = slug + "." + fmt;
+                        a.click();
+                        URL.revokeObjectURL(url);
+                      } catch {
+                        setFullError(
+                          lang === "zh"
+                            ? "下载失败：购买状态未确认，请刷新页面重试。"
+                            : "Download failed: purchase not confirmed. Refresh and retry."
+                        );
                       }
                     }}>
                     {fmt.toUpperCase()}{!canReadFull ? " 🔒" : ""}

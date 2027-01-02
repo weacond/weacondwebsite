@@ -13,6 +13,7 @@ import FaqSection from "../components/FaqSection";
 import StructuredData from "../components/StructuredData";
 import { howToLd, breadcrumbLd } from "../lib/jsonLd";
 import { smallCapValueSummary, SMALLCAP_PRESETS } from "../lib/smallCapValue";
+import { getAuthFetchHeaders } from "../lib/supabase.js";
 import Link from "next/link";
 
 // 「小众股价值框架」——用户蓝图 2026-12：「旁边有单独的框架，让用户计算小众的股票价值（收费制）」。
@@ -62,7 +63,8 @@ export default function SmallCapValuePage() {
   const [gateChecked, setGateChecked] = useState(false);
   useEffect(() => {
     let alive = true;
-    fetch("/api/subscription-status", { credentials: "include" })
+    getAuthFetchHeaders()
+      .then((headers) => fetch("/api/subscription-status", { credentials: "include", headers }))
       .then((r) => (r.ok ? r.json() : { proquant: false }))
       .then((d) => {
         if (!alive) return;

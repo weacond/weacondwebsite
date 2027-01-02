@@ -9,6 +9,7 @@ import StructuredData from "../components/StructuredData";
 import { itemLd } from "../lib/jsonLd";
 import CurrencyToggle from "../components/CurrencyToggle";
 import { formatMoneyShort } from "../lib/currency.js";
+import { getAuthFetchHeaders } from "../lib/supabase.js";
 
 // 元数据已迁移到下方 <Head>：Pages Router 忽略 App Router 的 `export const metadata`，
 // 若只写该导出则 title/meta/OG 不会渲染（SEO 缺陷，曾出现于本阅读页）。
@@ -49,7 +50,8 @@ export default function EbooksList({ books = [] }) {
       const cached = JSON.parse(localStorage.getItem("weacond_purchases") || "[]");
       if (Array.isArray(cached) && cached.length) setOwned(new Set(cached));
     } catch {}
-    fetch("/api/purchases", { credentials: "include" })
+    getAuthFetchHeaders()
+      .then((headers) => fetch("/api/purchases", { credentials: "include", headers }))
       .then((r) => (r.ok ? r.json() : { slugs: [] }))
       .then((d) => {
         const slugs = Array.isArray(d.slugs) ? d.slugs : [];
