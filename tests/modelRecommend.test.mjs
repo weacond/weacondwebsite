@@ -28,11 +28,11 @@ test("空 profile（默认无 WebGPU）→ 云端兜底", () => {
 });
 
 // ---------- Mac（统一内存不扣减）----------
-test("Mac 16GB + WebGPU → pro（llama-3-8b），有效内存不扣", () => {
+test("Mac 16GB + WebGPU → pro（qwen-7b），有效内存不扣", () => {
   const rec = recommendLocalModel({ hasWebGPU: true, os: "mac", totalMemoryGB: 16 });
   assert.equal(rec.mode, "local");
   assert.equal(rec.tier, "pro");
-  assert.equal(rec.modelId, "llama-3-8b");
+  assert.equal(rec.modelId, "qwen-7b");
   assert.equal(rec.effectiveGB, 16);
   assert.match(rec.reason, /不扣减/);
 });
@@ -168,7 +168,7 @@ test("buildDeviceProfile：各 OS/移动/WebGPU/内存探测", () => {
 test("buildDeviceProfile + recommendLocalModel 组合：Mac 16GB WebGPU → pro", () => {
   const rec = recommendLocalModel(buildDeviceProfile({ userAgent: "Macintosh", gpu: {}, deviceMemory: 16 }));
   assert.equal(rec.mode, "local");
-  assert.equal(rec.modelId, "llama-3-8b");
+  assert.equal(rec.modelId, "qwen-7b");
 });
 
 // ---------- formatRecommendationBadge（双语、隐私优先、DRY）----------

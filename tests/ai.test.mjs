@@ -4,6 +4,7 @@
 // 依赖浏览器或网络，不在此测（见文件注释）。本测试锁模型 id 解析与能力探测的纯逻辑。
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import {
   resolveModelId,
   checkWebGPUSupport,
@@ -22,7 +23,7 @@ test("resolveModelId：缺省/null/undefined/空串 → DEFAULT_MODEL（兜底�
 });
 test("resolveModelId：已知简写 → 映射到真实 id", () => {
   assert.equal(resolveModelId("qwen-1.8b"), MODEL_MAP["qwen-1.8b"]);
-  assert.equal(resolveModelId("llama-3-8b"), MODEL_MAP["llama-3-8b"]);
+  assert.equal(resolveModelId("qwen-7b"), MODEL_MAP["qwen-7b"]);
   assert.equal(resolveModelId("phi-3-4b"), MODEL_MAP["phi-3-4b"]);
   // 映射后应是合法 web-llm id（mlc 结尾），而非 UI 简写本身
   assert.ok(resolveModelId("qwen-1.8b").endsWith("-mlc"));
@@ -89,5 +90,15 @@ test("groundedMessages：空串/undefined/null/非字符串 systemPrompt 均不�
   for (const sp of ["", undefined, null, 42, "  "]) {
     const out = groundedMessages([{ role: "user", content: "q" }], { systemPrompt: sp, grounded: false });
     assert.deepEqual(out, [{ role: "user", content: "q" }], `systemPrompt=${JSON.stringify(sp)} 不应触发显式 system`);
+  }
+});
+
+// —— 许可合规守卫（PLAN §3.1/§8：只上架 Apache-2.0/MIT 模型）——
+test("许可合规：curated 许可 ∈ {Apache 2.0, MIT} 且 lib/ai.js 无 Llama 残留", () => {
+  const src = readFileSync(new URL("../lib/ai.js", import.meta.url), "utf8");
+  assert.ok(!/llama/i.test(src), "lib/ai.js 不得残留 Llama 系");
+  assert.ok(src.includes("LICENSE_VETTED_PREFIXES"), "必须保留许可白名单过滤");
+  for (const [id, m] of Object.entries(MODEL_METADATA)) {
+    assert.ok(["Apache 2.0", "MIT"].includes(m.license), `${id} license=${m.license}`);
   }
 });
