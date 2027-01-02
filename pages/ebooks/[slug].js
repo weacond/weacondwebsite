@@ -1,4 +1,5 @@
 import Navbar from "../../components/Navbar";
+import InlineMarkdown from "../../components/InlineMarkdown";
 import Head from "next/head";
 import { useLanguage } from "../../contexts/LanguageContext";
 import { useEffect, useState } from "react";
@@ -128,19 +129,19 @@ export default function EbookPage({ meta = {}, previewBlocksZh = [], previewBloc
 
   const renderBlock = (block, idx) => {
     if (block.type === "p" || block.type === "paragraph")
-      return <p key={idx} className="mb-4 text-gray-700 leading-relaxed">{block.text}</p>;
+      return <p key={idx} className="mb-4 text-gray-700 leading-relaxed"><InlineMarkdown text={block.text} /></p>;
     if (block.type === "h1")
-      return <h1 key={idx} className="text-2xl font-bold mt-6 mb-4 text-gray-900">{block.text}</h1>;
+      return <h1 key={idx} className="text-2xl font-bold mt-6 mb-4 text-gray-900"><InlineMarkdown text={block.text} /></h1>;
     if (block.type === "h2")
-      return <h2 key={idx} id={"heading-" + idx} className="text-xl font-bold mt-5 mb-3 text-gray-800 scroll-mt-24">{block.text}</h2>;
+      return <h2 key={idx} id={"heading-" + idx} className="text-xl font-bold mt-5 mb-3 text-gray-800 scroll-mt-24"><InlineMarkdown text={block.text} /></h2>;
     if (block.type === "h3")
-      return <h3 key={idx} className="text-lg font-bold mt-4 mb-2 text-gray-700">{block.text}</h3>;
+      return <h3 key={idx} className="text-lg font-bold mt-4 mb-2 text-gray-700"><InlineMarkdown text={block.text} /></h3>;
     if (block.type === "quote")
-      return <blockquote key={idx} className="border-l-4 border-gray-300 pl-4 italic text-gray-600 my-4">{block.text}</blockquote>;
+      return <blockquote key={idx} className="border-l-4 border-gray-300 pl-4 italic text-gray-600 my-4"><InlineMarkdown text={block.text} /></blockquote>;
     if (block.type === "bullet" || block.type === "list_item")
-      return <li key={idx} className="ml-4 list-disc text-gray-700">{block.text}</li>;
+      return <li key={idx} className="ml-4 list-disc text-gray-700"><InlineMarkdown text={block.text} /></li>;
     if (block.type === "callout")
-      return <div key={idx} className="p-4 bg-gray-50 rounded-lg my-4 text-gray-600">{block.text}</div>;
+      return <div key={idx} className="p-4 bg-gray-50 rounded-lg my-4 text-gray-600"><InlineMarkdown text={block.text} /></div>;
     return null;
   };
 

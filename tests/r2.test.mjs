@@ -5,6 +5,7 @@ import {
   resolvePath,
   publicUrl,
   markdownToBlocks,
+  parseInline,
 } from "../lib/r2.js";
 
 // ---------- normalizeBook ----------
@@ -58,4 +59,31 @@ test("markdownToBlocks: 标题/段落/列表/代码块", () => {
 
 test("markdownToBlocks: 空输入 → 空数组", () => {
   assert.deepEqual(markdownToBlocks(""), []);
+});
+
+// ---------- parseInline（2027-01-02 书页星号事故回归） ----------
+test("parseInline: **bold** / *italic* / `code` 分段正确", () => {
+  const segs = parseInline("a **b** c *d* `e`");
+  assert.deepEqual(segs, [
+    { kind: "text", value: "a " },
+    { kind: "bold", value: "b" },
+    { kind: "text", value: " c " },
+    { kind: "italic", value: "d" },
+    { kind: "text", value: " " },
+    { kind: "code", value: "e" },
+  ]);
+});
+
+test("parseInline: ** 优先于 * 匹配（嵌套星号不拆错）", () => {
+  assert.deepEqual(parseInline("**a*b**"), [{ kind: "bold", value: "a*b" }]);
+});
+
+test("parseInline: 未闭合标记 → 字面文本（不吞星号）", () => {
+  assert.deepEqual(parseInline("a **b"), [{ kind: "text", value: "a **b" }]);
+  assert.deepEqual(parseInline("x `y"), [{ kind: "text", value: "x `y" }]);
+});
+
+test("parseInline: 无标记 → 单段文本", () => {
+  assert.deepEqual(parseInline("plain text"), [{ kind: "text", value: "plain text" }]);
+  assert.deepEqual(parseInline(""), []);
 });
