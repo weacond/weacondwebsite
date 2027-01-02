@@ -350,3 +350,25 @@ test("webhook: supabase 写失败 → 500（不吞错）", async () => {
     }
   });
 });
+
+// 2027-01-02 第二根因回归：Cloudflare edge 下 req.headers 是 Web Headers 实例，
+// 下标访问恒 undefined → 签名头永远"缺失" → 真实投递 100% 400（诊断端点实测
+// headerType=Headers / sigViaIndex=undefined 证实）。本测试用真 Headers 实例复现
+// 运行时形态：验签必须照常成功。若有人改回下标取头，本测试即红。
+test("webhook: Headers 实例头（edge 运行时形态）→ 200 received", async () => {
+  await withStripeSecrets(async () => {
+    const rawBody = sampleEvent();
+    const sig = makeSignature(rawBody);
+    const res = makeRes();
+    await webhookHandler(
+      {
+        method: "POST",
+        headers: new Headers({ "stripe-signature": sig }),
+        text: async () => rawBody,
+      },
+      res
+    );
+    assert.equal(res.statusCode, 200);
+    assert.equal(res.body.received, true);
+  });
+});

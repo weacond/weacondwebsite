@@ -7,7 +7,7 @@
 //   - 用户身份：body.email 或 x-user-email / x-user-id header（由前端按 session→localStorage→prompt 解析后传入）。
 import { getSupabaseServiceClient } from "../../lib/supabase.js";
 import { makeLimiter, getClientIp, rateLimitResponse } from "../../lib/rateLimit.js";
-import { toEdge, readJsonBody } from "../../lib/edge-res.js";
+import { toEdge, readJsonBody, getHeader } from "../../lib/edge-res.js";
 
 // Edge 运行时声明（next-on-pages 硬性要求；旧写法 export const runtime 不被识别，见 lib/edge-res.js 头注）。
 export const config = { runtime: "edge" };
@@ -39,7 +39,7 @@ function normalizeAlertInput(a) {
 function resolveUser(body, req) {
   const fromBody = (body && (body.userId || body.email)) || null;
   if (fromBody) return String(fromBody).trim() || null;
-  const hdr = req.headers["x-user-email"] || req.headers["x-user-id"];
+  const hdr = getHeader(req.headers, "x-user-email") || getHeader(req.headers, "x-user-id");
   return hdr ? String(hdr).trim() || null : null;
 }
 

@@ -10,7 +10,7 @@
 //       无状态运行时的内存桶为「每实例」计数；生产全局限流需接共享存储。
 // 版本：env MCP_PROTOCOL_VERSION（默认见 lib/mcp/protocol.js）。
 export const config = { runtime: "edge" };
-import { toEdge } from "../../lib/edge-res.js";
+import { toEdge, getHeader } from "../../lib/edge-res.js";
 export default toEdge(handler);
 // 修复 Cloudflare edge 下 res.status().json() 的 500：包一层 toEdge，业务逻辑不变。见 lib/edge-res.js。
 
@@ -87,7 +87,7 @@ async function handler(req, res) {
   }
 
   // 限流（按 key 或转发 IP）
-  const bucketKey = apiKeyFrom(req) || req.headers["x-forwarded-for"] || "anon";
+  const bucketKey = apiKeyFrom(req) || getHeader(req.headers, "x-forwarded-for") || "anon";
   const rl = getLimiter()(bucketKey);
   if (!rl.ok) {
     res.setHeader("Retry-After", String(Math.ceil((rl.retryAfterMs || 1000) / 1000)));

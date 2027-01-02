@@ -1,5 +1,5 @@
 export const config = { runtime: "edge" };
-import { toEdge } from "../../../lib/edge-res.js";
+import { toEdge, getHeader } from "../../../lib/edge-res.js";
 export default toEdge(handler);
 // 修复 Cloudflare edge 下 res.status().json() 的 500：包一层 toEdge，业务逻辑不变。见 lib/edge-res.js。
 
@@ -210,7 +210,8 @@ async function handler(req, res) {
   // Edge 运行时下 req.body 是原始请求体流，先取成字符串用于验签
   // （Stripe 要求对原始字节做 HMAC，不能是已解析的 JSON 对象）
   const rawBody = await req.text();
-  const sig = req.headers["stripe-signature"];
+  // edge 下 req.headers 是 Web Headers 实例，下标访问恒 undefined（2027-01-02 事故）→ 走 getHeader。
+  const sig = getHeader(req.headers, "stripe-signature");
   let event;
 
   try {
