@@ -847,4 +847,10 @@ fail-safe / 空数组 / 无 BOM / SSR 安全）。
 - 验证：`npm test` **3320 pass / 0 fail**（新增 `tests/currencyDisplay.test.mjs` 4 组用例，
   含非法货币回落 usd 守卫）；eslint 涉改 5 文件 EXIT=0；`next build` EXIT=0。
 - 剩余：真正 MYR 结算（含 FPX）= 未来批次，需双币种价格表 + 业主定 MYR 价位；
+## 波二十五 · 业主执行 Runbook + 两项合规收口（2027-01-02）
+
+- **Runbook 真源 = `docs/plans/OWNER_RUNBOOK.md`**（U/B/C 三线并行，点击粒度；本附录不承载裁决）。
+- **e-Invoice 豁免线官方核实（撤销波二十一「待核」标记）**：LHDN Guideline v4.8（2026-08-30，hasil.gov.my 官方 PDF + 官方媒体声明）：豁免线 RM1M→RM3M，**2026-09-01 生效**，含 1.6.10 集团/持股限制（非个人股东/子公司/关联公司营收 ≥RM3M 者不豁免）。独资个人 + 营收 0 = 豁免；有收入第一天起保留账目。
+- **模型许可合规修复（审计发现违 §3.1/§8「只上架 Apache-2.0/MIT」）**：Llama-3.2-3B（Community License，非 Apache/MIT）移出 curated 列表，替换为 **Qwen2.5-7B（Apache 2.0，HF LICENSE 文件实证）**；`getAvailableModels()` 增 `LICENSE_VETTED_PREFIXES` 白名单过滤（web-llm 全量列表未核验家族源头过滤）；新增许可守卫测试。commit `d6b8b84`：3344/3343 pass/0 fail/1 skipped，lint 0 警告，deploy completed success。
+- **wrangler `[[r2_buckets]]` 解注释需求撤销**：实测 `lib/r2.js` 走 REST + env（`R2_ACCOUNT_ID`/`R2_API_TOKEN`），不读 wrangler binding → 步骤 5「取消注释」非必需（波二十补遗旧说法修正）。
   策略 checkout 仍 USD；参考汇率常量若市场变动只改 lib/currency.js 一行。
