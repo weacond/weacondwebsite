@@ -25,7 +25,12 @@ async function handler(req, res) {
     return res.status(405).json({ error: "Method not allowed" });
   }
 
-  const { slug, lang } = req.query;
+  // 用 Web 标准 URL 解析 query（edge + node 双兼容；不依赖 req.query 是否被填充）。
+  // 2027-01-02 事故：edge 下 req.query 可为 undefined，try 外解构直接抛未捕获 TypeError → 明文 500。
+  // 约定同 pages/api/marketdata.js（searchParams）。
+  const params = new URL(req.url, "http://localhost").searchParams;
+  const slug = params.get("slug");
+  const lang = params.get("lang");
   if (!slug) {
     return res.status(400).json({ error: "Missing slug" });
   }
