@@ -22,20 +22,22 @@ const BUNDLE_SLUG = "bundle-all";
 async function verifyStripeWebhook(rawBody, signatureHeader, secret) {
   if (!signatureHeader) throw new Error("Missing stripe-signature header");
 
-  const parts = {};
-  // Stripe 用 ";" 分隔字段（t=...;v1=...），必须按 ";" 拆分（原实现误用 "," 会把
-  // "t=123;v1=abcd" 解析成 k=t/v="123;v1"，丢弃 v1 哈希，导致所有合法 webhook 被拒、
-  // 用户付款后购买记录永不写入）。用 indexOf 只按第一个 "=" 拆分，稳健兼容值含 "="。
-  for (const pair of signatureHeader.split(";")) {
+  // Stripe 官方头格式（https://stripe.com/docs/webhooks/signatures 示例）：
+  // 逗号分隔字段 `t=1614556211,v1=<hex>`；轮换签名密钥期间头里可同时带多个 v1。
+  // 2027-01-02 事故：本文件曾误按 ";" 拆分，把整个逗号头读成单个字段 → 真实投递
+  // 全部 400 被拒、purchases 永不写入。现按 , 与 ; 双分隔容错，v1 收齐逐一校验。
+  // indexOf 只按第一个 "=" 拆分，稳健兼容值含 "="。
+  const v1s = [];
+  let timestamp = null;
+  for (const pair of signatureHeader.split(/[;,]/)) {
     const idx = pair.indexOf("=");
     if (idx === -1) continue;
     const k = pair.slice(0, idx).trim();
     const v = pair.slice(idx + 1).trim();
-    if (k) parts[k] = v;
+    if (k === "t" && !timestamp) timestamp = v;
+    else if (k === "v1" && v) v1s.push(v);
   }
-  const timestamp = parts["t"];
-  const signatureHash = parts["v1"];
-  if (!timestamp || !signatureHash) throw new Error("Malformed stripe-signature");
+  if (!timestamp || v1s.length === 0) throw new Error("Malformed stripe-signature");
 
   // 防重放：拒绝时间戳超过 5 分钟的请求
   const ageSeconds = Math.abs(Math.floor(Date.now() / 1000) - Number(timestamp));
@@ -61,20 +63,30 @@ async function verifyStripeWebhook(rawBody, signatureHeader, secret) {
     .map((b) => b.toString(16).padStart(2, "0"))
     .join("");
 
-  // 恒定时间比较，避免时序攻击
-  if (hex.length !== signatureHash.length) throw new Error("Signature length mismatch");
-  let mismatch = 0;
-  for (let i = 0; i < hex.length; i++) {
-    mismatch |= hex.charCodeAt(i) ^ signatureHash.charCodeAt(i);
+  // 恒定时间比较，避免时序攻击；对每个 v1 逐一比较，任一匹配即通过（密钥轮换期兼容）
+  let matched = false;
+  for (const signatureHash of v1s) {
+    if (hex.length !== signatureHash.length) continue;
+    let mismatch = 0;
+    for (let i = 0; i < hex.length; i++) {
+      mismatch |= hex.charCodeAt(i) ^ signatureHash.charCodeAt(i);
+    }
+    if (mismatch === 0) {
+      matched = true;
+      break;
+    }
   }
-  if (mismatch !== 0) throw new Error("Signature verification failed");
+  if (!matched) throw new Error("Signature verification failed");
 
   return JSON.parse(rawBody);
 }
 // recordEvent — 把已验签事件写入 Supabase（purchases / subscriptions）。
 // supabase 可注入 mock（测试）；为 null 时跳过写入（仅记录日志）。
 // 抽成纯函数（supabase 作入参），使 webhook 落库逻辑可无网络单测。
+// 返回写错误摘要 string[]（空数组 = 全部成功/无写操作）；handler 据此决定 500 vs 200，
+// 落库失败绝不吞错（章程 §6：吞错 = Stripe 以为成功、购买记录永久丢失）。
 export async function recordEvent(event, supabase) {
+  const writeErrors = [];
   switch (event.type) {
     case "checkout.session.completed": {
       const session = event.data.object;
@@ -106,7 +118,10 @@ export async function recordEvent(event, supabase) {
               },
               { onConflict: "email,book_slug" }
             );
-          if (error) console.error(`Supabase purchase write failed for ${s}:`, error.message);
+          if (error) {
+            console.error(`Supabase purchase write failed for ${s}:`, error.message);
+            writeErrors.push(`purchases/${s}: ${error.message}`);
+          }
         }
         console.log(`✓ Wrote ${slugsToWrite.length} purchase rows for ${email}`);
       }
@@ -134,8 +149,12 @@ export async function recordEvent(event, supabase) {
             },
             { onConflict: "stripe_payment_id" }
           );
-        if (error) console.error(`Supabase strategy_sales write failed:`, error.message);
-        else console.log(`✓ Strategy sale: ${strategyId} for ${email} — $${(amountCents / 100).toFixed(2)} (${saleType})`);
+        if (error) {
+          console.error(`Supabase strategy_sales write failed:`, error.message);
+          writeErrors.push(`strategy_sales: ${error.message}`);
+        } else {
+          console.log(`✓ Strategy sale: ${strategyId} for ${email} — $${(amountCents / 100).toFixed(2)} (${saleType})`);
+        }
       }
       break;
     }
@@ -153,8 +172,12 @@ export async function recordEvent(event, supabase) {
         const { error } = await supabase
           .from("subscriptions")
           .upsert(row, { onConflict: "stripe_subscription_id" });
-        if (error) console.error(`Supabase subscription write failed:`, error.message);
-        else console.log(`✓ Subscription ${row.status} for ${row.email} (${row.plan})`);
+        if (error) {
+          console.error(`Supabase subscription write failed:`, error.message);
+          writeErrors.push(`subscriptions: ${error.message}`);
+        } else {
+          console.log(`✓ Subscription ${row.status} for ${row.email} (${row.plan})`);
+        }
       }
       break;
     }
@@ -169,6 +192,8 @@ export async function recordEvent(event, supabase) {
     default:
       console.log(`Unhandled event type: ${event.type}`);
   }
+
+  return writeErrors;
 }
 
 
@@ -196,7 +221,12 @@ async function handler(req, res) {
   }
 
   // 验签通过后再落库；落库逻辑抽成纯函数 recordEvent(event, supabase)（supabase 可注入 mock，便于单测）。
-  await recordEvent(event, getSupabaseServiceClient());
+  // 写失败 → 500：Stripe 按其策略重试、投递日志暴露失败；绝不吞错回 200（2027-01-02 事故教训）。
+  const writeErrors = await recordEvent(event, getSupabaseServiceClient());
+  if (writeErrors.length > 0) {
+    console.error(`Webhook persistence failed (${writeErrors.length}): ${writeErrors.join("; ")}`);
+    return res.status(500).json({ error: "Persistence failed" });
+  }
 
   res.status(200).json({ received: true });
 }

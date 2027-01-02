@@ -5,13 +5,16 @@ import webhookHandler, { recordEvent } from "../pages/api/checkout/webhook.js";
 
 // 关键：用 Node crypto.createHmac（独立于路由内的 Web Crypto crypto.subtle）
 // 计算 Stripe 风格签名，跨实现校验路由的验签逻辑是否正确。
-// 格式同 Stripe：t=<ts>;v1=<hmac-sha256-hex of `${ts}.${rawBody}` with secret>
+// 格式同 Stripe 官方头示例（https://stripe.com/docs/webhooks/signatures）：
+// 逗号分隔 t=<ts>,v1=<hmac-sha256-hex of `${ts}.${rawBody}` with secret>。
+// 2027-01-02 教训：本文件曾用 ";" 造签名、与实现的错误假设同源 → 测试全绿但线上
+// 真实投递全被拒（替身物与原件不符，章程 §4）。签名格式以 Stripe 官方文档为准。
 const WH_SECRET = "whsec_test_dummy";
 function makeSignature(rawBody, timestamp = Math.floor(Date.now() / 1000)) {
   const sig = createHmac("sha256", WH_SECRET)
     .update(`${timestamp}.${rawBody}`)
     .digest("hex");
-  return `t=${timestamp};v1=${sig}`;
+  return `t=${timestamp},v1=${sig}`;
 }
 
 // 轻量 mock res
@@ -260,5 +263,90 @@ test("recordEvent: 未配 supabase → 不抛错、不写库", async () => {
       threw = true;
     }
     assert.equal(threw, false, "supabase 为 null 时不应抛错");
+  });
+});
+
+// ─────────────────────────────────────────────────────────────────────────
+// 2027-01-02 事故回归组：签名头分隔符 + 密钥轮换 + 落库失败不吞错。
+// 事故链：实现误按 ";" 拆分 Stripe 官方逗号头 → 真实投递全 400 → purchases 永空。
+// ─────────────────────────────────────────────────────────────────────────
+
+// 分号头容错（部分代理/遗留工具会发分号格式）→ 仍应接受
+test("webhook: 分号分隔头（容错）→ 200", async () => {
+  await withStripeSecrets(async () => {
+    const rawBody = sampleEvent();
+    const ts = Math.floor(Date.now() / 1000);
+    const sig = createHmac("sha256", WH_SECRET)
+      .update(`${ts}.${rawBody}`)
+      .digest("hex");
+    const res = makeRes();
+    await webhookHandler(
+      { method: "POST", headers: { "stripe-signature": `t=${ts};v1=${sig}` }, text: async () => rawBody },
+      res
+    );
+    assert.equal(res.statusCode, 200);
+  });
+});
+
+// 密钥轮换期：头里同时带两个 v1（其一错误）→ 任一匹配即接受
+test("webhook: 轮换期双 v1（其一错）→ 200（任一匹配）", async () => {
+  await withStripeSecrets(async () => {
+    const rawBody = sampleEvent();
+    const ts = Math.floor(Date.now() / 1000);
+    const sig = createHmac("sha256", WH_SECRET)
+      .update(`${ts}.${rawBody}`)
+      .digest("hex");
+    const res = makeRes();
+    await webhookHandler(
+      {
+        method: "POST",
+        headers: { "stripe-signature": `t=${ts},v1=${sig},v1=${"ab".repeat(32)}` },
+        text: async () => rawBody,
+      },
+      res
+    );
+    assert.equal(res.statusCode, 200);
+  });
+});
+
+// 双 v1 全错 → 400（防伪造不变量在轮换格式下仍成立）
+test("webhook: 双 v1 全错 → 400", async () => {
+  await withStripeSecrets(async () => {
+    const rawBody = sampleEvent();
+    const ts = Math.floor(Date.now() / 1000);
+    const res = makeRes();
+    await webhookHandler(
+      {
+        method: "POST",
+        headers: { "stripe-signature": `t=${ts},v1=${"ab".repeat(32)},v1=${"cd".repeat(32)}` },
+        text: async () => rawBody,
+      },
+      res
+    );
+    assert.equal(res.statusCode, 400);
+  });
+});
+
+// 落库失败不吞错（章程 §6）：supabase 写 error → handler 500（Stripe 重试 + 投递日志暴露）
+test("webhook: supabase 写失败 → 500（不吞错）", async () => {
+  const { __setTestServiceClient } = await import("../lib/supabase.js");
+  const failingClient = {
+    from: () => ({
+      upsert: async () => ({ error: { message: "mock write failure" } }),
+    }),
+  };
+  await withStripeSecrets(async () => {
+    __setTestServiceClient(failingClient);
+    try {
+      const rawBody = sampleEvent();
+      const res = makeRes();
+      await webhookHandler(
+        { method: "POST", headers: { "stripe-signature": makeSignature(rawBody) }, text: async () => rawBody },
+        res
+      );
+      assert.equal(res.statusCode, 500, "写失败必须 500，不得吞错回 200");
+    } finally {
+      __setTestServiceClient(null);
+    }
   });
 });
