@@ -1,4 +1,5 @@
 import Navbar from "../../components/Navbar";
+import Link from "next/link";
 import InlineMarkdown from "../../components/InlineMarkdown";
 import Head from "next/head";
 import { useLanguage } from "../../contexts/LanguageContext";
@@ -222,9 +223,9 @@ export default function EbookPage({ meta = {}, previewBlocksZh = [], previewBloc
                 </div>
                 <p className="text-sm text-gray-500 mb-4">
                   {lang === "zh" ? (
-                    <>已购买过？用购买邮箱 <a href="/login" className="text-indigo-600 underline">登录 / 注册</a> 即自动解锁。</>
+                    <>已购买过？用购买邮箱 <Link href="/login" className="text-indigo-600 underline">登录 / 注册</Link> 即自动解锁。</>
                   ) : (
-                    <>Already purchased? <a href="/login" className="text-indigo-600 underline">Sign in or register with your purchase email</a> to unlock automatically.</>
+                    <>Already purchased? <Link href="/login" className="text-indigo-600 underline">Sign in or register with your purchase email</Link> to unlock automatically.</>
                   )}
                 </p>
                 <div className="flex justify-center gap-4 text-xs text-gray-400">
